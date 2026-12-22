@@ -14,8 +14,6 @@
   --success-ink: #1d7a46;
   --danger-ink: #b3300a;
   --danger-bg: #fff1e8;
-  --chart-in: #d66b1e;
-  --chart-out: #5a5a5a;
 }
 
 :root[data-theme="dark"] {
@@ -29,8 +27,6 @@
   --success-ink: #5fd08f;
   --danger-ink: #ff8a5c;
   --danger-bg: #3a2a20;
-  --chart-in: #f08a3e;
-  --chart-out: #9aa1ab;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -45,7 +41,5 @@
     --success-ink: #5fd08f;
     --danger-ink: #ff8a5c;
     --danger-bg: #3a2a20;
-    --chart-in: #f08a3e;
-    --chart-out: #9aa1ab;
   }
 }

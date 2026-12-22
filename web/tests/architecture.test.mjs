@@ -1,7 +1,7 @@
-import { test } from "node:test";
-import assert from "node:assert/strict";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 
 const SRC = new URL("../src/", import.meta.url).pathname;
 
@@ -19,15 +19,14 @@ test("aucun any explicite dans src", () => {
   assert.deepEqual(offenders, []);
 });
 
-test("les composants n'accèdent jamais à Supabase directement", () => {
-  const offenders = sources
-    .filter((path) => path.includes("/components/"))
-    .filter((path) => /@supabase\/|@\/lib\/supabase/.test(readFileSync(path, "utf8")));
+test("le frontend n'importe jamais Supabase", () => {
+  const offenders = sources.filter((path) => /@supabase\//.test(readFileSync(path, "utf8")));
   assert.deepEqual(offenders, []);
 });
 
-test("la clé service_role n'est jamais utilisée côté web", () => {
-  const offenders = sources.filter((path) => /SERVICE_ROLE/.test(readFileSync(path, "utf8")));
+test("aucune clé secrète côté web (service_role, Stripe, Resend, Google)", () => {
+  const pattern = /SERVICE_ROLE|STRIPE_SECRET|STRIPE_WEBHOOK_SECRET|RESEND_API_KEY|GOOGLE_SERVICE_ACCOUNT/;
+  const offenders = sources.filter((path) => pattern.test(readFileSync(path, "utf8")));
   assert.deepEqual(offenders, []);
 });
 

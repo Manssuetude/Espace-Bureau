@@ -1,41 +1,30 @@
 import js from "@eslint/js";
-import { FlatCompat } from "@eslint/eslintrc";
+import reactHooks from "eslint-plugin-react-hooks";
+import reactRefresh from "eslint-plugin-react-refresh";
 import globals from "globals";
-import { dirname } from "node:path";
-import { fileURLToPath } from "node:url";
 import tseslint from "typescript-eslint";
-
-const __dirname = dirname(fileURLToPath(import.meta.url));
-const compat = new FlatCompat({
-  baseDirectory: __dirname,
-  recommendedConfig: js.configs.recommended,
-});
 
 export default tseslint.config(
   {
-    ignores: [
-      ".next/**",
-      ".npm-cache/**",
-      "node_modules/**",
-      "coverage/**",
-      "out/**",
-      "dist/**",
-      "build/**",
-      "next-env.d.ts",
-    ],
+    ignores: ["dist/**", "node_modules/**", "coverage/**", "build/**"],
   },
   js.configs.recommended,
-  ...compat.extends("next/core-web-vitals"),
   ...tseslint.configs.recommended,
   {
-    files: ["src/**/*.{ts,tsx}", "next.config.ts"],
+    files: ["src/**/*.{ts,tsx}", "vite.config.ts"],
     languageOptions: {
       globals: {
         ...globals.browser,
         ...globals.node,
       },
     },
+    plugins: {
+      "react-hooks": reactHooks,
+      "react-refresh": reactRefresh,
+    },
     rules: {
+      ...reactHooks.configs.recommended.rules,
+      "react-refresh/only-export-components": ["warn", { allowConstantExport: true }],
       "@typescript-eslint/no-explicit-any": "error",
       "@typescript-eslint/no-unused-vars": [
         "error",
@@ -46,11 +35,10 @@ export default tseslint.config(
         },
       ],
       "no-console": ["warn", { allow: ["info", "warn", "error"] }],
-      "@next/next/no-img-element": "off",
     },
   },
   {
-    files: ["scripts/**/*.mjs", "tests/**/*.mjs"],
+    files: ["tests/**/*.{ts,mjs}"],
     languageOptions: {
       sourceType: "module",
       globals: globals.node,

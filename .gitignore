@@ -28,3 +28,6 @@ HISTORY.md
 .idea/
 .vscode/
 *.swp
+
+# TypeScript
+*.tsbuildinfo

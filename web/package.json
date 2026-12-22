@@ -1,41 +1,46 @@
 {
-  "name": "manssuetude-tresorerie-web",
+  "name": "espace-bureau-web",
   "version": "0.1.0",
   "private": true,
+  "type": "module",
   "engines": {
-    "node": ">=22.12"
+    "node": ">=22"
   },
   "scripts": {
-    "dev": "next dev --turbopack",
-    "build": "next build",
-    "start": "next start",
-    "lint": "eslint src tests next.config.ts --max-warnings=0",
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "lint": "eslint src tests vite.config.ts --max-warnings=0",
     "format": "prettier --write \"{src,tests}/**/*.{ts,tsx,mjs,css}\" \"*.{json,mjs,ts}\" --ignore-path ../.gitignore",
     "format:check": "prettier --check \"{src,tests}/**/*.{ts,tsx,mjs,css}\" \"*.{json,mjs,ts}\" --ignore-path ../.gitignore",
-    "test": "node --import tsx --test \"tests/**/*.test.ts\" \"tests/**/*.test.mjs\"",
+    "test": "vitest run",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@supabase/ssr": "^0.5.2",
-    "@supabase/supabase-js": "^2.46.1",
-    "next": "^15.0.3",
-    "react": "^19.0.0",
-    "react-dom": "^19.0.0",
-    "recharts": "^2.15.0",
-    "zod": "^3.23.8"
+    "@tanstack/react-query": "^5.90.9",
+    "axios": "^1.13.2",
+    "react": "^18.2.0",
+    "react-dom": "^18.2.0",
+    "react-router-dom": "^6.20.0"
   },
   "devDependencies": {
     "@eslint/eslintrc": "^3.2.0",
     "@eslint/js": "^9.39.4",
     "@types/node": "^22.9.0",
-    "@types/react": "^19.0.0",
-    "@types/react-dom": "^19.0.0",
+    "@types/react": "^18.2.43",
+    "@types/react-dom": "^18.2.17",
+    "@vitejs/plugin-react": "^4.2.1",
+    "autoprefixer": "^10.4.16",
     "eslint": "^9.39.4",
-    "eslint-config-next": "^15.5.18",
+    "eslint-plugin-react-hooks": "^5.0.0",
+    "eslint-plugin-react-refresh": "^0.4.14",
     "globals": "^17.6.0",
+    "postcss": "^8.4.32",
     "prettier": "^3.8.3",
-    "tsx": "^4.19.2",
+    "tailwindcss": "^3.3.6",
     "typescript": "^5.6.3",
-    "typescript-eslint": "^8.59.3"
+    "typescript-eslint": "^8.59.3",
+    "vite": "^5.4.11",
+    "vitest": "^2.1.8"
   }
 }

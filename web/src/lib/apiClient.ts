@@ -1,46 +1,24 @@
-import { z } from "zod";
+import axios from "axios";
 
 /**
- * Appels à l'API Python pour toute écriture portant une règle métier.
- * Le jeton de session Supabase de l'utilisateur est transmis : l'API vérifie elle-même ses droits.
+ * Client HTTP vers l'API FastAPI de l'Espace Bureau.
+ * Le frontend ne lit et n'écrit jamais directement dans Supabase : tout passe par ici.
  */
 
-const apiErrorSchema = z.object({ code: z.string(), message: z.string() });
-
-export class ApiError extends Error {
-  constructor(
-    readonly status: number,
-    readonly code: string,
-    message: string,
-  ) {
-    super(message);
-  }
+const baseURL = import.meta.env.VITE_API_BASE_URL as string | undefined;
+if (!baseURL) {
+  throw new Error("VITE_API_BASE_URL est obligatoire");
 }
 
-export async function callApi<T>(
-  path: string,
-  options: { method?: "GET" | "POST" | "PATCH"; body?: unknown; accessToken: string; schema: z.ZodType<T> },
-): Promise<T> {
-  const baseUrl = process.env.API_BASE_URL;
-  if (!baseUrl) {
-    throw new Error("API_BASE_URL est obligatoire");
-  }
+export const apiClient = axios.create({
+  baseURL,
+  headers: { "Content-Type": "application/json" },
+});
 
-  const response = await fetch(`${baseUrl}${path}`, {
-    method: options.method ?? "GET",
-    headers: { "Content-Type": "application/json", Authorization: `Bearer ${options.accessToken}` },
-    body: options.body === undefined ? undefined : JSON.stringify(options.body),
-    cache: "no-store",
-  });
-
-  const payload: unknown = await response.json().catch(() => null);
-  if (!response.ok) {
-    const parsed = apiErrorSchema.safeParse(payload);
-    throw new ApiError(
-      response.status,
-      parsed.success ? parsed.data.code : "erreur_inconnue",
-      parsed.success ? parsed.data.message : "Erreur de l'API",
-    );
+export function setAuthToken(token: string | null): void {
+  if (token) {
+    apiClient.defaults.headers.common.Authorization = `Bearer ${token}`;
+  } else {
+    delete apiClient.defaults.headers.common.Authorization;
   }
-  return options.schema.parse(payload);
 }
