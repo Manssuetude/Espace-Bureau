@@ -1,22 +1,21 @@
-# Migrations du schéma « tresorerie »
+# Migrations des schémas « bureau » et « tresorerie »
 
-> Toute évolution de la base de la trésorerie passe par un fichier de ce dossier. Le schéma `public` (Espace Membre, Alembic) n'est jamais modifié ici.
+> Toute évolution de la base de l'Espace Bureau passe par un fichier de ce dossier. Le schéma `public` (Espace Membre, Alembic) n'est jamais modifié ici.
 
 ## Règles
 
 - Un fichier par évolution : `migrations/AAAAMMJJHHMM_description.sql` (exemple : `202612150900_socle.sql`).
 - Un fichier fusionné n'est **jamais modifié** : une correction est une nouvelle migration.
-- Chaque nouvelle table : RLS activé, une règle par action qui vérifie `droit_module`, trigger d'audit, `created_at`, `updated_at`.
-- Montants en `numeric(12,2)` avec contrainte `>= 0`. Mois avec contrainte « 1er du mois ».
-- Aucun `DELETE` autorisé par les règles RLS sur les tables financières.
-- Toujours appliquer d'abord sur la base de test, jamais directement sur la production.
-- Mettre à jour dans la même PR [`docs/dictionnaire-donnees.md`](../docs/dictionnaire-donnees.md), [`docs/modele-donnees.md`](../docs/modele-donnees.md) et le Google Sheet du dictionnaire.
+- Chaque nouvelle table : RLS activé, une règle par action qui vérifie les droits du module, trigger d'audit, `created_at`, `updated_at`.
+- Une suppression ou un renommage de colonne se fait en **deux pull requests** : la première ajoute la nouvelle colonne et migre les données, la seconde retire l'ancienne une fois le code qui la lisait fusionné et déployé.
+- Toujours lancer d'abord sur la base de dev (projet Supabase `manssuetude-dev`, partagée avec l'Espace Membre), jamais directement sur la production.
+- Mettre à jour dans la même PR la documentation du module concerné et le Google Sheet du dictionnaire quand il existe.
 
 ## Appliquer
 
 ```bash
-supabase link --project-ref <projet de test>
+supabase link --project-ref <manssuetude-dev>
 supabase db push
 ```
 
-En production : uniquement après fusion dans `main`, par Wilfried.
+En production : uniquement après fusion dans `main`.
