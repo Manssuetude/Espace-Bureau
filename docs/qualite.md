@@ -32,7 +32,8 @@ pytest
 npm run docs:check
 ```
 
-La CI relance tout. Le hook `pre-push` en lance une partie pour éviter les allers-retours.
+La CI relance tout. Le hook `pre-push` lance une partie (typecheck web, ruff check) pour éviter
+les allers-retours ; les suites complètes restent dans la CI.
 
 ---
 
@@ -40,29 +41,29 @@ La CI relance tout. Le hook `pre-push` en lance une partie pour éviter les alle
 
 Une tâche est terminée quand **tout** est vrai :
 
-- [ ] Le comportement correspond au CDC v3 et à la règle RG-xx concernée.
-- [ ] Les montants sont exacts au centime, sans `float`.
+- [ ] Le comportement correspond au CDC EB v6 et à la documentation du module concerné.
+- [ ] Les montants, s'il y en a, sont exacts au centime, sans `float`.
 - [ ] Les droits sont vérifiés dans l'API, et la RLS couvre toute nouvelle table.
 - [ ] Aucune suppression de donnée financière ; toute modification a un motif.
-- [ ] Les tests couvrent la règle métier, avec son numéro dans le nom du test.
+- [ ] Les tests couvrent la règle métier.
 - [ ] La CI est verte (`web`, `api`, `docs`).
-- [ ] La documentation est à jour : règle, guide d'API, modèle de données, décision si structurante.
-- [ ] Pour un écran : conforme à la maquette validée, utilisable sur téléphone, clair et sombre.
-- [ ] Pour une migration : testée sur la base de test, dictionnaire de données mis à jour.
+- [ ] La documentation est à jour : règle du module, guide d'API, décision si structurante.
+- [ ] Pour un écran : utilisable sur téléphone, clair et sombre.
+- [ ] Pour une migration : testée sur la base de dev, documentation du module mise à jour.
 - [ ] La PR est relue et approuvée.
 
 ---
 
 ## 3. Outils et réglages
 
-| Outil      | Où        | Réglage clé                                                         |
-| ---------- | --------- | ------------------------------------------------------------------- |
-| TypeScript | web       | `strict`, `allowJs: false`, alias `@/`                              |
-| ESLint     | web       | flat config, `no-explicit-any` en erreur, `--max-warnings=0`        |
-| Prettier   | web, docs | largeur 120, guillemets doubles, virgules finales                   |
-| Tests web  | web       | `node --test` + `tsx`, fichiers `tests/**/*.test.ts` et `.test.mjs` |
-| ruff       | api       | largeur 120, règles `E F I N UP B ANN S DTZ`                        |
-| pytest     | api       | `tests/`                                                            |
+| Outil      | Où        | Réglage clé                                                  |
+| ---------- | --------- | ------------------------------------------------------------ |
+| TypeScript | web       | `strict`, `allowJs: false`, alias `@/`                       |
+| ESLint     | web       | flat config, `no-explicit-any` en erreur, `--max-warnings=0` |
+| Prettier   | web, docs | largeur 120, guillemets doubles, virgules finales            |
+| Tests web  | web       | Vitest, fichiers `tests/**/*.test.ts` et `.test.mjs`         |
+| ruff       | api       | largeur 120, règles `E F I N UP B ANN S DTZ`                 |
+| pytest     | api       | `tests/`                                                     |
 
 ---
 
@@ -71,8 +72,8 @@ Une tâche est terminée quand **tout** est vrai :
 `web/tests/architecture.test.mjs` échoue si :
 
 - un fichier de `src/` contient un `any` explicite ;
-- un composant importe Supabase ;
-- la clé `service_role` apparaît côté web ;
+- `src/` importe Supabase ;
+- une clé secrète (`SERVICE_ROLE`, Stripe, Resend, Google) apparaît côté web ;
 - une couleur est écrite en dur hors de `tokens.css`.
 
 `api/app/utils/money.py` refuse tout `float` comme montant.
@@ -83,13 +84,13 @@ On ajoute un garde-fou dès qu'une erreur de relecture revient deux fois.
 
 ## 5. Couverture attendue
 
-| Partie               | Attendu                                                           |
-| -------------------- | ----------------------------------------------------------------- |
-| Calculs d'argent     | 100 % des fonctions, cas limites compris (centime, arrondi, zéro) |
-| Règles RG-01 à RG-17 | Au moins un test par règle                                        |
-| Webhooks Stripe      | Événement rejoué deux fois, signature invalide, membre inconnu    |
-| Écrans               | Fonctions d'affichage pures ; pas de test de rendu au départ      |
+| Partie           | Attendu                                                           |
+| ---------------- | ----------------------------------------------------------------- |
+| Calculs d'argent | 100 % des fonctions, cas limites compris (centime, arrondi, zéro) |
+| Règles métier    | Au moins un test par règle documentée du module concerné          |
+| Webhooks         | Événement rejoué deux fois, signature invalide, cas inconnu       |
+| Écrans           | Fonctions d'affichage pures ; pas de test de rendu au départ      |
 
 ---
 
-← [workflows.md](workflows.md) · Suite → [prise-en-main.md](prise-en-main.md)
+← [conventions.md](conventions.md) · Suite → [prise-en-main.md](prise-en-main.md)
