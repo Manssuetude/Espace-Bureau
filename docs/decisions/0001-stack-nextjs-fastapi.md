@@ -1,6 +1,6 @@
 # 0001 · Next.js pour les écrans, FastAPI pour l'API
 
-- **Statut :** acceptée
+- **Statut :** remplacée par [0007](0007-react-vite.md)
 - **Date :** 2026-12-04
 - **Décideurs :** Wilfried, Yann
 

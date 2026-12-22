@@ -1,6 +1,6 @@
 # 0004 · Le web lit, l'API écrit
 
-- **Statut :** acceptée
+- **Statut :** remplacée par [0008](0008-frontend-passe-par-api.md)
 - **Date :** 2026-12-04
 
 ## Contexte
