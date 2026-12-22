@@ -1,0 +1,7 @@
+set -e
+
+echo "web : typecheck"
+(cd web && npm run typecheck)
+
+echo "api : ruff check"
+(cd api && .venv/bin/ruff check .)
