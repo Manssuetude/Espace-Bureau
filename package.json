@@ -1,7 +1,7 @@
 {
-  "name": "manssuetude-tresorerie",
+  "name": "espace-bureau",
   "private": true,
-  "description": "Outils communs du dépôt : hooks Git et formatage de la documentation.",
+  "description": "Outils communs du dépôt Espace Bureau : hooks Git et formatage de la documentation.",
   "scripts": {
     "prepare": "husky",
     "docs:format": "prettier --write \"*.md\" \"docs/**/*.md\" \"api/docs/**/*.md\" \"supabase/**/*.md\" \".github/**/*.md\"",
