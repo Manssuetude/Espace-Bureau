@@ -21,7 +21,7 @@ def get_current_user(
 ) -> CurrentUser:
     """Vérifie le jeton d'identité Google (domaine manssuetude.com) et charge l'habilitation.
 
-    À implémenter avec la connexion (T-006 côté ancien backlog, cf. EB-xxx du Google Sheet).
+    À implémenter avec la tâche du backlog qui câble la connexion Google.
     """
     raise NotImplementedError("Connexion Google non encore implémentée")
 

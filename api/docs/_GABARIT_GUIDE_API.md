@@ -4,7 +4,7 @@
 
 Base : `/api/v1/<ressource>`
 
-Toutes les routes exigent `Authorization: Bearer <jeton de session Supabase>`, sauf mention contraire.
+Toutes les routes exigent `Authorization: Bearer <jeton d'identité Google>`, sauf mention contraire.
 
 ---
 
