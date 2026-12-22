@@ -150,7 +150,7 @@ erDiagram
 | `v_mois_dus` (CDC v3)               | Mois restant dus, du plus ancien au plus récent, avec montant restant | web, Espace Membre |
 | `v_historique_cotisations` (CDC v3) | Paiements du membre : date, mois couverts (calculés), montant, reçu   | web, Espace Membre |
 
-La répartition d'un paiement sur des mois est **calculée** dans `v_mois_dus` et `v_historique_cotisations` : il n'existe pas de table d'affectation (voir [décision 0003](decisions/0003-pas-de-table-affectation.md)).
+La répartition d'un paiement sur des mois est **calculée** dans `v_mois_dus` et `v_historique_cotisations` : il n'existe pas de table d'affectation (voir [décision 0003](../../decisions/0003-pas-de-table-affectation.md)).
 
 ---
 

@@ -4,7 +4,7 @@ Copie dans le dépôt du [dictionnaire de données](https://docs.google.com/spre
 
 **Règle :** toute migration qui change une table met à jour, dans la même PR, ce fichier et le Google Sheet. En cas d'écart, ce fichier et les migrations du dépôt font foi.
 
-Tables marquées **idée** : hors périmètre, à ne pas créer (voir [`decisions/0006-perimetre-reduit.md`](decisions/0006-perimetre-reduit.md)).
+Tables marquées **idée** : hors périmètre, à ne pas créer (voir [`decisions/0006-perimetre-reduit.md`](../../decisions/0006-perimetre-reduit.md)).
 
 ## Sommaire
 
