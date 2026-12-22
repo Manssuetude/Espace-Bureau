@@ -1,62 +1,69 @@
 # AGENTS.md
 
-Consignes pour **toute IA de code** qui lit ou modifie ce dépôt (Claude Code, Copilot, Cursor, Codex,
-Gemini, etc.) et pour tout nouveau développeur. C'est le point d'entrée unique : `CLAUDE.md`,
-`.github/copilot-instructions.md`, `.cursor/rules/` et `GEMINI.md` y renvoient.
+Consignes pour **toute IA de code** qui lit ou modifie ce dépôt (Claude Code, Copilot, Cursor,
+Codex, Gemini, etc.) et pour tout nouveau développeur. C'est le point d'entrée unique : `CLAUDE.md`
+et `GEMINI.md` y renvoient.
 
-**Tout ce qu'il faut pour comprendre le projet est dans le dépôt.** Les liens Google (CDC, backlog,
-dictionnaire) sont des copies de référence privées : leur contenu est repris dans `docs/`.
+**Tout ce qu'il faut pour comprendre le projet est dans le dépôt.** Les liens Google (CDC, backlog)
+sont des copies de référence privées ; leur contenu est repris autant que possible dans `docs/`.
 
 ---
 
 ## 1. Le but du projet
 
-Application de **trésorerie** de l'association Manssuétude. Elle remplace le Google Sheet
-PCS-Manssuétude (abandonné) pour la commission Trésorerie : cotisations mensuelles des membres,
-paiements Stripe, caisse, dépenses, relances des retards, rapports et sauvegardes. Chaque membre
-voit sa situation dans l'Espace Membre, une autre application qui partage la même base.
+L'**Espace Bureau (EB)** est l'application de gestion du Bureau de l'association Manssuétude. Elle
+fait partie du **Manssuétude Workspace**, composé de deux applications développées en parallèle et
+mises en production le même jour :
+
+- **EM, Espace Membre** (dépôt `Manssuetude/espace-membre`) : ce que fait un membre. Possède le
+  schéma `public` (migrations Alembic).
+- **EB, Espace Bureau** (ce dépôt) : tout ce que fait le Bureau. Possède les schémas `bureau` et
+  `tresorerie`.
+
+Les deux partagent **une seule base Supabase**. Une action est codée dans une seule des deux
+applications, jamais dupliquée.
 
 Ce qui compte le plus, dans l'ordre :
 
-1. **Exactitude au centime** : c'est l'argent de l'asso et des membres.
-2. **Traçabilité** : rien ne s'efface, chaque modification a un auteur et un motif.
-3. **Sécurité des données** des membres.
-4. **Simplicité** : deux développeurs bénévoles, une mise en service visée en janvier 2027.
+1. **Sécurité des données** des membres.
+2. **Exactitude** : l'argent (module trésorerie) comme les décisions du Bureau.
+3. **Traçabilité** : chaque modification a un auteur et, pour une donnée financière, un motif.
+4. **Simplicité** : petite équipe bénévole.
 
 ## 2. Lire avant de coder
 
-| Pour                                  | Lire                                                                                                                 |
-| ------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| Comprendre ce que l'app doit faire    | [`docs/besoin.md`](docs/besoin.md)                                                                                   |
-| Connaître les règles de calcul        | [`docs/regles-metier.md`](docs/regles-metier.md) (RG-01 à RG-17)                                                     |
-| Voir comment tout s'enchaîne          | [`docs/architecture.md`](docs/architecture.md)                                                                       |
-| Écrire une migration ou une requête   | [`docs/modele-donnees.md`](docs/modele-donnees.md) et [`docs/dictionnaire-donnees.md`](docs/dictionnaire-donnees.md) |
-| Savoir comment coder                  | [`docs/charte-codage.md`](docs/charte-codage.md)                                                                     |
-| Savoir quoi faire et dans quel ordre  | [`docs/backlog.md`](docs/backlog.md)                                                                                 |
-| Comprendre un mot métier              | [`docs/glossaire.md`](docs/glossaire.md)                                                                             |
-| Droits, secrets, données personnelles | [`docs/securite-donnees.md`](docs/securite-donnees.md)                                                               |
-| Ouvrir une PR                         | [`docs/workflows.md`](docs/workflows.md) et [`docs/qualite.md`](docs/qualite.md)                                     |
-| Savoir pourquoi un choix a été fait   | [`docs/decisions/`](docs/decisions/)                                                                                 |
+| Pour                                  | Lire                                                                                                               |
+| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| Comprendre le périmètre par module    | [`docs/besoin.md`](docs/besoin.md)                                                                                 |
+| Voir comment tout s'enchaîne          | [`docs/architecture.md`](docs/architecture.md)                                                                     |
+| Écrire une migration                  | [`supabase/README.md`](supabase/README.md)                                                                         |
+| Savoir comment coder                  | [`docs/charte-codage.md`](docs/charte-codage.md) et [`docs/conventions.md`](docs/conventions.md)                   |
+| Savoir quoi faire et dans quel ordre  | [backlog (Google Sheet)](https://docs.google.com/spreadsheets/d/1Tetfd3cV0ZIY6Fl_vH0OW929VuKNFaqWArpgcHeF3aI/edit) |
+| Comprendre un mot métier              | [`docs/glossaire.md`](docs/glossaire.md)                                                                           |
+| Droits, secrets, données personnelles | [`docs/securite-donnees.md`](docs/securite-donnees.md)                                                             |
+| Ouvrir une PR                         | [`docs/conventions.md`](docs/conventions.md) et [`docs/qualite.md`](docs/qualite.md)                               |
+| Savoir pourquoi un choix a été fait   | [`docs/decisions/`](docs/decisions/)                                                                               |
+| Règles métier de la trésorerie        | [`docs/modules/tresorerie/`](docs/modules/tresorerie/)                                                             |
 
 ## 3. Le dépôt
 
-- **`web/`** : Next.js 15, React 19, TypeScript strict. Écrans et graphiques. **Lit** la base sous
-  RLS, **n'écrit jamais** de donnée métier.
-- **`api/`** : FastAPI, Python 3.12. Toutes les écritures à règle métier, webhooks Stripe,
-  relances, rapports PDF et Excel, sauvegardes.
-- **`supabase/migrations/`** : migrations SQL du schéma `tresorerie`.
-- **`docs/`** : la documentation ci-dessus.
+- **`web/`** : React 18, TypeScript strict, Vite, React Router, TanStack Query, axios. Écrans.
+  **Lit et écrit uniquement par l'API**, jamais Supabase directement, jamais de clé Supabase.
+- **`api/`** : FastAPI, Python 3.12. Un dossier par module (`app/modules/<module>/`), toutes les
+  écritures, les règles métier, les appels à Stripe, Resend, Google.
+- **`supabase/migrations/`** : migrations SQL des schémas `bureau` et `tresorerie`.
+- **`docs/`** : la documentation ci-dessus, et `docs/modules/<module>/` par module.
 
-Base : projet Supabase `espace-membre`. Le schéma `public` appartient à l'Espace Membre (Alembic) :
-**ne jamais le modifier**. La trésorerie lit seulement `public.users` (nom, mail, téléphone,
-statut), `public.commissions` et les séances.
+Base : projet Supabase partagé avec l'Espace Membre (`manssuetude-dev` en dev). Le schéma `public`
+appartient à l'Espace Membre (Alembic) : **ne jamais le modifier**, seulement le lire.
 
 ```
-web : Page → Repository (lecture, RLS) → client Supabase
-      Formulaire → Zod → Service → apiClient → API
-      Composant : props ou hooks, jamais Supabase
+web : Page (src/app/) → hook de données (src/modules/<module>/) → apiClient → API
+      Composant commun (src/components/) : props uniquement, jamais Supabase, jamais l'API
 
-api : Route → Dépendances (droits) → Schéma Pydantic → Service → Repository → Base
+api : Route (modules/<module>/routes.py) → Dépendances (core/security.py, droits)
+      → Schéma Pydantic → Service → Repository (seul endroit avec du SQL) → Base
+      Les modules s'appellent directement entre eux, dans la même transaction.
 ```
 
 ## 4. Commandes
@@ -74,56 +81,62 @@ pytest
 npm run docs:check
 ```
 
-La CI (`web`, `api`, `docs`) relance tout. Une PR n'est fusionnée qu'avec une CI verte.
+La CI (`web`, `api`, `docs`) relance tout à chaque pull request vers `develop` ou `main`. Une PR
+n'est fusionnée qu'avec une CI verte.
 
 ## 5. Règles à ne jamais casser
 
 1. **Argent** : centimes entiers côté web (`web/src/utils/money.ts`), `Decimal` côté API
-   (`api/app/utils/money.py`). Jamais de `float`. `numeric(12,2)` en base, montant positif, sens
-   dans une colonne.
+   (`api/app/utils/money.py`), partout où un module manipule de l'argent. Jamais de `float`.
 2. **Aucune suppression** de donnée financière : annulation avec motif. Toute modification d'une
-   opération exige un motif, écrit au journal.
-3. **Webhooks Stripe** : signature vérifiée d'abord, traitement idempotent (un même événement reçu
-   deux fois ne crée rien de plus).
-4. **Dates** : calcul « du jour » en `Europe/Paris`. Un mois = la date du 1er.
-5. **Droits** : RLS sur chaque table ; l'API revérifie `droit_module`. Clé `service_role` et clés
-   Stripe uniquement dans l'API.
+   opération exige un motif, écrit au journal d'audit.
+3. **Webhooks** (Stripe, Resend) : signature vérifiée d'abord, traitement idempotent.
+4. **Dates** : calcul « du jour » en `Europe/Paris`.
+5. **Droits** : RLS sur chaque table en seconde protection ; l'API revérifie toujours le droit du
+   module. Le frontend ne détient aucune clé secrète.
 6. **Pas de `any`** en TypeScript ; annotations obligatoires en Python.
 7. **Couleurs** : uniquement les variables de `web/src/styles/tokens.css`, en clair et en sombre.
-8. **Termes métier** : noms du dictionnaire (`echeance`, `mouvement`, `paiement`), sans accent,
-   jamais traduits. Le reste du code est en anglais.
-9. **Calculs dans la base** : soldes, mois dus, retards, blocage des séances sont des vues SQL ; ne
-   pas les recalculer dans le code.
-10. **Données réelles** : jamais dans les tests, maquettes ou exemples. En local, base et clés
-    Stripe de test uniquement.
+8. **Termes métier** : noms du dictionnaire de données du module concerné, sans accent, jamais
+   traduits. Le reste du code est en anglais.
+9. **Calculs dans la base** : les calculs partagés sont des vues SQL ; ne pas les recalculer dans
+   le code.
+10. **Données réelles** : jamais dans les tests, maquettes ou exemples. En local, base de dev et
+    clés de test uniquement.
 
 ## 6. Comment travailler
 
-- **Une tâche = un identifiant `T-xxx`** du [backlog](docs/backlog.md). Vérifier ses dépendances
-  avant de commencer.
-- **Ne pas coder ce qui dépend d'une question ouverte** (section 11 de [`besoin.md`](docs/besoin.md)) :
-  le signaler.
+- **Une tâche = un identifiant** du [backlog](https://docs.google.com/spreadsheets/d/1Tetfd3cV0ZIY6Fl_vH0OW929VuKNFaqWArpgcHeF3aI/edit)
+  unique : `EB-xxx` (Espace Bureau), `EM-xxx` (Espace Membre), `COM-xxx` (commun aux deux). Le
+  Sheet est la seule source : pas de copie, pas de ticket GitHub Projects. Vérifier les dépendances
+  d'une tâche avant de commencer.
 - **Ne rien inventer** : si une règle, une colonne ou un comportement n'est pas documenté, poser
   la question plutôt que choisir.
-- **Hors périmètre** : simulateur, ML, assistant, rapport d'AG. Ne pas les développer.
 - **Base** : une évolution = une nouvelle migration `supabase/migrations/AAAAMMJJHHMM_description.sql`,
-  jamais modifiée après fusion. Chaque table : RLS, règles par action via `droit_module`, trigger
-  d'audit, `created_at`, `updated_at`. Mettre à jour dans la même PR
-  [`dictionnaire-donnees.md`](docs/dictionnaire-donnees.md), [`modele-donnees.md`](docs/modele-donnees.md)
-  et le Google Sheet.
-- **Tests** : chaque règle RG-xx a un test qui porte son numéro dans le nom.
-- **Documentation** : une tâche n'est terminée que si sa doc l'est (règle, guide d'API dans
-  `api/docs/`, table, décision dans `docs/decisions/`). À la fin d'un lot, un récapitulatif dans
-  `docs/recapitulatifs/`. Schémas Mermaid suivis d'un paragraphe « À retenir ». Pas de tiret
-  cadratin dans les textes.
+  jamais modifiée après fusion. Chaque table : RLS, droit vérifié par action, trigger d'audit,
+  `created_at`, `updated_at`. Voir [`supabase/README.md`](supabase/README.md).
+- **Tests** : chaque règle métier documentée a un test qui la couvre.
+- **Documentation** : une tâche n'est terminée que si sa doc l'est (règle du module, guide d'API
+  dans `api/docs/`, décision dans `docs/decisions/` si structurante). Schémas Mermaid suivis d'un
+  paragraphe « À retenir ». Pas de tiret cadratin dans les textes.
+- **Branches** : `feature/<nom-court>` ou `fix/<nom-court>` depuis `develop`, fusionnées par PR
+  vers `develop`. `main` ne reçoit que des PR depuis `develop`.
 - **Commits** : préfixes `feat:`, `fix:`, `refactor:`, `docs:`, `test:`, `chore:` + identifiant de
-  tâche (`feat: T-025 webhook des paiements`). Aucune mention `Co-Authored-By` ni signature d'IA :
-  seul l'auteur humain apparaît.
+  tâche (`feat: EB-025 ...`). Aucune mention `Co-Authored-By` ni signature d'IA : seul l'auteur
+  humain apparaît.
 - **Langue** : documentation, messages d'erreur et textes d'écran en français.
 
-## 7. État actuel (13/12/2026)
+## 7. État actuel (22/12/2026)
 
-Lot 0 en cours. En place : dépôt, CI, outils, documentation, `money.ts`, `money.py`, la route
-`GET /api/v1/health`. Aucune table, aucun écran métier, aucun webhook. Prochaines tâches :
-environnement de test (T-001), maquette du lot 1 (T-114), corrections de sécurité de l'Espace
-Membre (T-113), puis schéma `tresorerie` et tables socle (T-003, T-004, T-005).
+Lot 0 en cours : transformation du dépôt (hérité de l'ancienne application de trésorerie) en dépôt
+propre de l'Espace Bureau, sans fonctionnalité métier.
+
+| Tâche                                                                | Identifiant |
+| -------------------------------------------------------------------- | ----------- |
+| Dépôt et structure (web React + Vite, api modules, hygiène, secrets) | EB-001      |
+| CI GitHub Actions (web, api, docs), hooks Git                        | COM-001     |
+| Documentation d'architecture                                         | EB-005      |
+| Procédure de migration des schémas `bureau` et `tresorerie`          | COM-002     |
+| Conventions (branches, commits, format d'API, nommage)               | COM-008     |
+
+En place : dépôt, CI, outillage, documentation, `money.ts`, `money.py`, la route
+`GET /api/v1/health`. Aucune table, aucun écran métier, aucune connexion câblée.
