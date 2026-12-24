@@ -14,5 +14,6 @@
 | 0008 | [Le frontend passe par l'API pour lire et écrire](0008-frontend-passe-par-api.md)     | Acceptée, remplace 0004 | 2026-12-22 |
 | 0009 | [Pas de préprod, copie jetable avant la mise en production](0009-pas-de-preprod.md)   | Acceptée                | 2026-12-22 |
 | 0010 | [Resend gratuit et garde-fou de quota](0010-resend-garde-fou.md)                      | Acceptée                | 2026-12-22 |
+| 0011 | [Journal d'audit par trigger et accès de l'EM aux vues](0011-audit-et-acces-em.md)    | Acceptée                | 2026-12-24 |
 
 Nouvelle décision : copier [`_GABARIT.md`](_GABARIT.md), numéro suivant, une PR dédiée.

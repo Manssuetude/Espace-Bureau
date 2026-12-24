@@ -31,3 +31,6 @@ HISTORY.md
 
 # TypeScript
 *.tsbuildinfo
+
+# Supabase CLI (supabase link : ref du projet, version, URL du pooler)
+supabase/.temp/
