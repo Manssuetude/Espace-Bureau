@@ -1,0 +1,81 @@
+# 0011 · Journal d'audit par trigger et accès de l'EM aux vues
+
+- **Statut :** acceptée
+- **Date :** 2026-12-24
+- **Décideurs :** Wilfried
+
+## Contexte
+
+Les schémas `bureau` et `tresorerie` sont créés par une seule migration
+(`supabase/migrations/202612231200_schemas_bureau_tresorerie.sql`, EB-004, EB-007, EB-012). Il
+faut tracer chaque modification (auteur, app, avant, après, motif), y compris celles que l'EM fait
+sur les tables sensibles de `public`. L'EM doit aussi lire la situation de cotisation du membre
+connecté et la page Bureau, sans voir le reste de `bureau` ni de `tresorerie`. Les deux API se
+connectent à la base avec le rôle `postgres`, et non avec les rôles `anon` ou `authenticated` de
+Supabase.
+
+## Décision
+
+**Audit.** Un seul journal, `bureau.audit_log`, alimenté par un trigger générique
+`bureau.audit_row()`. Il est posé sur toutes les tables `bureau` et `tresorerie`, et sur
+`public.users`, `public.commission_members`, `public.session_attendances` et
+`public.guest_decisions`. Chaque API pose trois réglages pour la transaction, avec
+`set_config(nom, valeur, true)` :
+
+| Réglage             | Contenu                       | Colonne du journal |
+| ------------------- | ----------------------------- | ------------------ |
+| `app.actor_user_id` | `public.users.id` de l'auteur | `actor_user_id`    |
+| `app.name`          | `em`, `eb` ou `system`        | `app`              |
+| `app.reason`        | motif de la modification      | `reason`           |
+
+```mermaid
+sequenceDiagram
+  participant API as API (EM ou EB)
+  participant T as Table
+  participant A as bureau.audit_log
+  API->>API: set_config app.actor_user_id, app.name, app.reason
+  API->>T: INSERT, UPDATE ou DELETE
+  T->>T: garde-fous tresorerie (motif, suppression, exercice clôturé)
+  T->>A: trigger audit_row : avant, après, auteur, motif
+```
+
+À retenir : l'API ne remplit jamais le journal elle-même. Elle dit seulement qui agit, depuis
+quelle app et pourquoi. La base écrit le reste, dans la même transaction.
+
+**Garde-fous financiers en base**, sur toutes les tables `tresorerie` :
+
+- DELETE et TRUNCATE refusés (`suppression_interdite`) : on annule avec un motif ;
+- UPDATE refusé sans `app.reason` (`motif_obligatoire`) ;
+- sur `mouvement` et `frais_bancaire`, écriture refusée sur un exercice clôturé
+  (`exercice_cloture`).
+
+**Accès de l'EM.** Aucun droit pour `anon`, `authenticated` ni `public` sur `bureau` et
+`tresorerie`. La RLS est activée sur chaque table, sans règle : tout accès direct par l'API de
+données Supabase est refusé. Les règles par droit viendront avec EB-007. L'API EM lit
+`tresorerie.v_situation_membre`, `tresorerie.v_mois_dus`, `tresorerie.v_historique_cotisations`
+et `bureau.v_public_bureau` avec le rôle `postgres`. Ces vues exposent `user_id` sans filtre :
+**l'API EM filtre elle-même sur le membre connecté**. Elle ne lit rien d'autre de `bureau` ni de
+`tresorerie`.
+
+## Options écartées
+
+- Journal écrit par le code de chaque API : risque d'oubli, et l'EM devrait dupliquer la logique.
+- Clés étrangères sur `audit_log.actor_user_id` et `target_user_id` : l'audit d'un DELETE sur
+  `public.users` échouerait, et le journal bloquerait la suppression d'une fiche.
+- Vues filtrées en base sur `auth.uid()` : l'EM n'utilise pas Supabase Auth et se connecte avec
+  `postgres`.
+- Règles RLS par droit dès maintenant : les codes des parties de module ne sont pas encore
+  définis (EB-007).
+
+## Conséquences
+
+- Toute écriture sur `tresorerie` doit poser `app.reason`, y compris les écritures automatiques
+  (webhook Stripe, tâche planifiée) : par exemple `webhook stripe payment_intent.succeeded`.
+- Une commission de `public` ne peut pas être supprimée si une ligne de `tresorerie` la référence
+  avec `ON DELETE SET NULL` sans motif posé : les commissions s'archivent, elles ne se suppriment
+  pas.
+- `password_hash` n'est jamais recopié dans le journal. Le reste de la ligne l'est, y compris des
+  données personnelles (`emergency_contact`) : le journal n'est lisible que par l'admin de l'EB.
+- Le filtrage des 4 vues lues par l'EM est une règle de l'API EM : il doit avoir un test côté EM.
+- Le motif n'est pas exigé en base sur les tables `bureau` (changements de statut) : l'API EB le
+  vérifie.
