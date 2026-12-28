@@ -27,17 +27,20 @@ Prérequis : Node 22, Python 3.12, un compte `@manssuetude.com`, l'accès à la 
 ```bash
 npm install                                   # hooks Git (Husky)
 
-cd web && npm install && cp .env.example .env.local   # VITE_API_BASE_URL=http://127.0.0.1:8000
+cd web && npm install && cp .env.example .env.local   # rien à remplir
 npm run dev                                   # http://localhost:5173
 
 cd ../api && python3.12 -m venv .venv && source .venv/bin/activate
 pip install -r requirements-dev.txt && cp .env.example .env   # DATABASE_URL : eb_api, base de dev (Bitwarden)
-                                              # CORS_ORIGINS=http://localhost:5173
+                                              # ENVIRONMENT=development, SESSION_COOKIE_SECURE=false
+                                              # AUTH_SECRET : valeur propre au poste (voir .env.example)
 uvicorn app.main:app --reload                 # http://localhost:8000/api/docs
 ```
 
-En local, le front et l'API tournent sur deux ports : `VITE_API_BASE_URL` et `CORS_ORIGINS` ne
-servent qu'à ça. Sur Vercel, ils partagent la même adresse et ces deux variables restent vides.
+En local, Vite relaie `/api` vers uvicorn : front et API sont sur la même adresse, comme sur
+Vercel, et `VITE_API_BASE_URL` et `CORS_ORIGINS` restent vides. Pour se connecter, ouvrir
+`http://localhost:5173/connexion` avec une adresse qui a accès à l'EB : sans clé Resend, le code
+s'affiche dans la console d'uvicorn (`[connexion] code pour d***@manssuetude.com : …`).
 
 ## Organisation du dépôt
 
@@ -67,7 +70,7 @@ l'API (`api/`, FastAPI) sont deux services du même déploiement, sur la même a
 | Base Supabase              | `manssuetude-dev` (`jntenxczjjdrvcbwpylh`)             | `espace-membre` (production)         |
 | Rôle de connexion          | `eb_api` (transaction pooler, port 6543)               | `eb_api`                             |
 | `ENVIRONMENT`              | `development`                                          | `production`                         |
-| Connexion des utilisateurs | code mail (EB-006, à venir)                            | Google `@manssuetude.com`            |
+| Connexion des utilisateurs | code mail `@manssuetude.com` (EB-006)                  | Google, code mail en secours         |
 | Région des fonctions       | `dub1` (Dublin), dans `vercel.json`                    | `dub1`                               |
 | Tâche planifiée            | aucune (les crons Vercel ne tournent qu'en Production) | `GET /api/v1/cron/tick`, 6 h UTC     |
 
@@ -145,18 +148,26 @@ projets EM) :
    ci-dessous. Pour chacune : environnement **Preview** seulement, champ **branche** = `develop`.
    Si le projet est déjà créé : Settings > Environment Variables.
 
-   | Variable       | Valeur                                           | Sensitive |
-   | -------------- | ------------------------------------------------ | --------- |
-   | `ENVIRONMENT`  | `development`                                    | non       |
-   | `DATABASE_URL` | l'URL rangée dans Bitwarden (étape 2)            | **oui**   |
-   | `WEB_BASE_URL` | `https://dev.bureau.manssuetude.com`             | non       |
-   | `TIMEZONE`     | `Europe/Paris`                                   | non       |
-   | `CRON_SECRET`  | générée comme à l'étape 2, rangée dans Bitwarden | **oui**   |
+   | Variable                | Valeur                                                | Sensitive |
+   | ----------------------- | ----------------------------------------------------- | --------- |
+   | `ENVIRONMENT`           | `development`                                         | non       |
+   | `DATABASE_URL`          | l'URL rangée dans Bitwarden (étape 2)                 | **oui**   |
+   | `WEB_BASE_URL`          | `https://dev.bureau.manssuetude.com`                  | non       |
+   | `TIMEZONE`              | `Europe/Paris`                                        | non       |
+   | `CRON_SECRET`           | générée comme à l'étape 2, rangée dans Bitwarden      | **oui**   |
+   | `AUTH_SECRET`           | générée comme à l'étape 2, **propre à la dev**        | **oui**   |
+   | `RESEND_API_KEY`        | clé du compte Resend de dev (Bitwarden)               | **oui**   |
+   | `RESEND_FROM_EMAIL`     | adresse d'envoi vérifiée dans le compte Resend de dev | non       |
+   | `GOOGLE_ALLOWED_DOMAIN` | `manssuetude.com`                                     | non       |
+
+   `AUTH_SECRET` est **différent pour chaque environnement** (poste local, dev, prod) : ne jamais
+   recopier celui de la dev ailleurs. Les variables de **prod** ne sont saisies que **le jour de
+   la mise en production**, environnement Production : rien avant.
 
    Ne pas saisir :
-   - `CORS_ORIGINS` et `VITE_API_BASE_URL` : front et API sont sur la même adresse, ces deux
-     variables ne servent qu'en local ;
-   - `RESEND_*`, `STRIPE_*` (pas encore utilisées), `GOOGLE_*` (pas de connexion Google en dev).
+   - `CORS_ORIGINS`, `VITE_API_BASE_URL` et `SESSION_COOKIE_SECURE` : ne servent qu'en local ;
+   - `STRIPE_*` (pas encore utilisées), `GOOGLE_CLIENT_ID` et `GOOGLE_SERVICE_ACCOUNT_JSON` (pas de
+     connexion Google en dev).
 
 5. Settings > Git > **Production Branch** : `main`. Chaque push sur `develop` crée un déploiement
    Preview.
@@ -214,8 +225,51 @@ filtre sur le service `api`) :
 - Page HTML au lieu du JSON : la réécriture `/api/(.*)` n'est pas appliquée. Vérifier que le
   projet est bien en Framework Services (étape 7).
 
-Les autres branches poussées sur GitHub ont aussi un déploiement Preview, sans variables : leur
-API répond `503` à `/api/health`. C'est voulu. Seule `develop` est la dev.
+Les autres branches poussées sur GitHub ne sont plus construites (`ignoreCommand`, voir
+« Activer la connexion par code en dev »). Seule `develop` est la dev.
+
+### Activer la connexion par code en dev (EB-006)
+
+Le projet Vercel existe déjà : à faire une fois, **dans cet ordre**, après la fusion de la PR
+EB-006 dans `develop`.
+
+1. Appliquer la migration (CLI figée, voir « Migrations ») :
+
+   ```bash
+   git switch develop && git pull
+   npx supabase@3.8.0 db push --remote --dry-run   # une seule attendue : 202612282200_connexion_code.sql
+   npx supabase@3.8.0 db push --remote
+   ```
+
+   Facultatif : coller [`supabase/tests/202612282200_connexion_code_test.sql`](supabase/tests/202612282200_connexion_code_test.sql)
+   dans l'éditeur SQL de la dev ; chaque contrôle affiche `OK` et rien ne reste.
+
+2. Vercel > `espace-bureau` > Settings > Environment Variables : ajouter `AUTH_SECRET`,
+   `RESEND_API_KEY`, `RESEND_FROM_EMAIL` et `GOOGLE_ALLOWED_DOMAIN` comme dans le tableau de
+   l'étape 3.4 (Preview, branche `develop`). Ranger `AUTH_SECRET` et la clé Resend dans Bitwarden,
+   entrée « EB dev ».
+3. Deployments > dernier déploiement de `develop` > **Redeploy**, pour que les variables soient lues.
+4. Vérifier : ouvrir `https://dev.bureau.manssuetude.com`, qui renvoie vers `/connexion`. Saisir
+   **dev@manssuetude.com** (compte admin de dev, ci-dessous), puis le code reçu dans cette boîte.
+   La page d'accueil affiche « Connecté avec dev@manssuetude.com ». Une adresse hors domaine
+   affiche « Utilise ton adresse Manssuétude ».
+
+En cas d'échec : `503 envoi_indisponible`, clé ou adresse Resend absente ; `503
+connexion_indisponible`, `AUTH_SECRET` absent ; aucun mail reçu, lire les logs du service `api`
+(« Envoi du code de connexion refusé par Resend (statut …) » : adresse d'envoi non vérifiée dans
+Resend). Ni l'adresse complète ni le code n'apparaissent dans les logs.
+
+**Déploiements limités à `develop` et `main`.** Chaque service du `vercel.json` porte un
+`ignoreCommand` (la racine le refuse avec `services`) : un push sur une autre branche ne lance
+aucun build. À vérifier au prochain push d'une branche de travail : son déploiement apparaît
+« Canceled » (Ignored Build Step) dans Deployments. Si elle est encore construite, le régler dans
+le tableau de bord : Settings > Git > **Ignored Build Step** > Behavior « Custom », commande :
+
+```bash
+[ "$VERCEL_GIT_COMMIT_REF" != "develop" ] && [ "$VERCEL_GIT_COMMIT_REF" != "main" ]
+```
+
+La commande répond « construire » (code 1) pour `develop` et `main`, « ignorer » (code 0) sinon.
 
 ### Créer le compte admin de dev
 

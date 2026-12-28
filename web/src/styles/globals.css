@@ -32,3 +32,53 @@ a {
 .muted {
   color: var(--ink-muted);
 }
+
+/* Connexion (EB-006) : fonctionnel d'abord. */
+.login {
+  max-width: 420px;
+  margin: 48px auto;
+}
+
+.login form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+input {
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--surface-raised);
+  color: var(--ink);
+  font: inherit;
+}
+
+button {
+  padding: 10px 16px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--brand);
+  color: var(--surface);
+  font: inherit;
+  cursor: pointer;
+}
+
+button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.link-button {
+  padding: 4px 0;
+  background: none;
+  color: var(--brand-ink);
+  text-align: left;
+}
+
+.error {
+  padding: 8px 12px;
+  border-radius: 6px;
+  background: var(--danger-bg);
+  color: var(--danger-ink);
+}

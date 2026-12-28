@@ -7,8 +7,10 @@ import axios from "axios";
  * Les chemins commencent par /api (par exemple /api/v1/health).
  * - Sur Vercel, front et API sont deux services du même projet : les appels restent relatifs,
  *   sur la même adresse, et VITE_API_BASE_URL n'est pas définie.
- * - En local avec npm run dev, VITE_API_BASE_URL donne l'adresse d'uvicorn
- *   (http://127.0.0.1:8000), sans /api ni barre finale.
+ * - En local avec npm run dev, Vite relaie /api vers uvicorn (vite.config.ts) : même adresse aussi.
+ *
+ * La session est un cookie httpOnly `eb_session` posé par l'API (EB-006) : le front ne voit jamais
+ * le jeton. withCredentials le fait suivre si VITE_API_BASE_URL vise une autre adresse.
  */
 
 export function resolveApiBaseURL(value: string | undefined): string {
@@ -18,12 +20,5 @@ export function resolveApiBaseURL(value: string | undefined): string {
 export const apiClient = axios.create({
   baseURL: resolveApiBaseURL(import.meta.env.VITE_API_BASE_URL as string | undefined),
   headers: { "Content-Type": "application/json" },
+  withCredentials: true,
 });
-
-export function setAuthToken(token: string | null): void {
-  if (token) {
-    apiClient.defaults.headers.common.Authorization = `Bearer ${token}`;
-  } else {
-    delete apiClient.defaults.headers.common.Authorization;
-  }
-}

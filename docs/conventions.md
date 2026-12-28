@@ -27,12 +27,18 @@ Réponse unique : `{ "code": "paiement_deja_rattache", "message": "Texte lisible
 
 | Statut | `code`                    | Quand                                                                                         |
 | ------ | ------------------------- | --------------------------------------------------------------------------------------------- |
-| 401    | `non_connecte`            | Jeton absent, expiré ou invalide                                                              |
+| 401    | `non_connecte`            | Session absente, expirée, révoquée ou inactive depuis 24 h                                    |
+| 401    | `code_invalide`           | Code de connexion faux                                                                        |
+| 401    | `code_expire`             | Code de connexion expiré, déjà utilisé ou remplacé                                            |
 | 403    | `adresse_non_manssuetude` | Adresse hors `@manssuetude.com` (« Utilise ton adresse Manssuétude »)                         |
 | 403    | `acces_refuse`            | Pas d'accès à l'EB (sans dire pourquoi)                                                       |
 | 403    | `droit_insuffisant`       | Pas le niveau requis sur le module, sans détail ([`require_right`](../api/docs/SOCLE_API.md)) |
+| 403    | `origine_refusee`         | Requête qui écrit, venue d'une autre adresse que l'EB                                         |
 | 404    | `introuvable`             | Ressource inexistante                                                                         |
 | 422    | `donnees_invalides`       | Corps refusé par la validation                                                                |
+| 429    | `trop_essais`             | 5 codes faux (blocage 15 min) ou 5 codes demandés dans l'heure                                |
+| 503    | `envoi_indisponible`      | Envoi du code impossible (Resend non configuré hors local)                                    |
+| 503    | `connexion_indisponible`  | `AUTH_SECRET` absent                                                                          |
 
 Les détails internes (SQL, Stripe, trace Python) ne sortent jamais dans une réponse.
 

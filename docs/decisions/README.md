@@ -18,5 +18,6 @@
 | 0012 | [Rôle eb_api pour la connexion de l'API Espace Bureau](0012-role-eb-api.md)           | Acceptée                     | 2026-12-28 |
 | 0014 | [Modèle de droits de l'Espace Bureau](0014-modele-de-droits.md)                       | Acceptée                     | 2026-12-28 |
 | 0013 | [Un seul projet Vercel en Services](0013-un-projet-vercel-services.md)                | Acceptée                     | 2026-12-28 |
+| 0015 | [Connexion par code mail et session de l'Espace Bureau](0015-connexion-par-code.md)   | Acceptée                     | 2026-12-28 |
 
 Nouvelle décision : copier [`_GABARIT.md`](_GABARIT.md), numéro suivant, une PR dédiée.

@@ -64,6 +64,8 @@ public,taskforce_tasks,Tâches d'une taskforce (outil To-Do),EM,"EM, EB",Nouvell
 public,governance_documents,CR de Bureau et PV d'AG (liens Drive),EB,"EM, EB",Nouvelle,Alembic (dépôt EM)
 bureau,google_accounts,Lien compte @manssuetude.com et fiche membre (connexion Google),EB,EB,Nouvelle,SQL (dépôt EB)
 bureau,rights_catalog,Parties de module et droits spéciaux nommés (liste fixée par migration),EB (migration),EB,Nouvelle (EB-007),SQL (dépôt EB)
+bureau,login_codes,"Codes de connexion par mail : empreintes seulement, usage unique, essais limités (jamais public.otps)",EB,EB,Nouvelle (EB-006),SQL (dépôt EB)
+bureau,login_sessions,"Sessions de l'EB : empreinte du jeton du cookie, 7 jours au plus, révocables",EB,EB,Nouvelle (EB-006),SQL (dépôt EB)
 bureau,roles,Rôles définis par l'admin,EB,EB,Nouvelle,SQL (dépôt EB)
 bureau,role_rights,Droits d'un rôle par partie de module,EB,EB,Nouvelle,SQL (dépôt EB)
 bureau,role_assignments,"Qui a quel rôle, avec historique (personne par personne)",EB,EB,Nouvelle,SQL (dépôt EB)

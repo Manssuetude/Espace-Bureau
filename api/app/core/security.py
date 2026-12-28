@@ -1,7 +1,7 @@
 """Authentification et droits de l'Espace Bureau (EB-007, décision 0014).
 
-- `get_authenticated_email` : adresse de la personne connectée. La connexion arrive avec EB-006 ;
-  d'ici là, toute route protégée répond 401 `non_connecte`. Aucun contournement, même en dev.
+- `get_authenticated_email` : adresse de la personne connectée, lue dans la session du cookie
+  `eb_session` (EB-006, décision 0015). Sans session valide : 401 `non_connecte`.
 - `get_current_user` : vérifie l'accès à l'EB (bureau.v_bureau_access) et charge les droits
   calculés par la base (bureau.v_effective_rights). Sans accès : 403 `acces_refuse`.
 - `require_right` : la fonction de contrôle unique, appelée par chaque route. L'admin passe
@@ -11,16 +11,20 @@
 
 from collections.abc import Callable
 from dataclasses import dataclass
+from datetime import UTC, datetime
+from typing import TYPE_CHECKING
 from uuid import UUID
 
-from fastapi import Depends, Request
-from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from fastapi import Cookie, Depends, Request
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
 from app.core.errors import ApiError
 
-bearer_scheme = HTTPBearer(auto_error=False)
+if TYPE_CHECKING:
+    from app.modules.socle.repositories import AccessRepository, LoginRepository
+
+SESSION_COOKIE = "eb_session"
 
 MODULES = (
     "socle",
@@ -88,23 +92,50 @@ class CurrentUser:
         return LEVEL_RANK[self.level_for(module, part, commission_id)] >= LEVEL_RANK[level]
 
 
-def get_authenticated_email(
-    credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
-) -> str:
-    """Adresse @manssuetude.com de la personne connectée.
-
-    EB-006 (connexion par code mail, puis Google) remplacera ce corps par la vérification de la
-    session. Tant qu'il n'existe pas, personne n'est connecté.
-    """
-    raise not_connected()
+def get_now() -> datetime:
+    """Horloge des sessions et des codes. À remplacer dans les tests (dependency_overrides)."""
+    return datetime.now(UTC)
 
 
-def _load_current_user(email: str = Depends(get_authenticated_email), db: Session = Depends(get_db)) -> CurrentUser:
+def get_session_token(eb_session: str | None = Cookie(default=None)) -> str:
+    """Jeton du cookie de session `eb_session`. Sans cookie : 401 `non_connecte`, sans lire la base."""
+    if not eb_session:
+        raise not_connected()
+    return eb_session
+
+
+def get_login_store(db: Session = Depends(get_db)) -> "LoginRepository":
     # Import ici : le module socle importe core.security, l'inverse se fait à l'appel.
+    from app.modules.socle.repositories import LoginRepository
+
+    return LoginRepository(db)
+
+
+def get_authenticated_email(
+    token: str = Depends(get_session_token),
+    store: "LoginRepository" = Depends(get_login_store),
+    now: datetime = Depends(get_now),
+) -> str:
+    """Adresse @manssuetude.com de la session (EB-006). Session absente, expirée, révoquée ou
+    inactive depuis 24 h : 401 `non_connecte`. Aucun contournement, même en dev."""
+    from app.modules.socle.login import resolve_session
+
+    return resolve_session(store, token, now)
+
+
+def get_access_reader(db: Session = Depends(get_db)) -> "AccessRepository":
     from app.modules.socle.repositories import AccessRepository
+
+    return AccessRepository(db)
+
+
+def _load_current_user(
+    email: str = Depends(get_authenticated_email), access: "AccessRepository" = Depends(get_access_reader)
+) -> CurrentUser:
+    """Revérifie l'accès à chaque requête (check_access) : un rôle retiré coupe l'accès tout de suite."""
     from app.modules.socle.services import load_current_user
 
-    return load_current_user(AccessRepository(db), email)
+    return load_current_user(access, email)
 
 
 def get_current_user(user: CurrentUser = Depends(_load_current_user)) -> CurrentUser:

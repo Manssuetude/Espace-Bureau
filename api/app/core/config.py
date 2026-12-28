@@ -30,6 +30,11 @@ class Settings(BaseSettings):
     stripe_secret_key: str = ""
     stripe_webhook_secret: str = ""
     cron_secret: str = ""
+    # Connexion par code (EB-006). AUTH_SECRET : clé des empreintes des codes et des adresses,
+    # différente pour chaque environnement. Vide : la connexion est indisponible (503).
+    auth_secret: str = ""
+    # Cookie de session Secure. false seulement en local en http (Safari refuse Secure sur localhost).
+    session_cookie_secure: bool = True
     web_base_url: str = "http://localhost:5173"
     # Vide sur Vercel (même adresse pour le front et l'API). En local seulement : http://localhost:5173.
     cors_origins: str = ""

@@ -11,6 +11,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.api.v1 import health
 from app.core.config import get_settings
 from app.core.errors import register_error_handlers
+from app.core.origin import OriginCheckMiddleware
 from app.modules.socle import routes as socle_routes
 
 API_PREFIX = "/api"
@@ -27,15 +28,19 @@ app = FastAPI(
 )
 register_error_handlers(app)
 
+# Requêtes qui écrivent : origine égale à l'hôte de la requête, ou dans CORS_ORIGINS (EB-006).
+app.add_middleware(OriginCheckMiddleware, allowed_origins=settings.cors_origin_list)
+
 # Sur Vercel, front et API partagent la même adresse : pas de CORS. CORS_ORIGINS ne sert qu'en
-# local, quand le front (npm run dev, port 5173) appelle uvicorn (port 8000).
+# local, quand le front (port 5173) appelle uvicorn (port 8000) sans le proxy de Vite. Ajouté en
+# dernier, il passe en premier : la requête préliminaire OPTIONS reçoit sa réponse CORS.
 if settings.cors_origin_list:
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.cors_origin_list,
-        allow_credentials=False,
+        allow_credentials=True,
         allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-        allow_headers=["Authorization", "Content-Type"],
+        allow_headers=["Content-Type"],
     )
 
 # Santé : /api/health pour la supervision, /api/v1/health selon les conventions.
