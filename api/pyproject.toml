@@ -45,7 +45,7 @@ ignore = ["ANN401"]
 "tests/**" = ["S101", "ANN"]
 
 [tool.ruff.lint.flake8-bugbear]
-extend-immutable-calls = ["fastapi.Depends", "fastapi.Header"]
+extend-immutable-calls = ["fastapi.Depends", "fastapi.Header", "app.core.security.require_right"]
 
 [tool.ruff.format]
 quote-style = "double"
