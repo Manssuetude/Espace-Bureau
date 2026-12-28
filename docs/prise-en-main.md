@@ -42,7 +42,7 @@ uvicorn app.main:app --reload
 ```
 
 Vérifier : <http://localhost:8000/api/v1/health> répond `{"status": "ok"}`, la documentation est
-sur <http://localhost:8000/docs>.
+sur <http://localhost:8000/api/docs>.
 
 ---
 

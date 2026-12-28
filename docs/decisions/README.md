@@ -16,5 +16,6 @@
 | 0010 | [Resend gratuit et garde-fou de quota](0010-resend-garde-fou.md)                      | Acceptée                     | 2026-12-22 |
 | 0011 | [Journal d'audit par trigger et accès de l'EM aux vues](0011-audit-et-acces-em.md)    | Acceptée, complétée par 0012 | 2026-12-24 |
 | 0012 | [Rôle eb_api pour la connexion de l'API Espace Bureau](0012-role-eb-api.md)           | Acceptée                     | 2026-12-28 |
+| 0013 | [Un seul projet Vercel en Services](0013-un-projet-vercel-services.md)                | Acceptée                     | 2026-12-28 |
 
 Nouvelle décision : copier [`_GABARIT.md`](_GABARIT.md), numéro suivant, une PR dédiée.

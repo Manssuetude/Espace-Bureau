@@ -1,4 +1,7 @@
-"""Tâche planifiée : secret exigé dès qu'il est défini, ouverte sans secret seulement en local."""
+"""Tâche planifiée : secret exigé dès qu'il est défini, ouverte sans secret seulement en local.
+
+Le cron Vercel appelle en GET ; POST reste accepté pour un appel à la main.
+"""
 
 import pytest
 from fastapi.testclient import TestClient
@@ -31,3 +34,11 @@ def test_secret_exige_des_qu_il_est_defini(monkeypatch: pytest.MonkeyPatch, envi
 
 def test_production_sans_secret_defini_refuse(monkeypatch: pytest.MonkeyPatch):
     assert use(monkeypatch, "production", "").post("/api/v1/cron/tick").status_code == 401
+
+
+def test_cron_vercel_en_get_avec_le_secret(monkeypatch: pytest.MonkeyPatch):
+    client = use(monkeypatch, "production", "secret-de-test")
+    assert client.get("/api/v1/cron/tick").status_code == 401
+    ok = client.get("/api/v1/cron/tick", headers={"Authorization": "Bearer secret-de-test"})
+    assert ok.status_code == 200
+    assert ok.json() == {"status": "ok"}

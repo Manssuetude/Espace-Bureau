@@ -31,7 +31,8 @@ class Settings(BaseSettings):
     stripe_webhook_secret: str = ""
     cron_secret: str = ""
     web_base_url: str = "http://localhost:5173"
-    cors_origins: str = "http://localhost:5173"
+    # Vide sur Vercel (même adresse pour le front et l'API). En local seulement : http://localhost:5173.
+    cors_origins: str = ""
     timezone: str = "Europe/Paris"
 
     @property

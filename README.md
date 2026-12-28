@@ -27,13 +27,17 @@ Prérequis : Node 22, Python 3.12, un compte `@manssuetude.com`, l'accès à la 
 ```bash
 npm install                                   # hooks Git (Husky)
 
-cd web && npm install && cp .env.example .env.local
+cd web && npm install && cp .env.example .env.local   # VITE_API_BASE_URL=http://127.0.0.1:8000
 npm run dev                                   # http://localhost:5173
 
-cd ../api && python3 -m venv .venv && source .venv/bin/activate
+cd ../api && python3.12 -m venv .venv && source .venv/bin/activate
 pip install -r requirements-dev.txt && cp .env.example .env   # DATABASE_URL : eb_api, base de dev (Bitwarden)
-uvicorn app.main:app --reload                 # http://localhost:8000/docs
+                                              # CORS_ORIGINS=http://localhost:5173
+uvicorn app.main:app --reload                 # http://localhost:8000/api/docs
 ```
+
+En local, le front et l'API tournent sur deux ports : `VITE_API_BASE_URL` et `CORS_ORIGINS` ne
+servent qu'à ça. Sur Vercel, ils partagent la même adresse et ces deux variables restent vides.
 
 ## Organisation du dépôt
 
@@ -47,36 +51,44 @@ uvicorn app.main:app --reload                 # http://localhost:8000/docs
 
 ## Environnements
 
-Même modèle que l'Espace Membre : deux projets Vercel séparés (front et API), `develop` déployée
-en Preview sur les domaines de dev, `main` en Production. Pas de préprod
+Un seul projet Vercel, `espace-bureau`, en mode **Services**
+([décision 0013](docs/decisions/0013-un-projet-vercel-services.md)) : le front (`web/`, Vite) et
+l'API (`api/`, FastAPI) sont deux services du même déploiement, sur la même adresse. Le
+[`vercel.json`](vercel.json) de la racine envoie `/api/...` à l'API, tout le reste au front.
+`develop` est déployée en Preview sur le domaine de dev, `main` en Production. Pas de préprod
 ([décision 0009](docs/decisions/0009-pas-de-preprod.md)).
 
-|                            | Dev                                        | Prod (plus tard)                 |
-| -------------------------- | ------------------------------------------ | -------------------------------- |
-| Branche Git                | `develop`                                  | `main`                           |
-| Environnement Vercel       | Preview, branche `develop`                 | Production                       |
-| Front (`web/`)             | `https://dev.bureau.manssuetude.com`       | `https://bureau.manssuetude.com` |
-| API (`api/`)               | `https://api-dev.bureau.manssuetude.com`   | à définir                        |
-| Base Supabase              | `manssuetude-dev` (`jntenxczjjdrvcbwpylh`) | `espace-membre` (production)     |
-| Rôle de connexion          | `eb_api` (transaction pooler, port 6543)   | `eb_api`                         |
-| `ENVIRONMENT`              | `development`                              | `production`                     |
-| Connexion des utilisateurs | code mail (EB-006, à venir)                | Google `@manssuetude.com`        |
-| Région des fonctions       | `dub1` (Dublin), dans `vercel.json`        | `dub1`                           |
+|                            | Dev                                                    | Prod (plus tard)                     |
+| -------------------------- | ------------------------------------------------------ | ------------------------------------ |
+| Branche Git                | `develop`                                              | `main`                               |
+| Environnement Vercel       | Preview, branche `develop`                             | Production                           |
+| Front (`web/`)             | `https://dev.bureau.manssuetude.com`                   | `https://bureau.manssuetude.com`     |
+| API (`api/`)               | `https://dev.bureau.manssuetude.com/api`               | `https://bureau.manssuetude.com/api` |
+| Base Supabase              | `manssuetude-dev` (`jntenxczjjdrvcbwpylh`)             | `espace-membre` (production)         |
+| Rôle de connexion          | `eb_api` (transaction pooler, port 6543)               | `eb_api`                             |
+| `ENVIRONMENT`              | `development`                                          | `production`                         |
+| Connexion des utilisateurs | code mail (EB-006, à venir)                            | Google `@manssuetude.com`            |
+| Région des fonctions       | `dub1` (Dublin), dans `vercel.json`                    | `dub1`                               |
+| Tâche planifiée            | aucune (les crons Vercel ne tournent qu'en Production) | `GET /api/v1/cron/tick`, 6 h UTC     |
 
 Toutes les variables, leur rôle et leur caractère secret sont décrits dans
 [`api/.env.example`](api/.env.example) et [`web/.env.example`](web/.env.example). Aucun secret
-n'est dans le dépôt : ils vivent dans Vercel et dans Bitwarden.
+n'est dans le dépôt : ils vivent dans Vercel et dans Bitwarden. Les variables du projet sont
+communes aux deux services : **jamais de secret sous un nom `VITE_*`**, car Vite copie ces
+variables dans le code envoyé au navigateur.
 
 L'API refuse de démarrer si `DATABASE_URL` se connecte avec `postgres`, ou si
 `ENVIRONMENT=development` et que l'URL vise le projet de production
-([décision 0012](docs/decisions/0012-role-eb-api.md)). `GET /health` (et `/api/v1/health`)
+([décision 0012](docs/decisions/0012-role-eb-api.md)). `GET /api/health` (et `/api/v1/health`)
 renvoie `{"status": "ok", "database": "ok"}` quand l'API lit `bureau` et `tresorerie`, sinon un
-code 503 sans détail.
+code 503 sans détail. Toutes les routes de l'API commencent par `/api` : Vercel transmet le
+chemin complet à FastAPI, préfixe compris.
 
 ### Mettre en place la dev (une fois, par Wilfried)
 
-À faire **dans cet ordre**, après la fusion dans `develop` de la PR qui contient
-`supabase/migrations/202612281200_role_eb_api.sql`.
+À faire **dans cet ordre**. Les étapes 1 et 2 sont à sauter si elles ont déjà été faites pour la
+PR #3 (`202612281200_role_eb_api.sql` présente dans `migration list --remote` et mot de passe
+d'`eb_api` dans Bitwarden).
 
 **1. Appliquer la migration `eb_api` sur la base de dev** (CLI figée, voir « Migrations ») :
 
@@ -119,15 +131,17 @@ Ranger dans **Bitwarden**, entrée « EB dev · eb_api (manssuetude-dev) » :
 
 Le mot de passe généré ne contient que des lettres, des chiffres, `-` et `_` : rien à encoder
 dans l'URL. Facultatif : mettre cette URL dans `api/.env`, lancer
-`uvicorn app.main:app --reload` puis `curl http://127.0.0.1:8000/health`.
+`uvicorn app.main:app --reload` puis `curl http://127.0.0.1:8000/api/health`.
 
-**3. Créer le projet Vercel de l'API**, dans l'équipe Vercel de Manssuétude (celle des projets
-EM) :
+**3. Créer le projet Vercel `espace-bureau`**, dans l'équipe Vercel de Manssuétude (celle des
+projets EM) :
 
-1. Add New > Project > importer `Manssuetude/Espace-Bureau`. Nom : `espace-bureau-api`.
-2. **Root Directory** : `api`. Framework Preset : FastAPI (détecté, sinon Other). Ne rien changer
-   aux commandes de build.
-3. Avant le premier déploiement, ouvrir Environment Variables et saisir les variables du tableau
+1. Add New > Project > importer `Manssuetude/Espace-Bureau`. Nom : `espace-bureau`.
+2. **Root Directory** : laisser la racine du dépôt (`./`), pas `web` ni `api`.
+3. **Framework Preset** : **Services**, à choisir dans la liste si Vercel ne le détecte pas
+   tout seul à partir de la clé `services` du `vercel.json` de la racine. Ne rien saisir dans les commandes de build : chaque service a les
+   siennes (Vite pour `web`, FastAPI pour `api`).
+4. Avant le premier déploiement, ouvrir Environment Variables et saisir les variables du tableau
    ci-dessous. Pour chacune : environnement **Preview** seulement, champ **branche** = `develop`.
    Si le projet est déjà créé : Settings > Environment Variables.
 
@@ -135,64 +149,58 @@ EM) :
    | -------------- | ------------------------------------------------ | --------- |
    | `ENVIRONMENT`  | `development`                                    | non       |
    | `DATABASE_URL` | l'URL rangée dans Bitwarden (étape 2)            | **oui**   |
-   | `CORS_ORIGINS` | `https://dev.bureau.manssuetude.com`             | non       |
    | `WEB_BASE_URL` | `https://dev.bureau.manssuetude.com`             | non       |
    | `TIMEZONE`     | `Europe/Paris`                                   | non       |
    | `CRON_SECRET`  | générée comme à l'étape 2, rangée dans Bitwarden | **oui**   |
 
-   Ne pas saisir en dev : `RESEND_*`, `STRIPE_*` (pas encore utilisées), `GOOGLE_*` (pas de
-   connexion Google en dev).
+   Ne pas saisir :
+   - `CORS_ORIGINS` et `VITE_API_BASE_URL` : front et API sont sur la même adresse, ces deux
+     variables ne servent qu'en local ;
+   - `RESEND_*`, `STRIPE_*` (pas encore utilisées), `GOOGLE_*` (pas de connexion Google en dev).
 
-4. Settings > Git > **Production Branch** : `main`. Chaque push sur `develop` crée un déploiement
+5. Settings > Git > **Production Branch** : `main`. Chaque push sur `develop` crée un déploiement
    Preview.
-5. Settings > **Deployment Protection** > Vercel Authentication : **désactivé**. Sinon les
-   adresses de dev demandent une connexion Vercel, et `/health` ne répond pas.
-6. Settings > **Domains** > Add : `api-dev.bureau.manssuetude.com`. Environnement :
-   **Preview**, branche `develop`. Noter l'enregistrement DNS que Vercel affiche.
-7. Settings > Functions : vérifier que la région est Dublin (`dub1`), donnée par `api/vercel.json`.
+6. Settings > **Deployment Protection** > Vercel Authentication : **désactivé**. Sinon l'adresse
+   de dev demande une connexion Vercel, et `/api/health` ne répond pas.
+7. Settings > **Domains** > Add : `dev.bureau.manssuetude.com`. Environnement : **Preview**,
+   branche `develop`. Noter l'enregistrement DNS que Vercel affiche.
 
-**4. Créer le projet Vercel du front**, même équipe :
+**4. Ajouter l'enregistrement DNS**, chez l'hébergeur DNS de `manssuetude.com`. Un seul :
 
-1. Add New > Project > importer `Manssuetude/Espace-Bureau`. Nom : `espace-bureau-web`.
-2. **Root Directory** : `web`. Framework Preset : Vite (détecté). Build : `npm run build`,
-   sortie : `dist` (valeurs par défaut).
-3. Variable, environnement **Preview**, branche `develop` :
-   `VITE_API_BASE_URL` = `https://api-dev.bureau.manssuetude.com` (non sensible). Elle est lue
-   au moment du build : après toute modification, redéployer.
-4. Settings > Git > Production Branch : `main`.
-5. Settings > Deployment Protection > Vercel Authentication : **désactivé**.
-6. Settings > Domains > Add : `dev.bureau.manssuetude.com`. Environnement **Preview**, branche
-   `develop`. Noter l'enregistrement DNS affiché.
-
-**5. Ajouter les enregistrements DNS**, chez l'hébergeur DNS de `manssuetude.com` :
-
-| Type    | Nom              | Valeur                                                           |
-| ------- | ---------------- | ---------------------------------------------------------------- |
-| `CNAME` | `dev.bureau`     | la valeur affichée par Vercel pour `dev.bureau…` (étape 4.6)     |
-| `CNAME` | `api-dev.bureau` | la valeur affichée par Vercel pour `api-dev.bureau…` (étape 3.6) |
+| Type    | Nom          | Valeur                                      |
+| ------- | ------------ | ------------------------------------------- |
+| `CNAME` | `dev.bureau` | la valeur affichée par Vercel à l'étape 3.7 |
 
 Vercel affiche une cible propre au projet (par exemple `cname.vercel-dns.com` ou
-`xxxx.vercel-dns-0xx.com`) : recopier exactement la sienne. Attendre que les deux domaines
-passent à « Valid Configuration » dans Vercel : le certificat HTTPS est créé tout seul.
+`xxxx.vercel-dns-0xx.com`) : recopier exactement la sienne. Attendre que le domaine passe à
+« Valid Configuration » dans Vercel : le certificat HTTPS est créé tout seul.
 
-**6. Déployer `develop`** : si les variables ont été saisies après le premier déploiement de
-`develop`, Deployments > dernier déploiement de `develop` > Redeploy, sur les deux projets.
+**5. Déployer `develop`** : si les variables ont été saisies après le premier déploiement de
+`develop`, Deployments > dernier déploiement de `develop` > Redeploy.
 
-**7. Vérifier** :
+**6. Vérifier** :
 
 ```bash
-curl -s https://api-dev.bureau.manssuetude.com/health
+curl -s https://dev.bureau.manssuetude.com/api/health
 # attendu : {"status":"ok","database":"ok"}
-
-curl -s -o /dev/null -D - -H "Origin: https://dev.bureau.manssuetude.com" \
-  https://api-dev.bureau.manssuetude.com/health | grep -i access-control-allow-origin
-# attendu : access-control-allow-origin: https://dev.bureau.manssuetude.com
 ```
 
-Puis ouvrir `https://dev.bureau.manssuetude.com` : la page d'accueil s'affiche.
+Puis ouvrir `https://dev.bureau.manssuetude.com` : la page d'accueil s'affiche et indique que
+l'API répond.
 
-**En cas d'échec**, lire les logs de la fonction dans Vercel (projet `espace-bureau-api` >
-Logs) :
+**7. Vérifier les trois points que la documentation de Vercel ne garantit pas.** Services est en
+bêta : ces trois points n'ont pu être testés qu'en local. À contrôler après le premier
+déploiement de `develop`. Si l'un échoue, appliquer le contournement indiqué ; la correction
+définitive du dépôt passe par une PR.
+
+| Point                        | Comment le vérifier                                                                                                                                                                                                                                         | S'il échoue                                                                                                                                                                                                                 |
+| ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Framework Services           | Settings > Build and Deployment > Framework Preset affiche « Services ». Dans le journal du build du déploiement, les deux services `web` et `api` sont construits.                                                                                         | Choisir « Services » dans Framework Preset, Root Directory à la racine, puis Redeploy. Si « Services » n'est pas proposé ou que le build échoue encore : repli sur deux projets (décision 0013).                            |
+| Région `dub1`                | `curl -sI https://dev.bureau.manssuetude.com/api/health \| grep -i x-vercel-id` : la valeur contient `::dub1::` (la première région est celle du réseau, la seconde celle de la fonction). Ou : déploiement > Resources > fonction de l'API, région Dublin. | Settings > Functions > Function Region : Dublin (`dub1`), puis Redeploy. Le réglage du projet remplace alors celui du `vercel.json`, qui sera corrigé par une PR (par exemple `regions` dans `functions` du service `api`). |
+| Repli SPA du front construit | Ouvrir `https://dev.bureau.manssuetude.com/une/adresse/inconnue` : la page de l'application s'affiche, pas une page 404 de Vercel.                                                                                                                          | Sans gravité tant que le front n'a qu'une page. Correction par PR : réécriture `/(.*)` vers `/index.html` dans un `web/vercel.json`, comme avant la décision 0013, ou dans les `rewrites` de la racine si Vercel l'accepte. |
+
+**En cas d'échec de `/api/health`**, lire les logs dans Vercel (projet `espace-bureau` > Logs,
+filtre sur le service `api`) :
 
 - `Démarrage refusé : … production` : `DATABASE_URL` vise le projet de production. La corriger.
 - `Démarrage refusé : … postgres` : l'URL utilise `postgres` au lieu d'`eb_api`.
@@ -200,13 +208,26 @@ Logs) :
   d'`eb_api` pas encore posé. Vérifier le port 6543 et l'utilisateur
   `eb_api.jntenxczjjdrvcbwpylh`.
 - Code 401 ou page de connexion Vercel : la protection des déploiements est encore active (étape
-  3.5 ou 4.5).
-- Le front affiche une page blanche : `VITE_API_BASE_URL` manque dans le Preview de `develop`.
-  La saisir, puis redéployer.
+  3.6).
+- Page HTML au lieu du JSON : la réécriture `/api/(.*)` n'est pas appliquée. Vérifier que le
+  projet est bien en Framework Services (étape 7).
 
 Les autres branches poussées sur GitHub ont aussi un déploiement Preview, sans variables : leur
-API répond `503` à `/health` et leur front ne démarre pas. C'est voulu. Seule `develop` est la
-dev.
+API répond `503` à `/api/health`. C'est voulu. Seule `develop` est la dev.
+
+### Lancer les deux services en local comme sur Vercel
+
+Facultatif : `npm run dev` et `uvicorn` suffisent au quotidien (voir « Démarrer en local »). Pour
+tester le routage de `vercel.json`, avec la CLI Vercel (`npm i -g vercel`) et Python **3.12**
+(Vercel lit `api/.python-version` ; `vercel dev` échoue avec un Python plus récent) :
+
+```bash
+cd api && python3.12 -m venv .venv && source .venv/bin/activate && pip install -r requirements-dev.txt
+cd .. && vercel dev --local      # http://localhost:3000 et http://localhost:3000/api/health
+```
+
+`vercel dev --local` lit `api/.env` et `web/.env.local` ; laisser `VITE_API_BASE_URL` vide, les
+appels restent sur la même adresse. Il ne demande ni compte ni lien au projet Vercel.
 
 ## Migrations
 
