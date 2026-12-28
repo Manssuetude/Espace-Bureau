@@ -202,6 +202,8 @@ définitive du dépôt passe par une PR.
 **En cas d'échec de `/api/health`**, lire les logs dans Vercel (projet `espace-bureau` > Logs,
 filtre sur le service `api`) :
 
+- `ModuleNotFoundError` au démarrage : dépendances non installées, vérifier `[project] dependencies`
+  de `api/pyproject.toml`. Vercel lit ce fichier avant `requirements.txt`.
 - `Démarrage refusé : … production` : `DATABASE_URL` vise le projet de production. La corriger.
 - `Démarrage refusé : … postgres` : l'URL utilise `postgres` au lieu d'`eb_api`.
 - `santé : base injoignable (OperationalError)` : mot de passe, hôte ou port faux, ou mot de passe
