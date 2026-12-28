@@ -74,11 +74,13 @@ npm run docs:check
 1. Choisir une tâche dans le backlog (Google Sheet), identifiant `EB-xxx` ou `COM-xxx`.
 2. Lire la section du CDC EB v6 citée dans la tâche et la documentation du module concerné sous
    `docs/`.
-3. Créer une branche `feature/<nom-court>` ou `fix/<nom-court>` depuis `develop`.
+3. Créer une branche `feature/<ID>-court` ou `fix/<ID>-court` depuis `develop`
+   ([`CONTRIBUTING.md`](../CONTRIBUTING.md)), par exemple `feature/EB-025-paiements`.
 4. Coder en suivant la [charte](charte-codage.md) et les [conventions](conventions.md), avec les
    tests.
 5. Mettre à jour la documentation concernée.
-6. Ouvrir la PR vers `develop` avec le modèle, attendre la relecture et la CI.
+6. Commiter au format `type(ID): message`, sans `Co-Authored-By`, puis ouvrir la PR vers
+   `develop` avec le modèle et attendre la relecture et la CI.
 
 ---
 

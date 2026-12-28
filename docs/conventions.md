@@ -1,7 +1,8 @@
 # Conventions
 
-> Format des routes et des erreurs d'API, nommage, branches, commits, pull requests. Les règles de
-> code (couches, argent, tests) sont dans [`charte-codage.md`](charte-codage.md).
+> Format des routes et des erreurs d'API, nommage. Les branches, commits et pull requests, communs à
+> l'EM et à l'EB, sont dans [`CONTRIBUTING.md`](../CONTRIBUTING.md). Les règles de code (couches,
+> argent, tests) sont dans [`charte-codage.md`](charte-codage.md).
 
 ---
 
@@ -53,31 +54,16 @@ code (verbes, technique) est en anglais.
 Base de données : `snake_case`, au singulier, en français. Une colonne de date d'instant finit par
 `_le` ou `_at`, une référence par `_id`.
 
-## 4. Branches
+## 4. Branches, commits et pull requests
 
-- `main` : version stable, protégée, déployée en **production**.
-- `develop` : branche d'intégration, déployée en **dev**.
-- `feature/<nom-court>` et `fix/<nom-court>` : une branche par tâche, créée depuis `develop`,
-  fusionnée par pull request vers `develop`.
+Communs à l'Espace Membre et à l'Espace Bureau : [`CONTRIBUTING.md`](../CONTRIBUTING.md), sections 1
+à 3. En bref :
 
-## 5. Commits
+- branches `feature/<ID>-court` et `fix/<ID>-court`, créées depuis `develop` :
+  `feature/EB-025-paiements` ;
+- commits `type(ID): message` : `feat(EB-025): refuse a payment on a closed financial year` ;
+- aucune mention `Co-Authored-By` ni signature d'outil : seul l'auteur humain apparaît ;
+- pull requests vers `develop`, avec le [modèle](../.github/pull_request_template.md) rempli et la
+  CI verte (`web`, `api`, `docs`, `gitleaks`, `commit-messages`).
 
-| Préfixe     | Usage                                       |
-| ----------- | ------------------------------------------- |
-| `feat:`     | Nouvelle fonctionnalité                     |
-| `fix:`      | Correction de bug                           |
-| `refactor:` | Refactoring sans changement de comportement |
-| `docs:`     | Documentation uniquement                    |
-| `test:`     | Ajout ou modification de tests              |
-| `chore:`    | Maintenance, configuration, dépendances     |
-
-L'identifiant de tâche du backlog unique suit le préfixe : `feat: EB-025 ...`, `docs: COM-008 ...`.
-
-Aucune mention `Co-Authored-By` ni signature d'outil : seul l'auteur humain apparaît.
-
-## 6. Pull requests
-
-Chaque PR (vers `develop` ou `main`) remplit le [modèle](../.github/pull_request_template.md) :
-identifiant de tâche, ce qui change, migration oui ou non, tests faits, documentation mise à jour.
-Une PR reste petite : une tâche du backlog, rarement plus. La CI (`web`, `api`, `docs`) doit être
-verte avant fusion.
+Les commits antérieurs à cette règle gardent leur format (`feat: EB-025 ...`).

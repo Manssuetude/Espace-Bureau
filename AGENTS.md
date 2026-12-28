@@ -36,12 +36,12 @@ Ce qui compte le plus, dans l'ordre :
 | ------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
 | Comprendre le périmètre par module    | [`docs/besoin.md`](docs/besoin.md)                                                                                 |
 | Voir comment tout s'enchaîne          | [`docs/architecture.md`](docs/architecture.md)                                                                     |
-| Écrire une migration                  | [`supabase/README.md`](supabase/README.md)                                                                         |
+| Écrire une migration                  | [README, section « Migrations »](README.md#migrations) et [`supabase/README.md`](supabase/README.md)               |
 | Savoir comment coder                  | [`docs/charte-codage.md`](docs/charte-codage.md) et [`docs/conventions.md`](docs/conventions.md)                   |
 | Savoir quoi faire et dans quel ordre  | [backlog (Google Sheet)](https://docs.google.com/spreadsheets/d/1Tetfd3cV0ZIY6Fl_vH0OW929VuKNFaqWArpgcHeF3aI/edit) |
 | Comprendre un mot métier              | [`docs/glossaire.md`](docs/glossaire.md)                                                                           |
 | Droits, secrets, données personnelles | [`docs/securite-donnees.md`](docs/securite-donnees.md)                                                             |
-| Ouvrir une PR                         | [`docs/conventions.md`](docs/conventions.md) et [`docs/qualite.md`](docs/qualite.md)                               |
+| Branches, commits, ouvrir une PR      | [`CONTRIBUTING.md`](CONTRIBUTING.md) et [`docs/qualite.md`](docs/qualite.md)                                       |
 | Savoir pourquoi un choix a été fait   | [`docs/decisions/`](docs/decisions/)                                                                               |
 | Règles métier de la trésorerie        | [`docs/modules/tresorerie/`](docs/modules/tresorerie/)                                                             |
 
@@ -55,7 +55,9 @@ Ce qui compte le plus, dans l'ordre :
 - **`docs/`** : la documentation ci-dessus, et `docs/modules/<module>/` par module.
 
 Base : projet Supabase partagé avec l'Espace Membre (`manssuetude-dev` en dev). Le schéma `public`
-appartient à l'Espace Membre (Alembic) : **ne jamais le modifier**, seulement le lire.
+appartient à l'Espace Membre (Alembic) : **ne jamais y créer ni modifier une table, une colonne ou
+une contrainte**. Les migrations EB n'y posent que des droits (grants) et les triggers d'audit des
+4 tables sensibles ([README, section « Migrations »](README.md#migrations)).
 
 ```
 web : Page (src/app/) → hook de données (src/modules/<module>/) → apiClient → API
@@ -81,8 +83,9 @@ pytest
 npm run docs:check
 ```
 
-La CI (`web`, `api`, `docs`) relance tout à chaque pull request vers `develop` ou `main`. Une PR
-n'est fusionnée qu'avec une CI verte.
+La CI (`web`, `api`, `docs`, `gitleaks`, `commit-messages`) relance tout à chaque pull request et à
+chaque push vers `develop` ou `main`. Une PR n'est fusionnée qu'avec une CI verte
+([`CONTRIBUTING.md`](CONTRIBUTING.md) §5).
 
 ## 5. Règles à ne jamais casser
 
@@ -118,11 +121,12 @@ n'est fusionnée qu'avec une CI verte.
 - **Documentation** : une tâche n'est terminée que si sa doc l'est (règle du module, guide d'API
   dans `api/docs/`, décision dans `docs/decisions/` si structurante). Schémas Mermaid suivis d'un
   paragraphe « À retenir ». Pas de tiret cadratin dans les textes.
-- **Branches** : `feature/<nom-court>` ou `fix/<nom-court>` depuis `develop`, fusionnées par PR
-  vers `develop`. `main` ne reçoit que des PR depuis `develop`.
-- **Commits** : préfixes `feat:`, `fix:`, `refactor:`, `docs:`, `test:`, `chore:` + identifiant de
-  tâche (`feat: EB-025 ...`). Aucune mention `Co-Authored-By` ni signature d'IA : seul l'auteur
-  humain apparaît.
+- **Branches** : `feature/<ID>-court` ou `fix/<ID>-court` depuis `develop` (`feature/EB-025-paiements`),
+  fusionnées par PR vers `develop`. `main` ne reçoit que des PR depuis `develop`.
+- **Commits** : `type(ID): message`, types `feat`, `fix`, `docs`, `chore`, `refactor`, `test`
+  (`feat(EB-025): refuse a payment on a closed financial year`). Aucune mention `Co-Authored-By` ni
+  signature d'IA : seul l'auteur humain apparaît, et la CI le vérifie.
+- Détail et cas particuliers (plusieurs tâches, commit fautif, secrets) : [`CONTRIBUTING.md`](CONTRIBUTING.md).
 - **Langue** : documentation, messages d'erreur et textes d'écran en français.
 
 ## 7. État actuel (22/12/2026)
