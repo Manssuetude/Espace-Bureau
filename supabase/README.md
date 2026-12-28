@@ -6,10 +6,11 @@ La référence du schéma est [`docs/schema-workspace/`](../docs/schema-workspac
 
 ## Migrations
 
-| Fichier                                                                                               | Contenu                                                                                                  |
-| ----------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| [`202612231200_schemas_bureau_tresorerie.sql`](migrations/202612231200_schemas_bureau_tresorerie.sql) | Schémas `bureau` et `tresorerie` au complet (EB-004, EB-007, EB-012)                                     |
-| [`202612281200_role_eb_api.sql`](migrations/202612281200_role_eb_api.sql)                             | Rôle `eb_api` de l'API EB et ses droits (EB-002, [décision 0012](../docs/decisions/0012-role-eb-api.md)) |
+| Fichier                                                                                                 | Contenu                                                                                                                                                                                                        |
+| ------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [`202612231200_schemas_bureau_tresorerie.sql`](migrations/202612231200_schemas_bureau_tresorerie.sql)   | Schémas `bureau` et `tresorerie` au complet (EB-004, EB-007, EB-012)                                                                                                                                           |
+| [`202612281200_role_eb_api.sql`](migrations/202612281200_role_eb_api.sql)                               | Rôle `eb_api` de l'API EB et ses droits (EB-002, [décision 0012](../docs/decisions/0012-role-eb-api.md))                                                                                                       |
+| [`202612282000_eb_api_retrait_plan_seance.sql`](migrations/202612282000_eb_api_retrait_plan_seance.sql) | `eb_api` ne fait plus que lire `activity_templates`, `session_objectives`, `work_groups` et `work_group_members` : plan de séance et groupes de travail passent à l'EM (décision du 28/12, préalable d'EB-007) |
 
 La migration des schémas crée, dans une seule transaction et dans cet ordre :
 
