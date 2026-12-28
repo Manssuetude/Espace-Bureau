@@ -217,6 +217,23 @@ bureau,rights_catalog,Nouvelle,kind,text,Oui,'part',"CHECK IN ('part','special')
 bureau,rights_catalog,Nouvelle,commission_scope,boolean,Oui,false,,,Limitable à une commission,Non,EB
 bureau,rights_catalog,Nouvelle,created_at,timestamptz,Oui,now(),,,Date de création de la ligne,Non,EB
 bureau,rights_catalog,Nouvelle,updated_at,timestamptz,Oui,now(),Mis à jour par trigger,,Date de dernière modification,Non,EB
+bureau,login_codes,Nouvelle,id,uuid,Oui,gen_random_uuid(),PK,,Identifiant,Non,EB
+bureau,login_codes,Nouvelle,email_hash,text,Oui,,,,HMAC de l'adresse (clé tirée d'AUTH_SECRET) ; jamais l'adresse en clair,Non,EB
+bureau,login_codes,Nouvelle,code_hash,text,Oui,,,,"HMAC du code, lié à l'adresse ; jamais le code en clair",Non,EB
+bureau,login_codes,Nouvelle,expires_at,timestamptz,Oui,,CHECK expires_at > created_at,,Fin de validité (10 minutes),Non,EB
+bureau,login_codes,Nouvelle,attempts,integer,Oui,0,CHECK attempts >= 0,,Codes faux saisis (5 : code annulé et adresse bloquée),Non,EB
+bureau,login_codes,Nouvelle,used_at,timestamptz,Non,,,,"Code utilisé ou annulé (nouveau code, trop d'essais)",Non,EB
+bureau,login_codes,Nouvelle,locked_until,timestamptz,Non,,,,Adresse bloquée jusqu'à cet instant (15 minutes),Non,EB
+bureau,login_codes,Nouvelle,created_at,timestamptz,Oui,now(),,,Date de création de la ligne,Non,EB
+bureau,login_codes,Nouvelle,updated_at,timestamptz,Oui,now(),Mis à jour par trigger,,Date de dernière modification,Non,EB
+bureau,login_sessions,Nouvelle,id,uuid,Oui,gen_random_uuid(),PK,,Identifiant,Non,EB
+bureau,login_sessions,Nouvelle,token_hash,text,Oui,,UNIQUE,,SHA-256 du jeton du cookie eb_session ; jamais le jeton,Non,EB
+bureau,login_sessions,Nouvelle,user_id,uuid,Oui,,FK,public.users.id,Personne connectée,Non,EB
+bureau,login_sessions,Nouvelle,expires_at,timestamptz,Oui,,CHECK expires_at > created_at,,Fin de la session (7 jours au plus),Non,EB
+bureau,login_sessions,Nouvelle,last_seen_at,timestamptz,Oui,now(),,,Dernière activité (fin après 24 h sans activité),Non,EB
+bureau,login_sessions,Nouvelle,revoked_at,timestamptz,Non,,,,Déconnexion : la session cesse à cet instant,Non,EB
+bureau,login_sessions,Nouvelle,created_at,timestamptz,Oui,now(),,,Date de création de la ligne,Non,EB
+bureau,login_sessions,Nouvelle,updated_at,timestamptz,Oui,now(),Mis à jour par trigger,,Date de dernière modification,Non,EB
 bureau,roles,Nouvelle,id,uuid,Oui,gen_random_uuid(),PK,,Identifiant,Non,EB
 bureau,roles,Nouvelle,name,text,Oui,,UNIQUE,,Nom (ex. Trésorier),Non,EB
 bureau,roles,Nouvelle,description,text,Non,,,,Description,Non,EB

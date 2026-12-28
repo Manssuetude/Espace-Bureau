@@ -407,6 +407,25 @@ Liste fixée par migration. Écrite par : EB (migration). Lue par : EB.
 - **commission_scope** : Limitable à une commission (ma_commission,
   annonces.commission, actions, demandes_budget)
 
+**login_codes** : Codes de connexion par mail (EB-006, décision 0015).
+Écrite par : EB. Lue par : EB. Ni l'adresse ni le code en clair, seulement
+leurs empreintes. Usage unique, 10 minutes, 5 codes faux puis blocage de
+15 minutes. Pas de trigger d'audit, aucune suppression. public.otps reste à
+l'EM.
+
+- **email_hash**, **code_hash** : Empreintes (HMAC) de l'adresse et du code
+- **expires_at**, **used_at** : Fin de validité, utilisation ou annulation
+- **attempts**, **locked_until** : Codes faux, blocage de l'adresse
+
+**login_sessions** : Sessions de l'EB (EB-006). Écrite par : EB. Lue par :
+EB. 7 jours au plus, fin après 24 h sans activité. Pas de trigger d'audit,
+aucune suppression : une déconnexion révoque la session.
+
+- **token_hash** : Empreinte du jeton du cookie eb_session
+- **user_id** : Personne connectée
+- **expires_at**, **last_seen_at**, **revoked_at** : Fin, dernière activité,
+  déconnexion
+
 **roles** : Rôles définis par l'admin. Écrite par : EB. Lue par : EB.
 
 - **code** : Code stable (ex. tresorier)
