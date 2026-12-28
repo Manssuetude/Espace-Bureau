@@ -70,4 +70,4 @@ Le test tourne dans une transaction annulée, avec des données fictives. Il vé
 
 ## Appliquer en dev et en production
 
-Procédure pas à pas (`npx supabase@latest link`, `db push --remote --dry-run`, `db push --remote`, requête de contrôle) et règles communes avec l'Espace Membre : [README, section « Migrations »](../README.md#migrations). Sans `--remote`, la CLI Supabase vise la base locale.
+Procédure pas à pas (`npx supabase@3.8.0 link`, `db push --remote --dry-run`, `db push --remote`, requête de contrôle) et règles communes avec l'Espace Membre : [README, section « Migrations »](../README.md#migrations). Sans `--remote`, la CLI Supabase vise la base locale.

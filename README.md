@@ -79,21 +79,25 @@ L'auteur applique sa migration sur la base de dev **après la fusion de sa PR da
 avant (la base de dev reflète `develop`). La CLI Supabase vise la base **locale** par défaut :
 `--remote` est obligatoire pour viser le projet lié.
 
+Version de la CLI Supabase : **3.8.0** (`npx supabase@3.8.0`), utilisée dans toutes les commandes
+ci-dessous et dans [`supabase/README.md`](supabase/README.md). Pour changer de version, tester la
+procédure sur la dev puis mettre à jour ce numéro ici.
+
 ```bash
 git switch develop && git pull
 
 # 1. Lier le dépôt au projet de dev (une fois par poste ; demande le mot de passe de la base)
-npx supabase@latest link --project-ref jntenxczjjdrvcbwpylh
+npx supabase@3.8.0 link --project-ref jntenxczjjdrvcbwpylh
 
 # 2. Lister ce qui va partir, sans rien appliquer : seules les nouvelles migrations doivent
 #    apparaître. Si une migration déjà appliquée réapparaît, s'arrêter et prévenir Wilfried.
-npx supabase@latest db push --remote --dry-run
+npx supabase@3.8.0 db push --remote --dry-run
 
 # 3. Appliquer
-npx supabase@latest db push --remote
+npx supabase@3.8.0 db push --remote
 
 # 4. Vérifier que la migration figure dans l'historique de la base de dev
-npx supabase@latest migration list --remote
+npx supabase@3.8.0 migration list --remote
 ```
 
 5. Lancer la requête de contrôle dans l'éditeur SQL du projet de dev (lecture seule). Seules les
@@ -128,7 +132,7 @@ jour dans la même PR.
 **En cas d'échec :**
 
 - La migration tourne dans une transaction : en cas d'erreur, tout est annulé et la base reste
-  dans son état de départ. Le vérifier avec `npx supabase@latest migration list --remote`.
+  dans son état de départ. Le vérifier avec `npx supabase@3.8.0 migration list --remote`.
 - Lire l'erreur. Le plus souvent : un objet de `public` attendu par la migration manque (migration
   EM pas encore appliquée), ou des données existantes violent une nouvelle contrainte.
 - **Ne pas** modifier la migration fusionnée, **ne pas** corriger la base à la main, **ne pas**
