@@ -59,6 +59,9 @@ droits sont limités table par table. Le rôle `postgres` reste réservé aux mi
 
 - Une table ajoutée par l'EM et utilisée par l'EB n'est pas accessible tant qu'une migration EB ne
   lui donne pas ses droits. Le tableau `qui_ecrit_quoi.csv` est mis à jour dans la même PR.
+- Inversement, une table qui passe à l'EM perd ses droits d'écriture par une migration EB, par
+  exemple le plan de séance et les groupes de travail (`202612282000_eb_api_retrait_plan_seance.sql`,
+  décision du 28/12).
 - Un besoin de DELETE (par exemple remplacer les cibles d'une annonce) se discute et passe par une
   migration.
 - Les droits sont au niveau de la table : la limite par colonne (par exemple, l'EB ne modifie que
