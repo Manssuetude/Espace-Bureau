@@ -1,12 +1,24 @@
-"""Configuration lue dans les variables d'environnement. Aucune valeur secrète par défaut."""
+"""Configuration lue dans les variables d'environnement. Aucune valeur secrète par défaut.
+
+Garde-fous vérifiés au démarrage (l'API refuse de démarrer, sans jamais afficher l'URL) :
+- en développement, DATABASE_URL ne vise jamais le projet Supabase de production ;
+- DATABASE_URL ne se connecte jamais avec l'utilisateur postgres : l'API EB utilise eb_api
+  (décision 0012).
+"""
 
 from functools import lru_cache
 
+from pydantic import model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+from sqlalchemy.engine import make_url
+
+# Référence du projet Supabase de production (espace-membre). Ce n'est pas un secret.
+PRODUCTION_PROJECT_REF = "rbfjefhqlmujqxcogufu"
 
 
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+    # hide_input_in_errors : une erreur de configuration ne recopie jamais les valeurs (mot de passe de la base).
+    model_config = SettingsConfigDict(env_file=".env", extra="ignore", hide_input_in_errors=True)
 
     environment: str = "development"
     database_url: str = ""
@@ -18,9 +30,29 @@ class Settings(BaseSettings):
     stripe_secret_key: str = ""
     stripe_webhook_secret: str = ""
     cron_secret: str = ""
-    web_base_url: str = "http://localhost:3000"
+    web_base_url: str = "http://localhost:5173"
     cors_origins: str = "http://localhost:5173"
     timezone: str = "Europe/Paris"
+
+    @property
+    def cors_origin_list(self) -> list[str]:
+        return [origin.strip() for origin in self.cors_origins.split(",") if origin.strip()]
+
+    @model_validator(mode="after")
+    def refuse_dangerous_database_url(self) -> "Settings":
+        if not self.database_url:
+            return self
+        if self.environment.lower() == "development" and PRODUCTION_PROJECT_REF in self.database_url.lower():
+            raise ValueError(
+                "Démarrage refusé : ENVIRONMENT=development et DATABASE_URL vise le projet Supabase de production."
+            )
+        try:
+            username = make_url(self.database_url).username or ""
+        except Exception as exc:  # noqa: BLE001 : le message ne doit jamais contenir l'URL
+            raise ValueError("Démarrage refusé : DATABASE_URL n'est pas une URL de base valide.") from exc
+        if username.lower() == "postgres" or username.lower().startswith("postgres."):
+            raise ValueError("Démarrage refusé : l'API EB se connecte avec eb_api, jamais avec l'utilisateur postgres.")
+        return self
 
 
 @lru_cache
