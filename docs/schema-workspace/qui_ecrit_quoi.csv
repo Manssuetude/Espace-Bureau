@@ -1,9 +1,9 @@
 Schéma,Table ou vue,Rôle,Écrite par,Lue par,Statut,Migration
-public,activity_templates,Modèles d'activités de séance,EB,"EM, EB","Existante, inchangée",Alembic (dépôt EM)
+public,activity_templates,Modèles d'activités de séance,EM,"EM, EB","Existante, inchangée",Alembic (dépôt EM)
 public,locations,Lieux des séances et événements,EB,"EM, EB","Existante, inchangée",Alembic (dépôt EM)
-public,session_objectives,Objectifs d'une séance,EB,"EM, EB","Existante, inchangée",Alembic (dépôt EM)
-public,work_groups,Groupes de travail d'une séance,EB,"EM, EB","Existante, inchangée",Alembic (dépôt EM)
-public,work_group_members,Membres des groupes de travail,EB,"EM, EB","Existante, inchangée",Alembic (dépôt EM)
+public,session_objectives,Objectifs d'une séance,EM,"EM, EB","Existante, inchangée",Alembic (dépôt EM)
+public,work_groups,Groupes de travail d'une séance,EM,"EM, EB","Existante, inchangée",Alembic (dépôt EM)
+public,work_group_members,Membres des groupes de travail,EM,"EM, EB","Existante, inchangée",Alembic (dépôt EM)
 public,invitation_requests,"Demande d'invitation faite par un membre, validée par l'Intégration",EM,EB,"Existante, inchangée",Alembic (dépôt EM)
 public,commission_applications,Candidatures à une commission,"EM (candidature), EB (décision)","EM, EB","Existante, inchangée",Alembic (dépôt EM)
 public,polls,Sondages,EB,"EM, EB","Existante, inchangée",Alembic (dépôt EM)
