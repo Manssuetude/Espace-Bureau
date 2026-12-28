@@ -1,5 +1,7 @@
 """Routes du module socle : accès, rôles, commissions, paramètres, journal, tâche planifiée."""
 
+import hmac
+
 from fastapi import APIRouter, Header, HTTPException
 from pydantic import BaseModel
 
@@ -13,15 +15,20 @@ class TickResponse(BaseModel):
 
 
 @router.post("/cron/tick", response_model=TickResponse)
-def cron_tick(x_cron_secret: str | None = Header(default=None)) -> TickResponse:
+def cron_tick(authorization: str | None = Header(default=None)) -> TickResponse:
     """Déclenché chaque jour par le cron Vercel (prod uniquement) ou GitHub Actions.
 
-    En développement (`ENVIRONMENT=development`), accessible à la main sans secret, pour tester
-    sans attendre le cron de production. Aucune tâche n'est encore câblée : chaque module l'ajoutera
-    au fur et à mesure.
+    En-tête attendu : `Authorization: Bearer <CRON_SECRET>` (docs/conventions.md), celui qu'envoie
+    le cron Vercel. Le secret est exigé dès que `CRON_SECRET` est défini, y compris sur l'API de dev déployée
+    (`ENVIRONMENT=development`). Sans secret, la route n'est ouverte qu'en local
+    (`ENVIRONMENT=development` et `CRON_SECRET` vide), pour tester sans attendre le cron. Aucune
+    tâche n'est encore câblée : chaque module l'ajoutera au fur et à mesure.
     """
     settings = get_settings()
-    if settings.environment != "development":
-        if not settings.cron_secret or x_cron_secret != settings.cron_secret:
+    if settings.cron_secret:
+        expected = f"Bearer {settings.cron_secret}"
+        if not authorization or not hmac.compare_digest(authorization, expected):
             raise HTTPException(status_code=401, detail="secret_invalide")
+    elif settings.environment != "development":
+        raise HTTPException(status_code=401, detail="secret_invalide")
     return TickResponse(status="ok")

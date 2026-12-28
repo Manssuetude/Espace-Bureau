@@ -23,7 +23,7 @@ flowchart TB
         EBApi["api/<br/>FastAPI"]
     end
 
-    subgraph DB["Supabase manssuetude-dev (dev) / manssuetude (prod)"]
+    subgraph DB["Supabase manssuetude-dev (dev) / espace-membre (prod)"]
         PUB[("schéma public<br/>Espace Membre, Alembic")]
         BUR[("schéma bureau<br/>EB, Supabase CLI")]
         TRE[("schéma tresorerie<br/>EB, Supabase CLI")]
@@ -31,13 +31,15 @@ flowchart TB
 
     EMWeb -- lit, écrit --> EMApi --> PUB
     EBWeb -- lit, écrit --> EBApi
-    EBApi --> BUR & TRE
-    EBApi -. lit seulement .-> PUB
+    EBApi -- rôle eb_api --> BUR & TRE
+    EBApi -- rôle eb_api, droits du tableau qui écrit quoi --> PUB
 ```
 
 **À retenir :** chaque action est codée dans une seule des deux applications, celle qui correspond
 à qui l'exécute (le membre dans l'EM, le Bureau dans l'EB). Le schéma `public` appartient à l'EM et
-n'est **jamais modifié** par l'EB. Les schémas `bureau` et `tresorerie` appartiennent à l'EB.
+n'est **jamais modifié** par l'EB : il y lit et écrit des lignes selon le tableau « qui écrit
+quoi », avec le rôle `eb_api` ([décision 0012](decisions/0012-role-eb-api.md)), et n'y pose que
+des droits et les triggers d'audit. Les schémas `bureau` et `tresorerie` appartiennent à l'EB.
 
 ---
 
@@ -122,14 +124,15 @@ encore codée : `app/core/security.py` documente la dépendance à venir
 
 ```mermaid
 flowchart LR
-    DEV["dev<br/>branche develop<br/>Supabase manssuetude-dev"] -- PR + CI verte --> PROD["prod<br/>branche main<br/>Supabase manssuetude"]
+    DEV["dev<br/>branche develop, Preview Vercel<br/>dev.bureau.manssuetude.com<br/>Supabase manssuetude-dev"] -- livraison develop vers main --> PROD["prod<br/>branche main, Production Vercel<br/>bureau.manssuetude.com<br/>Supabase espace-membre"]
     DEV -. copie jetable avant mise en prod .-> TMP["base jetable<br/>créée puis supprimée"]
 ```
 
 **À retenir :** seulement deux environnements, pas de préprod (voir
 [décision 0009](decisions/0009-pas-de-preprod.md)). La base de dev est partagée avec l'Espace
-Membre : une migration se lance toujours là avant la fusion. Les crons Vercel ne sont actifs qu'en
-prod ; `/api/v1/cron/tick` reste accessible à la main quand `ENVIRONMENT=development`.
+Membre : une migration y est appliquée par son auteur après la fusion dans `develop`. Les crons
+Vercel ne sont actifs qu'en prod ; `/api/v1/cron/tick` exige `CRON_SECRET` dès qu'il est défini.
+Adresses, variables et procédure Vercel : [README, section « Environnements »](../README.md#environnements).
 
 ---
 

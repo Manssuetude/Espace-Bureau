@@ -1,6 +1,7 @@
 # 0011 · Journal d'audit par trigger et accès de l'EM aux vues
 
-- **Statut :** acceptée
+- **Statut :** acceptée ; la connexion de l'API EB est remplacée par la
+  [décision 0012](0012-role-eb-api.md) (rôle `eb_api`)
 - **Date :** 2026-12-24
 - **Décideurs :** Wilfried
 

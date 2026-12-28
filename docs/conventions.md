@@ -15,7 +15,9 @@ route → droits (dependencies) → validation (schemas) → service → répons
 - Préfixe `/api/v1`. Noms de ressources au pluriel : `/api/v1/seances`, `/api/v1/paiements`.
 - Une route par action, dans `app/modules/<module>/routes.py`.
 - Les routes appelées par la tâche planifiée (`/api/v1/cron/tick`) exigent l'en-tête
-  `Authorization: Bearer <CRON_SECRET>`, sauf en développement (`ENVIRONMENT=development`).
+  `Authorization: Bearer <CRON_SECRET>` dès que `CRON_SECRET` est défini, y compris sur l'API de
+  dev. Sans secret, elles ne sont ouvertes qu'en local (`ENVIRONMENT=development`, `CRON_SECRET`
+  vide).
 - Chaque domaine a son guide dans `api/docs/`, écrit en même temps que ses routes (gabarit :
   [`api/docs/_GABARIT_GUIDE_API.md`](../api/docs/_GABARIT_GUIDE_API.md)).
 

@@ -6,11 +6,12 @@ La référence du schéma est [`docs/schema-workspace/`](../docs/schema-workspac
 
 ## Migrations
 
-| Fichier                                                                                               | Contenu                                                              |
-| ----------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
-| [`202612231200_schemas_bureau_tresorerie.sql`](migrations/202612231200_schemas_bureau_tresorerie.sql) | Schémas `bureau` et `tresorerie` au complet (EB-004, EB-007, EB-012) |
+| Fichier                                                                                               | Contenu                                                                                                  |
+| ----------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| [`202612231200_schemas_bureau_tresorerie.sql`](migrations/202612231200_schemas_bureau_tresorerie.sql) | Schémas `bureau` et `tresorerie` au complet (EB-004, EB-007, EB-012)                                     |
+| [`202612281200_role_eb_api.sql`](migrations/202612281200_role_eb_api.sql)                             | Rôle `eb_api` de l'API EB et ses droits (EB-002, [décision 0012](../docs/decisions/0012-role-eb-api.md)) |
 
-La migration crée, dans une seule transaction et dans cet ordre :
+La migration des schémas crée, dans une seule transaction et dans cet ordre :
 
 1. l'extension `btree_gist` (périodes sans chevauchement) ;
 2. les schémas `bureau` et `tresorerie` ;
@@ -53,6 +54,7 @@ flowchart LR
 - Un fichier par évolution : `migrations/AAAAMMJJHHMM_description.sql`.
 - Un fichier fusionné n'est **jamais modifié** : une correction est une nouvelle migration.
 - Chaque nouvelle table : RLS activée, trigger `updated_at`, trigger d'audit, `created_at`, `updated_at`. Les règles RLS par droit du module viendront avec EB-007 ; d'ici là, la RLS est activée sans règle (tout accès direct est refusé).
+- Chaque nouvelle table utilisée par l'EB (dans `bureau`, `tresorerie` ou `public`) reçoit ses droits pour `eb_api` dans la même migration, d'après `qui_ecrit_quoi.csv` : SELECT, et INSERT, UPDATE si l'EB l'écrit. Jamais DELETE sans décision.
 - Chaque nouvelle table `tresorerie` reçoit aussi les triggers `refuse_delete`, `refuse_truncate` et `require_reason`.
 - Une suppression ou un renommage de colonne se fait en **deux pull requests** : la première ajoute la nouvelle colonne et migre les données, la seconde retire l'ancienne une fois le code qui la lisait fusionné et déployé.
 - Aucune donnée réelle dans les tests.
