@@ -10,6 +10,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.v1 import health
 from app.core.config import get_settings
+from app.core.errors import register_error_handlers
 from app.modules.socle import routes as socle_routes
 
 API_PREFIX = "/api"
@@ -24,6 +25,7 @@ app = FastAPI(
     openapi_url=None if is_production else f"{API_PREFIX}/openapi.json",
     redoc_url=None,
 )
+register_error_handlers(app)
 
 # Sur Vercel, front et API partagent la même adresse : pas de CORS. CORS_ORIGINS ne sert qu'en
 # local, quand le front (npm run dev, port 5173) appelle uvicorn (port 8000).

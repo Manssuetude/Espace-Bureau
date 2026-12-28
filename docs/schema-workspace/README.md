@@ -397,8 +397,22 @@ v_public_bureau pour la page Bureau.
 - **is_active** : Accès ouvert
 - **last_login_at** : Dernière connexion
 
+**rights_catalog** : Parties de module et droits spéciaux nommés (EB-007).
+Liste fixée par migration. Écrite par : EB (migration). Lue par : EB.
+
+- **module**, **part** : Module et partie (ex. tresorerie, operations)
+- **label** : Libellé affiché
+- **kind** : part (aucun, lecture, modification) ou special (droit
+  nommé, accordé par le niveau write : noter_seances, valider_budget…)
+- **commission_scope** : Limitable à une commission (ma_commission,
+  annonces.commission, actions, demandes_budget)
+
 **roles** : Rôles définis par l'admin. Écrite par : EB. Lue par : EB.
 
+- **code** : Code stable (ex. tresorier)
+- **is_admin** : Rôle admin : voit et modifie tout
+- **scope** : global, ou commission (le responsable ne gère que la
+  sienne)
 - **name** : Nom (ex. Trésorier)
 - **description** : Description
 - **public_title** : Fonction affichée sur la page Bureau de l'EM
@@ -421,9 +435,14 @@ personne). Écrite par : EB. Lue par : EB.
 - **starts_on** : Début
 - **ends_on** : Fin (vide = en cours)
 - **assigned_by** : Qui l'a attribué
+- **commission_id** : Commission, pour un rôle de portée commission
+  (source de vérité : leader actif de public.commission_members)
+- **reason** : Raison de l'attribution
+- **ended_at**, **ended_by**, **end_reason** : Retrait, avec qui et
+  pourquoi (jamais de suppression)
 
-**one_off_rights** : Droits ponctuels avec date de fin. Écrite par : EB.
-Lue par : EB.
+**one_off_rights** : Droits ponctuels, date de fin facultative. Écrite
+par : EB. Lue par : EB.
 
 - **user_id** : Personne
 - **module** : Module
@@ -432,7 +451,10 @@ Lue par : EB.
 - **reason** : Motif
 - **granted_by** : Qui l'a donné
 - **starts_at** : Début
-- **expires_at** : Expire tout seul
+- **expires_at** : Expire tout seul (vide = jusqu'à révocation)
+- **commission_id** : Commission, sur une partie limitable
+- **revoked_at**, **revoked_by**, **revoke_reason** : Révocation, avec
+  qui et pourquoi
 
 **audit_log** : Journal d'audit unique : qui, quoi, quand, sur qui,
 motif. Écrite par : Trigger en base (les deux apps). Lue par : EB
@@ -635,8 +657,15 @@ atelier du 23/12).
   limite (3 + exceptions) et reste
 - **bureau.v_public_bureau** : Page Bureau de l'EM : nom, photo et
   fonction seulement, jamais les droits
-- **bureau.v_effective_rights** : Droits effectifs d'une personne :
-  rôles actifs et droits ponctuels non expirés, le plus élevé l'emporte
+- **bureau.v_effective_rights** : Droits effectifs d'une personne par
+  partie et commission (vide = toutes) : rôles en cours et droits
+  ponctuels actifs, le plus élevé l'emporte
+- **bureau.v_active_role_assignments** : Attributions de rôle en cours
+- **bureau.v_bureau_access** : Accès à l'EB par adresse
+  @manssuetude.com (fiche active, compte ouvert, au moins un rôle ou
+  droit ponctuel), admin, raison du refus
+- **bureau.v_commission_leader_mismatch** : Attributions de responsable
+  de commission qui ne correspondent plus au leader actif
 - **bureau.v_engagement_indicators** : Indicateurs calculés par axe
   (présence, cotisation, commissions, vie asso) selon settings
 - **tresorerie.v_situation_membre** : Dû, payé, solde, état (à jour, en

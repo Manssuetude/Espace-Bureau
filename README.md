@@ -217,6 +217,23 @@ filtre sur le service `api`) :
 Les autres branches poussées sur GitHub ont aussi un déploiement Preview, sans variables : leur
 API répond `503` à `/api/health`. C'est voulu. Seule `develop` est la dev.
 
+### Créer le compte admin de dev
+
+En dev : **dev@manssuetude.com**. L'adresse n'est écrite nulle part dans le code : elle se passe
+en argument. À lancer par Wilfried, une fois la migration `202612282100_droits_bureau.sql`
+appliquée sur la dev, depuis `api/` (environnement virtuel activé) :
+
+```bash
+ENVIRONMENT=development DATABASE_URL='<URL eb_api de la dev, Bitwarden>' \
+  python -m app.cli.bootstrap_admin dev@manssuetude.com
+```
+
+La commande refuse de tourner hors `ENVIRONMENT=development`, sur la base de production ou avec
+une adresse hors `@manssuetude.com`. Elle crée si besoin la fiche « Compte Dev » (active, membre),
+la relie dans `bureau.google_accounts` et lui attribue le rôle admin, avec un motif écrit au
+journal. Elle est rejouable sans doublon et affiche ce qu'elle a fait. Détail :
+[`api/docs/SOCLE_API.md`](api/docs/SOCLE_API.md#compte-admin-de-dev).
+
 ### Lancer les deux services en local comme sur Vercel
 
 Facultatif : `npm run dev` et `uvicorn` suffisent au quotidien (voir « Démarrer en local »). Pour
