@@ -1,26 +1,23 @@
-import { useQuery } from "@tanstack/react-query";
+import { useNavigate } from "react-router-dom";
 
-import { apiClient } from "@/lib/apiClient";
-
-interface HealthResponse {
-  status: string;
-}
+import { useLogout, useMyRights } from "@/modules/socle/hooks";
 
 export function HomePage() {
-  const { data, isPending, isError } = useQuery({
-    queryKey: ["health"],
-    queryFn: async () => {
-      const response = await apiClient.get<HealthResponse>("/api/v1/health");
-      return response.data;
-    },
-  });
+  const navigate = useNavigate();
+  const { data } = useMyRights();
+  const logout = useLogout();
 
   return (
     <>
       <h1>Espace Bureau</h1>
-      {isPending && <p className="muted">Appel de l'API en cours…</p>}
-      {isError && <p className="muted">API injoignable.</p>}
-      {data && <p className="muted">État de l'API : {data.status}</p>}
+      {data && <p className="muted">Connecté avec {data.email}</p>}
+      <button
+        type="button"
+        disabled={logout.isPending}
+        onClick={() => logout.mutate(undefined, { onSettled: () => navigate("/connexion", { replace: true }) })}
+      >
+        Se déconnecter
+      </button>
     </>
   );
 }
