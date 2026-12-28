@@ -5,9 +5,14 @@
 
 Base : `/api/v1`
 
-Toutes les routes exigent une personne connectée, sauf `GET /api/health` et la tâche planifiée.
-La connexion arrive avec EB-006 : d'ici là, toute route protégée répond `401 non_connecte`, même
-en dev.
+Toutes les routes exigent une personne connectée, sauf `GET /api/health`, la tâche planifiée et
+les trois routes de connexion. Connexion par code mail et session par cookie `eb_session` :
+[décision 0015](../../docs/decisions/0015-connexion-par-code.md). La session est revérifiée par
+`check_access` à chaque requête : un rôle retiré coupe l'accès tout de suite.
+
+Les requêtes qui écrivent (POST, PUT, PATCH, DELETE) doivent venir de la même adresse que l'API
+(en-tête `Origin` du même hôte), ou d'une origine de `CORS_ORIGINS` en local. Sinon :
+`403 origine_refusee`.
 
 ---
 
@@ -58,16 +63,20 @@ Parties et droits spéciaux : `bureau.rights_catalog` (liste complète dans la d
 
 | Statut | `code`                    | Quand                                                   |
 | ------ | ------------------------- | ------------------------------------------------------- |
-| 401    | `non_connecte`            | Personne n'est connecté (toujours, avant EB-006)        |
+| 401    | `non_connecte`            | Session absente, expirée, révoquée ou inactive          |
 | 403    | `adresse_non_manssuetude` | Adresse hors `@manssuetude.com`                         |
 | 403    | `acces_refuse`            | Adresse inconnue, compte désactivé, suspendu, sans rôle |
 | 403    | `droit_insuffisant`       | Pas le niveau requis sur la partie                      |
+| 403    | `origine_refusee`         | Requête qui écrit, venue d'une autre adresse            |
 
 ---
 
 ## Sommaire
 
 1. [Mes droits](#1-get-apiv1medroits)
+2. [Demander un code](#2-post-apiv1connexioncode)
+3. [Se connecter](#3-post-apiv1connexion)
+4. [Se déconnecter](#4-post-apiv1deconnexion)
 
 ---
 
@@ -107,6 +116,54 @@ s'en sert pour afficher ou masquer, jamais pour autoriser.
   trésorerie. L'admin a tout.
 
 **Erreurs** : `401 non_connecte`, `403 adresse_non_manssuetude`, `403 acces_refuse`.
+
+---
+
+## 2. `POST /api/v1/connexion/code`
+
+Demande un code de connexion. Sans connexion.
+
+```json
+{ "email": "fictif.a@manssuetude.com" }
+```
+
+**Réponse 200**, la même pour toute adresse du domaine, qu'elle ait accès ou non :
+
+```json
+{
+  "message": "Si cette adresse a accès à l'Espace Bureau, un code vient d'y être envoyé.",
+  "expires_in": 600
+}
+```
+
+- Le code (6 chiffres, 10 minutes, usage unique) n'est envoyé que si `check_access` passe.
+  L'envoi part après la réponse. Un nouveau code annule les précédents.
+- En local sans clé Resend (`ENVIRONMENT=development`, hors Vercel) : le code s'affiche dans la
+  console d'uvicorn, `[connexion] code pour f***@manssuetude.com : 123456`.
+
+**Erreurs** : `403 adresse_non_manssuetude`, `429 trop_essais` (adresse bloquée, ou 5 codes
+demandés dans l'heure), `503 envoi_indisponible`, `503 connexion_indisponible`.
+
+## 3. `POST /api/v1/connexion`
+
+Vérifie le code, revérifie l'accès et ouvre la session. Sans connexion.
+
+```json
+{ "email": "fictif.a@manssuetude.com", "code": "123456" }
+```
+
+**Réponse 200** : `{ "email": "fictif.a@manssuetude.com" }`, avec le cookie
+`eb_session` (`HttpOnly`, `Secure`, `SameSite=Lax`, `Path=/api`, 7 jours). La session finit après
+24 h sans activité.
+
+**Erreurs** : `401 code_invalide`, `401 code_expire` (expiré, déjà utilisé ou remplacé),
+`429 trop_essais` (5 codes faux : code annulé et adresse bloquée 15 minutes),
+`403 adresse_non_manssuetude`, `403 acces_refuse` (accès perdu après l'envoi du code).
+
+## 4. `POST /api/v1/deconnexion`
+
+Révoque la session du cookie (sans suppression en base) et efface le cookie. **Réponse 204**,
+même sans session.
 
 ---
 

@@ -3,7 +3,7 @@
 from typing import Literal
 from uuid import UUID
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 
 class RightRead(BaseModel):
@@ -21,3 +21,23 @@ class MyRightsRead(BaseModel):
     is_admin: bool
     rights: list[RightRead]
     navigation: list[Literal["accueil", "seances", "membres", "tresorerie", "plus"]]
+
+
+class CodeRequestIn(BaseModel):
+    email: str = Field(min_length=3, max_length=254)
+
+
+class CodeRequestRead(BaseModel):
+    """Même réponse pour toute adresse du domaine : elle ne dit jamais si l'adresse a accès."""
+
+    message: str
+    expires_in: int
+
+
+class LoginIn(BaseModel):
+    email: str = Field(min_length=3, max_length=254)
+    code: str = Field(min_length=1, max_length=12)
+
+
+class LoginRead(BaseModel):
+    email: str
