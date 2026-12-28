@@ -14,9 +14,10 @@ class TickResponse(BaseModel):
     status: str
 
 
-@router.post("/cron/tick", response_model=TickResponse)
+@router.get("/cron/tick", response_model=TickResponse, operation_id="cron_tick_get")
+@router.post("/cron/tick", response_model=TickResponse, operation_id="cron_tick_post")
 def cron_tick(authorization: str | None = Header(default=None)) -> TickResponse:
-    """Déclenché chaque jour par le cron Vercel (prod uniquement) ou GitHub Actions.
+    """Déclenché chaque jour par le cron Vercel en GET (prod uniquement), ou à la main en POST.
 
     En-tête attendu : `Authorization: Bearer <CRON_SECRET>` (docs/conventions.md), celui qu'envoie
     le cron Vercel. Le secret est exigé dès que `CRON_SECRET` est défini, y compris sur l'API de dev déployée

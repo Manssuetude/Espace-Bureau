@@ -1,6 +1,6 @@
 """Route de santé : supervision, vérification d'un déploiement, tick quotidien.
 
-Montée deux fois (app/main.py) : /health pour la supervision et /api/v1/health selon les
+Montée deux fois (app/main.py) : /api/health pour la supervision et /api/v1/health selon les
 conventions. Elle vérifie la connexion à la base par une lecture simple sur bureau et
 tresorerie. La réponse ne donne jamais de détail : la cause d'un échec n'est que dans les logs,
 sans l'URL de la base.

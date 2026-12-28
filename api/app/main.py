@@ -1,4 +1,9 @@
-"""Point d'entrée de l'API Espace Bureau."""
+"""Point d'entrée de l'API Espace Bureau.
+
+Sur Vercel, l'API est le service « api » du projet espace-bureau (décision 0013) : la
+réécriture /api/(.*) lui transmet la requête avec son chemin d'origine, préfixe /api compris.
+Toutes les routes vivent donc sous /api, en local comme sur Vercel.
+"""
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
@@ -7,25 +12,31 @@ from app.api.v1 import health
 from app.core.config import get_settings
 from app.modules.socle import routes as socle_routes
 
+API_PREFIX = "/api"
+
 settings = get_settings()
+is_production = settings.environment == "production"
 
 app = FastAPI(
     title="API Espace Bureau",
     version="0.1.0",
-    docs_url="/docs" if settings.environment != "production" else None,
+    docs_url=None if is_production else f"{API_PREFIX}/docs",
+    openapi_url=None if is_production else f"{API_PREFIX}/openapi.json",
     redoc_url=None,
 )
 
-# Seul le front de l'environnement appelle l'API (CORS_ORIGINS, séparées par des virgules).
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=settings.cors_origin_list,
-    allow_credentials=False,
-    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-    allow_headers=["Authorization", "Content-Type"],
-)
+# Sur Vercel, front et API partagent la même adresse : pas de CORS. CORS_ORIGINS ne sert qu'en
+# local, quand le front (npm run dev, port 5173) appelle uvicorn (port 8000).
+if settings.cors_origin_list:
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=settings.cors_origin_list,
+        allow_credentials=False,
+        allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+        allow_headers=["Authorization", "Content-Type"],
+    )
 
-# /health pour la supervision et la vérification d'un déploiement, /api/v1/health selon les conventions.
-app.include_router(health.router)
-app.include_router(health.router, prefix="/api/v1")
-app.include_router(socle_routes.router, prefix="/api/v1")
+# Santé : /api/health pour la supervision, /api/v1/health selon les conventions.
+app.include_router(health.router, prefix=API_PREFIX)
+app.include_router(health.router, prefix=f"{API_PREFIX}/v1")
+app.include_router(socle_routes.router, prefix=f"{API_PREFIX}/v1")
