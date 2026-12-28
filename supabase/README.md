@@ -48,12 +48,13 @@ flowchart LR
 
 ## Règles
 
+- Mêmes règles que l'Espace Membre : [README, section « Migrations »](../README.md#migrations).
+- Les migrations EB ne touchent au schéma `public` que pour des droits (grants) et les triggers d'audit des 4 tables sensibles ; jamais pour créer ou modifier une table, une colonne ou une contrainte.
 - Un fichier par évolution : `migrations/AAAAMMJJHHMM_description.sql`.
 - Un fichier fusionné n'est **jamais modifié** : une correction est une nouvelle migration.
 - Chaque nouvelle table : RLS activée, trigger `updated_at`, trigger d'audit, `created_at`, `updated_at`. Les règles RLS par droit du module viendront avec EB-007 ; d'ici là, la RLS est activée sans règle (tout accès direct est refusé).
 - Chaque nouvelle table `tresorerie` reçoit aussi les triggers `refuse_delete`, `refuse_truncate` et `require_reason`.
 - Une suppression ou un renommage de colonne se fait en **deux pull requests** : la première ajoute la nouvelle colonne et migre les données, la seconde retire l'ancienne une fois le code qui la lisait fusionné et déployé.
-- Toujours lancer d'abord sur la base de dev, jamais directement sur la production.
 - Aucune donnée réelle dans les tests.
 
 ## Tester en local
@@ -67,21 +68,6 @@ psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/202612231200_schemas_b
 
 Le test tourne dans une transaction annulée, avec des données fictives. Il vérifie : RLS sur chaque table, aucun droit pour `anon` et `authenticated`, trigger d'audit, motif obligatoire, suppression refusée, exercice clôturé, commission obligatoire pour une dépense, répartition des paiements (RG-04), journal immuable. Chaque contrôle affiche `OK` ; le premier échec arrête le script avec `ECHEC`.
 
-## Appliquer en dev
+## Appliquer en dev et en production
 
-```bash
-supabase link --project-ref <ref du projet de dev>
-supabase db push --dry-run
-supabase db push
-```
-
-Puis vérifier, dans l'éditeur SQL du projet :
-
-```sql
-select n.nspname as schema, c.relname as table_sans_rls
-from pg_class c
-join pg_namespace n on n.oid = c.relnamespace
-where n.nspname in ('bureau', 'tresorerie') and c.relkind = 'r' and not c.relrowsecurity;
-```
-
-Aucune ligne attendue. En production : uniquement après fusion dans `main`, après une répétition sur une copie jetable (décision 0009).
+Procédure pas à pas (`npx supabase@latest link`, `db push --remote --dry-run`, `db push --remote`, requête de contrôle) et règles communes avec l'Espace Membre : [README, section « Migrations »](../README.md#migrations). Sans `--remote`, la CLI Supabase vise la base locale.
