@@ -1,0 +1,133 @@
+# 0014 · Modèle de droits de l'Espace Bureau
+
+- **Statut :** acceptée
+- **Date :** 2026-12-28
+- **Décideurs :** Wilfried
+
+## Contexte
+
+EB-004 a créé les tables de droits (`roles`, `role_rights`, `role_assignments`, `one_off_rights`,
+`google_accounts`) sans définir les parties de module, la portée « commission », la fin d'un rôle
+ni le droit qu'on contrôle à chaque route. EB-007 fixe tout cela, à partir du CDC EB v6 (section 3)
+et des décisions du 28/12. Quand les deux divergent, ce sont les décisions du 28/12 qui
+l'emportent.
+
+## Décision
+
+**Accès.** Une personne entre dans l'EB si :
+
+- son adresse est en `@manssuetude.com` ;
+- l'adresse est reliée (`bureau.google_accounts`, compte ouvert) à une fiche membre active ;
+- elle a au moins un rôle en cours ou un droit ponctuel actif.
+
+La vue `bureau.v_bureau_access` répond à la question « cette adresse a-t-elle accès à l'EB ? » et
+donne la raison d'un refus. L'API ne montre jamais cette raison, sauf pour une adresse hors domaine
+(« Utilise ton adresse Manssuétude »). La connexion elle-même relève d'EB-006.
+
+**Droits.**
+
+- Une personne a, pour chaque **partie** de module, un niveau : aucun, lecture ou modification.
+- Les **droits spéciaux** nommés (« Noter les séances », « Valider le budget »…) sont des lignes
+  de la même liste (`bureau.rights_catalog`, `kind = 'special'`), accordées par le niveau
+  modification.
+- Les droits viennent des rôles, attribués personne par personne, et des droits ponctuels, avec
+  une date de fin facultative.
+- Les droits se cumulent : le plus élevé l'emporte, partie par partie (`bureau.v_effective_rights`).
+- Le rôle `admin` (`roles.is_admin`) passe partout. `google_accounts.is_admin` n'est plus lue.
+
+**Portée commission.**
+
+- Le rôle « responsable de commission » (`scope = 'commission'`) s'attribue pour une commission
+  (`role_assignments.commission_id`).
+- Ses droits sur une partie limitable (`commission_scope`) ne valent que pour cette commission.
+  Sa lecture de base vaut partout.
+- La source de vérité reste le leader actif de `public.commission_members`. EB-010 créera et
+  clôturera cette attribution automatiquement quand le responsable change. D'ici là,
+  `bureau.v_commission_leader_mismatch` signale tout écart.
+
+**Contrôle.**
+
+- `require_right(module, partie, niveau, commission_param=None)` est la seule fonction de contrôle,
+  appelée par chaque route (dépendance FastAPI).
+- Sans droit, la réponse est `403 droit_insuffisant`, sans détail.
+- `GET /api/v1/me/droits` renvoie les droits calculés et la barre du bas, pour que le front
+  adapte la navigation. Le front masque, il n'autorise jamais.
+
+**Trace.**
+
+- Aucune suppression : une attribution se clôt (`ended_at`, `ended_by`, `end_reason`), un droit
+  ponctuel se révoque (`revoked_at`, `revoked_by`, `revoke_reason`).
+- Attribuer, retirer, donner ou révoquer exige un motif (`app.reason`). Le trigger d'audit
+  l'écrit au journal avec l'auteur et la personne.
+
+```mermaid
+flowchart LR
+  E[adresse @manssuetude.com] --> GA[google_accounts]
+  GA --> U[fiche membre active]
+  U --> RA[rôles en cours]
+  U --> O[droits ponctuels actifs]
+  RA --> V[v_effective_rights]
+  O --> V
+  V --> R[require_right : 403 ou action]
+  V --> M[GET /api/v1/me/droits : navigation]
+```
+
+À retenir : la base calcule les droits (vues) et l'API les applique à chaque route. Le front ne
+fait qu'afficher ou masquer.
+
+## Rôles et droits par défaut
+
+Ils sont créés par la migration, comme des définitions, sans personne. L'admin peut toujours donner
+un droit à quelqu'un d'autre. Tous les rôles, sauf admin, ont la **lecture de base** :
+
+- `seances.*`, sauf `ma_commission` ;
+- `secretariat.membres` et `secretariat.comptes_rendus_bureau` ;
+- `engagement.indicateurs` ;
+- `annonces.*`.
+
+| Rôle                      | Modification et droits spéciaux                                                                                                                                  |
+| ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Admin                     | Tout (`is_admin`)                                                                                                                                                |
+| Président                 | `seances.commissions`, `annonces.association`, ★`statut_membres`, ★`valider_budget`, ★`confirmer_cloture` ; lecture de toute la trésorerie, recouvrement compris |
+| Vice-président            | `seances.commissions`, `annonces.association`                                                                                                                    |
+| Secrétaire                | `seances.commissions`, `annonces.association`, ★`statut_membres`, `secretariat.documents`                                                                        |
+| Trésorier                 | `tresorerie.operations`, `cotisations`, `budget`, `cloture`, `recouvrement`, `demandes_budget`                                                                   |
+| Responsable Intégration   | `integration.invitations`, `demandes`, `nouveaux_membres`, ★`lever_limite_invitations`, ★`statut_membres`                                                        |
+| Responsable de commission | Pour sa commission : `seances.ma_commission`, `annonces.commission`, `projets.actions`, `tresorerie.demandes_budget`                                             |
+
+★ : droit spécial.
+
+Ne sont donnés à aucun rôle par défaut, donc réservés à l'admin jusqu'à ce qu'il les donne :
+
+- `socle.roles` et ★`capacites_commissions` (onglet « Capacités ») ;
+- ★`noter_seances` (« Noter les séances ») ;
+- `secretariat.membres` en modification et `secretariat.retours` ;
+- `seances.*` en modification (séances, événements, programme, ressources, Awards) ;
+- `engagement`, `projets.projets` et `pilotage.parametres` en modification.
+
+**Règle de procédure :** le responsable Process est admin d'office. L'admin lui attribue le rôle
+`admin` à sa prise de fonction et le retire à son départ. Rien ne le fait automatiquement : aucune
+donnée fiable ne désigne la commission Process.
+
+## Options écartées
+
+- Une table à part pour les droits spéciaux : la liste unique (`rights_catalog`) les traite comme
+  des parties, avec les mêmes tables, la même vue et le même contrôle.
+- Déduire la portée commission de `commission_members` seulement : l'attribution n'aurait pas
+  d'historique ni de trace par commission.
+- Règles RLS par droit (prévues par le CDC, A.6) : l'API se connecte avec `eb_api`, qui traverse
+  la RLS (décision 0012) ; une règle par droit dupliquerait le contrôle de l'API sans la remplacer.
+  La RLS reste active sans règle et arrête `anon` et `authenticated`.
+- Un en-tête de contournement en dev en attendant EB-006 : l'adresse de dev est publique.
+
+## Conséquences
+
+- **Ajouter une partie** passe par une migration (ligne de `rights_catalog`, droits des rôles par
+  défaut) et par la mise à jour de ce document.
+- **Avant EB-006**, toute route protégée répond `401 non_connecte`, même en dev.
+- **Le compte admin de dev** se crée avec `python -m app.cli.bootstrap_admin <adresse>` (README).
+- **Écarts avec le CDC v6**, tranchés par les décisions du 28/12 :
+  - membres actifs ou suspendus seulement, plus de statut « sorti » ;
+  - le responsable de commission retire un membre avec une raison et nomme seul le vice ;
+  - le vice n'a pas accès à l'EB ;
+  - `one_off_rights.expires_at` devient facultatif.

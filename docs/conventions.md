@@ -25,12 +25,14 @@ route → droits (dependencies) → validation (schemas) → service → répons
 
 Réponse unique : `{ "code": "paiement_deja_rattache", "message": "Texte lisible en français" }`.
 
-| Statut | `code`              | Quand                              |
-| ------ | ------------------- | ---------------------------------- |
-| 401    | `non_connecte`      | Jeton absent, expiré ou invalide   |
-| 403    | `droit_insuffisant` | Pas le niveau requis sur le module |
-| 404    | `introuvable`       | Ressource inexistante              |
-| 422    | `donnees_invalides` | Corps refusé par la validation     |
+| Statut | `code`                    | Quand                                                                                         |
+| ------ | ------------------------- | --------------------------------------------------------------------------------------------- |
+| 401    | `non_connecte`            | Jeton absent, expiré ou invalide                                                              |
+| 403    | `adresse_non_manssuetude` | Adresse hors `@manssuetude.com` (« Utilise ton adresse Manssuétude »)                         |
+| 403    | `acces_refuse`            | Pas d'accès à l'EB (sans dire pourquoi)                                                       |
+| 403    | `droit_insuffisant`       | Pas le niveau requis sur le module, sans détail ([`require_right`](../api/docs/SOCLE_API.md)) |
+| 404    | `introuvable`             | Ressource inexistante                                                                         |
+| 422    | `donnees_invalides`       | Corps refusé par la validation                                                                |
 
 Les détails internes (SQL, Stripe, trace Python) ne sortent jamais dans une réponse.
 
