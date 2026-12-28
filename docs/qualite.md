@@ -46,10 +46,12 @@ Une tâche est terminée quand **tout** est vrai :
 - [ ] Les droits sont vérifiés dans l'API, et la RLS couvre toute nouvelle table.
 - [ ] Aucune suppression de donnée financière ; toute modification a un motif.
 - [ ] Les tests couvrent la règle métier.
-- [ ] La CI est verte (`web`, `api`, `docs`).
+- [ ] La CI est verte (`web`, `api`, `docs`, `gitleaks`, `commit-messages`).
 - [ ] La documentation est à jour : règle du module, guide d'API, décision si structurante.
 - [ ] Pour un écran : utilisable sur téléphone, clair et sombre.
-- [ ] Pour une migration : testée sur la base de dev, documentation du module mise à jour.
+- [ ] Pour une migration : testée en local avec son script de `supabase/tests/`, appliquée en dev
+      après fusion ([README, section « Migrations »](../README.md#migrations)), documentation du
+      module mise à jour.
 - [ ] La PR est relue et approuvée.
 
 ---
