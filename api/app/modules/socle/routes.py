@@ -5,11 +5,12 @@ import logging
 from collections.abc import Callable
 from datetime import datetime
 
-from fastapi import APIRouter, BackgroundTasks, Cookie, Depends, Header, HTTPException, Response
-from pydantic import BaseModel
+from fastapi import APIRouter, BackgroundTasks, Cookie, Depends, Header, Response
 
 from app.core import database
 from app.core.config import get_settings
+from app.core.errors import ApiError
+from app.core.scheduler import DailyTask, RunReport, RunStore, TaskExecutor, registered_tasks, run_tasks
 from app.core.security import (
     SESSION_COOKIE,
     CurrentUser,
@@ -17,10 +18,12 @@ from app.core.security import (
     get_current_user,
     get_login_store,
     get_now,
+    right_missing,
     wrong_domain,
 )
 from app.modules.socle.email_service import (
     DeliveryMode,
+    count_sent_email,
     delivery_mode,
     print_to_console,
     send_with_resend,
@@ -37,8 +40,19 @@ from app.modules.socle.login import (
     open_session,
     verify_code,
 )
-from app.modules.socle.repositories import LoginRepository
-from app.modules.socle.schemas import CodeRequestIn, CodeRequestRead, LoginIn, LoginRead, MyRightsRead, RightRead
+from app.modules.socle.repositories import LoginRepository, ScheduleRepository
+from app.modules.socle.scheduling import AlertSender, alert_on_failure, execute_in_transaction, paris_day, send_alert
+from app.modules.socle.schemas import (
+    CodeRequestIn,
+    CodeRequestRead,
+    CronRunIn,
+    LoginIn,
+    LoginRead,
+    MyRightsRead,
+    RightRead,
+    RunRead,
+    TaskOutcomeRead,
+)
 from app.modules.socle.services import AccessReader, check_access, compute_navigation, is_workspace_email
 
 logger = logging.getLogger(__name__)
@@ -46,29 +60,92 @@ logger = logging.getLogger(__name__)
 router = APIRouter(tags=["socle"])
 
 
-class TickResponse(BaseModel):
-    status: str
+# -----------------------------------------------------------------------------
+# Tâches planifiées (COM-015, EB-019, décision 0016)
+# -----------------------------------------------------------------------------
 
 
-@router.get("/cron/tick", response_model=TickResponse, operation_id="cron_tick_get")
-@router.post("/cron/tick", response_model=TickResponse, operation_id="cron_tick_post")
-def cron_tick(authorization: str | None = Header(default=None)) -> TickResponse:
-    """Déclenché chaque jour par le cron Vercel en GET (prod uniquement), ou à la main en POST.
+def require_cron_secret(authorization: str | None = Header(default=None)) -> None:
+    """`Authorization: Bearer <CRON_SECRET>`, comparé à temps constant. Toujours exigé : sans
+    CRON_SECRET configuré, la route est fermée, même en local (le lancement manuel est /cron/run)."""
+    secret = get_settings().cron_secret
+    expected = f"Bearer {secret}".encode()
+    if not secret or not authorization or not hmac.compare_digest(authorization.encode(), expected):
+        raise ApiError(401, "secret_invalide", "Secret de la tâche planifiée absent ou invalide.")
 
-    En-tête attendu : `Authorization: Bearer <CRON_SECRET>` (docs/conventions.md), celui qu'envoie
-    le cron Vercel. Le secret est exigé dès que `CRON_SECRET` est défini, y compris sur l'API de dev déployée
-    (`ENVIRONMENT=development`). Sans secret, la route n'est ouverte qu'en local
-    (`ENVIRONMENT=development` et `CRON_SECRET` vide), pour tester sans attendre le cron. Aucune
-    tâche n'est encore câblée : chaque module l'ajoutera au fur et à mesure.
-    """
-    settings = get_settings()
-    if settings.cron_secret:
-        expected = f"Bearer {settings.cron_secret}"
-        if not authorization or not hmac.compare_digest(authorization, expected):
-            raise HTTPException(status_code=401, detail="secret_invalide")
-    elif settings.environment != "development":
-        raise HTTPException(status_code=401, detail="secret_invalide")
-    return TickResponse(status="ok")
+
+def require_development() -> None:
+    """Hors ENVIRONMENT=development, la route n'existe pas (404)."""
+    if get_settings().environment != "development":
+        raise ApiError(404, "introuvable", "Ressource introuvable.")
+
+
+def get_run_store() -> RunStore:
+    if database.engine is None:
+        raise RuntimeError("DATABASE_URL n'est pas configurée")
+    return ScheduleRepository(database.engine)
+
+
+def get_task_executor() -> TaskExecutor:
+    return execute_in_transaction
+
+
+def get_tasks() -> list[DailyTask]:
+    return registered_tasks()
+
+
+def get_alert_sender() -> AlertSender:
+    """À remplacer dans les tests (dependency_overrides) : faux envoi."""
+    return send_alert
+
+
+def to_read(report: RunReport) -> RunRead:
+    return RunRead(
+        run_id=report.run_id,
+        trigger=report.trigger,
+        run_day=report.run_day,
+        tasks=[TaskOutcomeRead(**vars(task)) for task in report.tasks],
+    )
+
+
+@router.get("/cron/tick", response_model=RunRead)
+def cron_tick(
+    _secret: None = Depends(require_cron_secret),
+    store: RunStore = Depends(get_run_store),
+    execute: TaskExecutor = Depends(get_task_executor),
+    tasks: list[DailyTask] = Depends(get_tasks),
+    alert: AlertSender = Depends(get_alert_sender),
+    now: datetime = Depends(get_now),
+) -> RunRead:
+    """Appelée chaque jour par le cron Vercel, en GET (Production seulement). Lance les tâches du
+    registre, une fois par jour chacune ; une alerte part à ALERT_EMAIL si l'une échoue."""
+    report = run_tasks(store, execute, tasks, "cron", now, paris_day(now))
+    alert_on_failure(report, alert)
+    return to_read(report)
+
+
+@router.post("/cron/run", response_model=RunRead)
+def cron_run(
+    body: CronRunIn | None = None,
+    _dev: None = Depends(require_development),
+    user: CurrentUser = Depends(get_current_user),
+    store: RunStore = Depends(get_run_store),
+    execute: TaskExecutor = Depends(get_task_executor),
+    tasks: list[DailyTask] = Depends(get_tasks),
+    now: datetime = Depends(get_now),
+) -> RunRead:
+    """Lancement manuel en dev (EB-019), réservé à l'admin : toutes les tâches, ou `task` seule.
+    Sans verrou du jour ; le passage garde son auteur."""
+    if not user.is_admin:
+        raise right_missing()
+    task_filter = body.task if body else None
+    selected = tasks
+    if task_filter is not None:
+        selected = [task for task in tasks if task.name == task_filter]
+        if not selected:
+            raise ApiError(404, "tache_inconnue", "Tâche planifiée inconnue.")
+    report = run_tasks(store, execute, selected, "manuel", now, paris_day(now), user.user_id, task_filter)
+    return to_read(report)
 
 
 @router.get("/me/droits", response_model=MyRightsRead)
@@ -100,15 +177,8 @@ def deliver_code(email: str, code: str) -> None:
     if mode is DeliveryMode.CONSOLE:
         print_to_console(mask_email(email), code)
         return
-    if mode is not DeliveryMode.RESEND or not send_with_resend(email, code):
-        return
-    if database.engine is None:
-        return
-    try:
-        with database.engine.begin() as connection:
-            LoginRepository(connection).count_sent_email()
-    except Exception:  # noqa: BLE001 : le compteur ne doit jamais faire échouer l'envoi
-        logger.warning("Compteur de mails du jour non incrémenté.")
+    if mode is DeliveryMode.RESEND and send_with_resend(email, code):
+        count_sent_email()
 
 
 def get_code_sender() -> CodeSender:

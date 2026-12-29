@@ -63,23 +63,45 @@ def _bodies(code: str) -> tuple[str, str]:
     return text, html
 
 
-def send_with_resend(email: str, code: str) -> bool:
+def send_email(to: str, subject: str, text: str, html: str | None, purpose: str) -> bool:
+    """Envoi par Resend. `purpose` sert aux logs, qui ne contiennent ni l'adresse ni le contenu."""
     settings = get_settings()
-    text, html = _bodies(code)
+    payload: dict[str, object] = {"from": settings.resend_from_email, "to": [to], "subject": subject, "text": text}
+    if html is not None:
+        payload["html"] = html
     try:
         response = httpx.post(
             RESEND_URL,
             headers={"Authorization": f"Bearer {settings.resend_api_key}"},
-            json={"from": settings.resend_from_email, "to": [email], "subject": SUBJECT, "text": text, "html": html},
+            json=payload,
             timeout=TIMEOUT_SECONDS,
         )
     except httpx.HTTPError:
-        logger.warning("Envoi du code de connexion échoué : Resend injoignable.")
+        logger.warning("Envoi %s échoué : Resend injoignable.", purpose)
         return False
     if response.status_code >= 300:
-        logger.warning("Envoi du code de connexion refusé par Resend (statut %s).", response.status_code)
+        logger.warning("Envoi %s refusé par Resend (statut %s).", purpose, response.status_code)
         return False
     return True
+
+
+def send_with_resend(email: str, code: str) -> bool:
+    text, html = _bodies(code)
+    return send_email(email, SUBJECT, text, html, "du code de connexion")
+
+
+def count_sent_email() -> None:
+    """Compteur Resend du jour (décision 0010). Ne fait jamais échouer un envoi."""
+    from app.core import database
+    from app.modules.socle.repositories import LoginRepository
+
+    if database.engine is None:
+        return
+    try:
+        with database.engine.begin() as connection:
+            LoginRepository(connection).count_sent_email()
+    except Exception:  # noqa: BLE001
+        logger.warning("Compteur de mails du jour non incrémenté.")
 
 
 def print_to_console(masked_email: str, code: str) -> None:
