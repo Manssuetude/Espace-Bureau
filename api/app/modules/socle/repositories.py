@@ -325,7 +325,8 @@ def set_task_session(conn: Connection, requested_by: UUID | None) -> None:
 
 class ScheduleRepository:
     """Suivi des passages. Chaque méthode valide sa propre transaction : la trace reste même si une
-    tâche échoue ensuite."""
+    tâche échoue ensuite. Début et fin : clock_timestamp(), l'instant réel (now() est figé pendant
+    une transaction)."""
 
     def __init__(self, engine: Engine, requested_by: UUID | None = None) -> None:
         self.engine = engine
@@ -334,58 +335,55 @@ class ScheduleRepository:
     def _begin(self):  # noqa: ANN202 : gestionnaire de contexte de SQLAlchemy
         return self.engine.begin()
 
-    def start_run(
-        self, trigger: str, run_day: date, requested_by: UUID | None, task_filter: str | None, now: datetime
-    ) -> UUID:
+    def start_run(self, trigger: str, run_day: date, requested_by: UUID | None, task_filter: str | None) -> UUID:
         self.requested_by = requested_by
         with self._begin() as conn:
             set_task_session(conn, requested_by)
             return conn.execute(
                 text(
                     "insert into bureau.scheduled_runs (trigger, run_day, requested_by, task_filter, started_at) "
-                    "values (:t, :d, :u, :f, :now) returning id"
+                    "values (:t, :d, :u, :f, clock_timestamp()) returning id"
                 ),
-                {"t": trigger, "d": run_day, "u": requested_by, "f": task_filter, "now": now},
+                {"t": trigger, "d": run_day, "u": requested_by, "f": task_filter},
             ).scalar_one()
 
-    def claim_task(self, run_id: UUID, task_name: str, run_day: date, trigger: str, now: datetime) -> UUID | None:
+    def claim_task(self, run_id: UUID, task_name: str, run_day: date, trigger: str) -> UUID | None:
         with self._begin() as conn:
             set_task_session(conn, self.requested_by)
             return conn.execute(
                 text(
                     "insert into bureau.scheduled_task_runs (run_id, task_name, run_day, trigger, started_at) "
-                    "values (:r, :n, :d, :t, :now) "
+                    "values (:r, :n, :d, :t, clock_timestamp()) "
                     "on conflict (task_name, run_day) where trigger = 'cron' do nothing returning id"
                 ),
-                {"r": run_id, "n": task_name, "d": run_day, "t": trigger, "now": now},
+                {"r": run_id, "n": task_name, "d": run_day, "t": trigger},
             ).scalar_one_or_none()
 
     def finish_task(
-        self, task_run_id: UUID, status: str, result: dict[str, int] | None, error_type: str | None, now: datetime
+        self, task_run_id: UUID, status: str, result: dict[str, int] | None, error_type: str | None
     ) -> None:
         with self._begin() as conn:
             set_task_session(conn, self.requested_by)
             conn.execute(
                 text(
                     "update bureau.scheduled_task_runs set status = :s, result = cast(:r as jsonb), "
-                    "error_type = :e, finished_at = :now where id = :id"
+                    "error_type = :e, finished_at = clock_timestamp() where id = :id"
                 ),
                 {
                     "id": task_run_id,
                     "s": status,
                     "r": json.dumps(result) if result is not None else None,
                     "e": error_type,
-                    "now": now,
                 },
             )
 
-    def finish_run(self, run_id: UUID, succeeded: int, failed: int, skipped: int, now: datetime) -> None:
+    def finish_run(self, run_id: UUID, succeeded: int, failed: int, skipped: int) -> None:
         with self._begin() as conn:
             set_task_session(conn, self.requested_by)
             conn.execute(
                 text(
                     "update bureau.scheduled_runs set tasks_succeeded = :ok, tasks_failed = :ko, "
-                    "tasks_skipped = :skip, finished_at = :now where id = :id"
+                    "tasks_skipped = :skip, finished_at = clock_timestamp() where id = :id"
                 ),
-                {"id": run_id, "ok": succeeded, "ko": failed, "skip": skipped, "now": now},
+                {"id": run_id, "ok": succeeded, "ko": failed, "skip": skipped},
             )

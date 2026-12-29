@@ -59,13 +59,17 @@ def registered_tasks() -> list[DailyTask]:
 
 
 class RunStore(Protocol):
-    """Suivi en base (bureau.scheduled_runs, bureau.scheduled_task_runs). Chaque appel s'enregistre aussitôt."""
+    """Suivi en base (bureau.scheduled_runs, bureau.scheduled_task_runs). Chaque appel s'enregistre aussitôt.
+
+    Début et fin sont posés par la base à l'instant réel (clock_timestamp()), pas par l'heure du
+    passage : les durées sont justes, même dans une seule transaction.
+    """
 
     def start_run(
-        self, trigger: Trigger, run_day: date, requested_by: UUID | None, task_filter: str | None, now: datetime
+        self, trigger: Trigger, run_day: date, requested_by: UUID | None, task_filter: str | None
     ) -> UUID: ...
 
-    def claim_task(self, run_id: UUID, task_name: str, run_day: date, trigger: Trigger, now: datetime) -> UUID | None:
+    def claim_task(self, run_id: UUID, task_name: str, run_day: date, trigger: Trigger) -> UUID | None:
         """Réserve la tâche. None : le cron l'a déjà lancée ce jour-là (verrou)."""
         ...
 
@@ -75,10 +79,9 @@ class RunStore(Protocol):
         status: Literal["succeeded", "failed"],
         result: dict[str, int] | None,
         error_type: str | None,
-        now: datetime,
     ) -> None: ...
 
-    def finish_run(self, run_id: UUID, succeeded: int, failed: int, skipped: int, now: datetime) -> None: ...
+    def finish_run(self, run_id: UUID, succeeded: int, failed: int, skipped: int) -> None: ...
 
 
 # Lance une tâche dans sa propre transaction (validée si elle réussit, annulée sinon).
@@ -115,11 +118,11 @@ def run_tasks(
     requested_by: UUID | None = None,
     task_filter: str | None = None,
 ) -> RunReport:
-    run_id = store.start_run(trigger, run_day, requested_by, task_filter, now)
+    run_id = store.start_run(trigger, run_day, requested_by, task_filter)
     report = RunReport(run_id=run_id, trigger=trigger, run_day=run_day)
     logger.info("tâches planifiées : début du passage %s (%s, %s, %d tâches)", run_id, trigger, run_day, len(tasks))
     for task in tasks:
-        task_run_id = store.claim_task(run_id, task.name, run_day, trigger, now)
+        task_run_id = store.claim_task(run_id, task.name, run_day, trigger)
         if task_run_id is None:
             report.tasks.append(TaskOutcome(task.name, "skipped"))
             logger.info("tâche %s : déjà lancée le %s, sautée", task.name, run_day)
@@ -128,17 +131,17 @@ def run_tasks(
             result = execute(task, now)
         except Exception as exc:  # noqa: BLE001 : une tâche en échec n'arrête pas les autres
             error_type = type(exc).__name__
-            store.finish_task(task_run_id, "failed", None, error_type, now)
+            store.finish_task(task_run_id, "failed", None, error_type)
             report.tasks.append(TaskOutcome(task.name, "failed", error_type=error_type))
             logger.warning("tâche %s : échec (%s)", task.name, error_type)
             continue
-        store.finish_task(task_run_id, "succeeded", result, None, now)
+        store.finish_task(task_run_id, "succeeded", result, None)
         report.tasks.append(TaskOutcome(task.name, "succeeded", result=result))
         logger.info("tâche %s : terminée %s", task.name, result or {})
     counts = {
         status: sum(1 for t in report.tasks if t.status == status) for status in ("succeeded", "failed", "skipped")
     }
-    store.finish_run(run_id, counts["succeeded"], counts["failed"], counts["skipped"], now)
+    store.finish_run(run_id, counts["succeeded"], counts["failed"], counts["skipped"])
     logger.info(
         "tâches planifiées : fin du passage %s (%d terminées, %d en échec, %d sautées)",
         run_id,
