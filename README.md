@@ -188,7 +188,13 @@ Vercel affiche une cible propre au projet (par exemple `cname.vercel-dns.com` ou
 « Valid Configuration » dans Vercel : le certificat HTTPS est créé tout seul.
 
 **5. Déployer `develop`** : si les variables ont été saisies après le premier déploiement de
-`develop`, Deployments > dernier déploiement de `develop` > Redeploy.
+`develop`, redéployer **le déploiement le plus récent de `develop`** (voir ci-dessous).
+
+**Mettre à jour la dev : toujours le déploiement le plus récent de `develop`.** Deployments >
+filtre Branch `develop` > la ligne la plus haute (commit le plus récent) > Redeploy. Jamais une
+ligne « Redeploy of … » plus ancienne, jamais le bouton Redeploy d'une notification ou d'un mail :
+ils reconstruisent un **ancien commit**, qui prend quand même l'adresse de dev. Après coup,
+vérifier que le commit affiché par le déploiement en cours est bien le dernier de `develop`.
 
 **6. Vérifier** :
 
@@ -214,9 +220,12 @@ définitive du dépôt passe par une PR.
 **En cas d'échec de `/api/health`**, lire les logs dans Vercel (projet `espace-bureau` > Logs,
 filtre sur le service `api`) :
 
-- `ModuleNotFoundError` au démarrage : dépendances non installées, vérifier `[project] dependencies`
-  de `api/pyproject.toml`. Vercel lit ce fichier avant `requirements.txt`. Vérifier aussi qu'aucun
-  `ignoreCommand` n'est revenu dans `vercel.json` (voir « Déploiements limités à `develop` et `main` »).
+- `ModuleNotFoundError` au démarrage (`No module named 'fastapi'`) : d'abord vérifier **quel
+  commit** est déployé. Le 29/12, l'erreur venait de redéploiements d'un vieux déploiement de la
+  PR #4, d'avant la correction des dépendances (PR #5), qui avaient pris l'adresse
+  `espace-bureau-dusky.vercel.app`. Redéployer le déploiement le plus récent de `develop` (voir
+  « Mettre à jour la dev »). Si le commit est bien le dernier : vérifier `[project] dependencies`
+  de `api/pyproject.toml`, que Vercel lit avant `requirements.txt`.
 - `Démarrage refusé : … production` : `DATABASE_URL` vise le projet de production. La corriger.
 - `Démarrage refusé : … postgres` : l'URL utilise `postgres` au lieu d'`eb_api`.
 - `santé : base injoignable (OperationalError)` : mot de passe, hôte ou port faux, ou mot de passe
@@ -230,11 +239,10 @@ filtre sur le service `api`) :
 Les autres branches poussées sur GitHub ne sont pas construites (Ignored Build Step, voir
 ci-dessous). Seule `develop` est la dev.
 
-**Déploiements limités à `develop` et `main`** : réglé dans le tableau de bord, **jamais dans
-`vercel.json`**. Avec `services`, Vercel refuse `ignoreCommand` à la racine, et posé dans chaque
-service il fait sauter l'installation des dépendances : l'API plante au démarrage avec
-`ModuleNotFoundError: No module named 'fastapi'` (constaté après la PR #9). Réglage : Settings >
-Git > **Ignored Build Step** > Behavior « Custom », commande :
+**Déploiements limités à `develop` et `main`** : réglé dans le tableau de bord, pas avec
+`ignoreCommand` dans `vercel.json`. Avec `services`, Vercel le refuse à la racine, et posé dans
+chaque service (PR #9) il ne bloquait pas les branches de travail. Réglage : Settings > Git >
+**Ignored Build Step** > Behavior « Custom », commande :
 
 ```bash
 [ "$VERCEL_GIT_COMMIT_REF" != "develop" ] && [ "$VERCEL_GIT_COMMIT_REF" != "main" ]
