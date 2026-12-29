@@ -37,3 +37,10 @@ describe("vercel.json, rewrites de la racine", () => {
     }
   });
 });
+
+describe("vercel.json, réglages interdits avec services", () => {
+  it("ne contient aucun ignoreCommand (il fait sauter l'installation des dépendances)", () => {
+    const raw = readFileSync(fileURLToPath(new URL("../../vercel.json", import.meta.url)), "utf8");
+    expect(raw).not.toContain("ignoreCommand");
+  });
+});

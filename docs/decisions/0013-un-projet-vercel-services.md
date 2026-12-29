@@ -67,6 +67,16 @@ sait déjà appeler une autre adresse. Il faudrait alors :
 - un deuxième domaine et un deuxième `CNAME` par environnement, et les variables de l'API
   déplacées dans le projet `api`.
 
+## Ignored Build Step : tableau de bord seulement
+
+Ne construire que `develop` et `main` se règle dans le tableau de bord (Settings > Git > Ignored
+Build Step), **pas dans `vercel.json`**. Avec `services`, Vercel refuse `ignoreCommand` à la racine
+(« the owning service is ambiguous »). Posé dans chaque service (PR #9), il est accepté par
+`vercel build`, mais en déploiement il fait sauter l'installation des dépendances du service :
+l'API plantait au démarrage avec `No module named 'fastapi'`. Il a été retiré (EB-006). La
+commande et la vérification sont dans le
+[README, section « Environnements »](../../README.md#environnements).
+
 ## Options écartées
 
 - Deux projets Vercel (modèle de l'EM) : deux fois plus de réglages, deux domaines et du CORS,

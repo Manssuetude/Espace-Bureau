@@ -214,7 +214,8 @@ définitive du dépôt passe par une PR.
 filtre sur le service `api`) :
 
 - `ModuleNotFoundError` au démarrage : dépendances non installées, vérifier `[project] dependencies`
-  de `api/pyproject.toml`. Vercel lit ce fichier avant `requirements.txt`.
+  de `api/pyproject.toml`. Vercel lit ce fichier avant `requirements.txt`. Vérifier aussi qu'aucun
+  `ignoreCommand` n'est revenu dans `vercel.json` (voir « Déploiements limités à `develop` et `main` »).
 - `Démarrage refusé : … production` : `DATABASE_URL` vise le projet de production. La corriger.
 - `Démarrage refusé : … postgres` : l'URL utilise `postgres` au lieu d'`eb_api`.
 - `santé : base injoignable (OperationalError)` : mot de passe, hôte ou port faux, ou mot de passe
@@ -225,8 +226,21 @@ filtre sur le service `api`) :
 - Page HTML au lieu du JSON : la réécriture `/api/(.*)` n'est pas appliquée. Vérifier que le
   projet est bien en Framework Services (étape 7).
 
-Les autres branches poussées sur GitHub ne sont plus construites (`ignoreCommand`, voir
-« Activer la connexion par code en dev »). Seule `develop` est la dev.
+Les autres branches poussées sur GitHub ne sont pas construites (Ignored Build Step, voir
+ci-dessous). Seule `develop` est la dev.
+
+**Déploiements limités à `develop` et `main`** : réglé dans le tableau de bord, **jamais dans
+`vercel.json`**. Avec `services`, Vercel refuse `ignoreCommand` à la racine, et posé dans chaque
+service il fait sauter l'installation des dépendances : l'API plante au démarrage avec
+`ModuleNotFoundError: No module named 'fastapi'` (constaté après la PR #9). Réglage : Settings >
+Git > **Ignored Build Step** > Behavior « Custom », commande :
+
+```bash
+[ "$VERCEL_GIT_COMMIT_REF" != "develop" ] && [ "$VERCEL_GIT_COMMIT_REF" != "main" ]
+```
+
+La commande répond « construire » (code 1) pour `develop` et `main`, « ignorer » (code 0) sinon.
+Pour vérifier : le déploiement d'une branche de travail apparaît « Canceled » dans Deployments.
 
 ### Activer la connexion par code en dev (EB-006)
 
@@ -258,18 +272,6 @@ En cas d'échec : `503 envoi_indisponible`, clé ou adresse Resend absente ; `50
 connexion_indisponible`, `AUTH_SECRET` absent ; aucun mail reçu, lire les logs du service `api`
 (« Envoi du code de connexion refusé par Resend (statut …) » : adresse d'envoi non vérifiée dans
 Resend). Ni l'adresse complète ni le code n'apparaissent dans les logs.
-
-**Déploiements limités à `develop` et `main`.** Chaque service du `vercel.json` porte un
-`ignoreCommand` (la racine le refuse avec `services`) : un push sur une autre branche ne lance
-aucun build. À vérifier au prochain push d'une branche de travail : son déploiement apparaît
-« Canceled » (Ignored Build Step) dans Deployments. Si elle est encore construite, le régler dans
-le tableau de bord : Settings > Git > **Ignored Build Step** > Behavior « Custom », commande :
-
-```bash
-[ "$VERCEL_GIT_COMMIT_REF" != "develop" ] && [ "$VERCEL_GIT_COMMIT_REF" != "main" ]
-```
-
-La commande répond « construire » (code 1) pour `develop` et `main`, « ignorer » (code 0) sinon.
 
 ### Créer le compte admin de dev
 
