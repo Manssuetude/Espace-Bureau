@@ -1,7 +1,8 @@
 # 0011 · Journal d'audit par trigger et accès de l'EM aux vues
 
 - **Statut :** acceptée ; la connexion de l'API EB est remplacée par la
-  [décision 0012](0012-role-eb-api.md) (rôle `eb_api`)
+  [décision 0012](0012-role-eb-api.md) (rôle `eb_api`), celle de l'API EM par la
+  [décision 0017](0017-vues-em-api.md) (rôle `em_api`)
 - **Date :** 2026-12-24
 - **Décideurs :** Wilfried
 
@@ -54,7 +55,8 @@ quelle app et pourquoi. La base écrit le reste, dans la même transaction.
 `tresorerie`. La RLS est activée sur chaque table, sans règle : tout accès direct par l'API de
 données Supabase est refusé. Les règles par droit viendront avec EB-007. L'API EM lit
 `tresorerie.v_situation_membre`, `tresorerie.v_mois_dus`, `tresorerie.v_historique_cotisations`
-et `bureau.v_public_bureau` avec le rôle `postgres`. Ces vues exposent `user_id` sans filtre :
+et `bureau.v_public_bureau` avec le rôle `em_api` (depuis EB-108,
+[décision 0017](0017-vues-em-api.md) ; avec `postgres` auparavant). Ces vues exposent `user_id` sans filtre :
 **l'API EM filtre elle-même sur le membre connecté**. Elle ne lit rien d'autre de `bureau` ni de
 `tresorerie`.
 

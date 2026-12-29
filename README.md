@@ -369,6 +369,12 @@ Règle propre à l'EB : **les migrations EB ne touchent au schéma `public` que 
 une table, une colonne ou une contrainte de `public` : si une migration EB en a besoin, l'évolution
 se fait d'abord dans l'EM, par Alembic.
 
+L'API EM lit 4 vues de l'EB avec son rôle `em_api`, créé par la migration Alembic `27ec4af28567` :
+sans ce rôle, `202612291800_vues_em_api.sql` s'arrête avec un message clair. Ces 4 vues sont en
+`security_invoker = false`, toutes les autres en `true`. Le **Security Advisor** de Supabase les
+signale (« Security Definer View ») : c'est voulu, ne pas les « corriger »
+([décision 0017](docs/decisions/0017-vues-em-api.md)).
+
 Fichier : `supabase/migrations/AAAAMMJJHHMM_description.sql`, une seule transaction, testé en local
 avec son script de `supabase/tests/` avant la PR.
 
@@ -410,6 +416,13 @@ union all
 select 'droit ouvert', table_schema || '.' || table_name || ' -> ' || grantee
 from information_schema.role_table_grants
 where table_schema in ('bureau', 'tresorerie') and grantee in ('anon', 'authenticated', 'PUBLIC')
+union all
+select 'vue sans security_invoker', n.nspname || '.' || c.relname
+from pg_class c join pg_namespace n on n.oid = c.relnamespace
+where n.nspname in ('bureau', 'tresorerie') and c.relkind = 'v'
+  and not coalesce(c.reloptions @> array['security_invoker=true'], false)
+  and n.nspname || '.' || c.relname not in ('tresorerie.v_situation_membre', 'tresorerie.v_mois_dus',
+    'tresorerie.v_historique_cotisations', 'bureau.v_public_bureau')
 union all
 select 'trigger audit absent', 'public.' || t
 from unnest(array['users', 'commission_members', 'session_attendances', 'guest_decisions']) t
