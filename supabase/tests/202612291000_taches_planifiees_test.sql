@@ -80,7 +80,7 @@ begin
   insert into bureau.scheduled_task_runs (run_id, task_name, run_day, trigger)
   values (v_manual, 'tache_fictive', '2026-12-29', 'manuel'), (v_manual, 'tache_fictive', '2026-12-29', 'manuel');
 
-  update bureau.scheduled_task_runs set status = 'failed', error_type = 'OperationalError', finished_at = now()
+  update bureau.scheduled_task_runs set status = 'failed', error_type = 'OperationalError', finished_at = clock_timestamp()
   where id = v_first;
 
   select count(*) into v_count from bureau.audit_log

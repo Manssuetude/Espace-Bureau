@@ -47,6 +47,8 @@ les autres, et rien de personnel ne sort dans les logs ni dans l'alerte.
   compteurs, auteur d'un lancement manuel) et `bureau.scheduled_task_runs` (une tâche : statut,
   compteurs, classe d'erreur). Trigger d'audit sur les deux, aucune suppression. Les logs donnent
   le début, la fin et chaque tâche, sans donnée personnelle.
+  Début et fin sont posés par la base avec `clock_timestamp()` (instant réel) : `now()` est figé
+  pendant une transaction et donnait des durées nulles (correctif du 29/12).
 - **Lancement manuel** (EB-019) : `POST /api/v1/cron/run`, réservé à l'admin, `404` hors
   `ENVIRONMENT=development`. Il ne prend pas le verrou et garde son auteur. Le bouton viendra avec
   EB-014.

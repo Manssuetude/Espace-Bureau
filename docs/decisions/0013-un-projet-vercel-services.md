@@ -67,14 +67,20 @@ sait déjà appeler une autre adresse. Il faudrait alors :
 - un deuxième domaine et un deuxième `CNAME` par environnement, et les variables de l'API
   déplacées dans le projet `api`.
 
-## Ignored Build Step : tableau de bord seulement
+## Ignored Build Step et redéploiements
 
 Ne construire que `develop` et `main` se règle dans le tableau de bord (Settings > Git > Ignored
-Build Step), **pas dans `vercel.json`**. Avec `services`, Vercel refuse `ignoreCommand` à la racine
-(« the owning service is ambiguous »). Posé dans chaque service (PR #9), il est accepté par
-`vercel build`, mais en déploiement il fait sauter l'installation des dépendances du service :
-l'API plantait au démarrage avec `No module named 'fastapi'`. Il a été retiré (EB-006). La
-commande et la vérification sont dans le
+Build Step), pas avec `ignoreCommand` dans `vercel.json`. Avec `services`, Vercel refuse
+`ignoreCommand` à la racine (« the owning service is ambiguous »). Posé dans chaque service
+(PR #9), il était accepté par `vercel build` mais **ne bloquait pas** les branches de travail : il
+a été retiré (PR #10).
+
+Correction du 29/12 : la PR #10 attribuait à cet `ignoreCommand` l'erreur `No module named
+'fastapi'` de l'API de dev. C'était faux. L'erreur venait de **redéploiements d'un vieux
+déploiement** de la PR #4, d'avant la correction des dépendances (PR #5), qui avaient pris
+l'adresse `espace-bureau-dusky.vercel.app`. Règle : pour mettre à jour la dev, toujours redéployer
+le déploiement le plus récent de `develop`, jamais un « Redeploy of » ancien ni le bouton d'une
+notification. La procédure est dans le
 [README, section « Environnements »](../../README.md#environnements).
 
 ## Options écartées

@@ -36,7 +36,7 @@ class FakeRunStore:
     runs: dict[UUID, dict] = field(default_factory=dict)
     task_runs: dict[UUID, dict] = field(default_factory=dict)
 
-    def start_run(self, trigger, run_day, requested_by, task_filter, now):  # noqa: ANN001, ANN201
+    def start_run(self, trigger, run_day, requested_by, task_filter):  # noqa: ANN001, ANN201
         run_id = uuid4()
         self.runs[run_id] = {
             "trigger": trigger,
@@ -46,7 +46,7 @@ class FakeRunStore:
         }
         return run_id
 
-    def claim_task(self, run_id, task_name, run_day, trigger, now):  # noqa: ANN001, ANN201
+    def claim_task(self, run_id, task_name, run_day, trigger):  # noqa: ANN001, ANN201
         if trigger == "cron" and any(
             row["task"] == task_name and row["day"] == run_day and row["trigger"] == "cron"
             for row in self.task_runs.values()
@@ -56,10 +56,10 @@ class FakeRunStore:
         self.task_runs[task_run_id] = {"task": task_name, "day": run_day, "trigger": trigger, "status": "running"}
         return task_run_id
 
-    def finish_task(self, task_run_id, status, result, error_type, now):  # noqa: ANN001, ANN201
+    def finish_task(self, task_run_id, status, result, error_type):  # noqa: ANN001, ANN201
         self.task_runs[task_run_id].update(status=status, result=result, error_type=error_type)
 
-    def finish_run(self, run_id, succeeded, failed, skipped, now):  # noqa: ANN001, ANN201
+    def finish_run(self, run_id, succeeded, failed, skipped):  # noqa: ANN001, ANN201
         self.runs[run_id].update(succeeded=succeeded, failed=failed, skipped=skipped, finished=True)
 
     def executions(self, task_name: str) -> int:
@@ -338,3 +338,49 @@ def test_send_alert_sans_resend_hors_local(monkeypatch: pytest.MonkeyPatch):
 
     monkeypatch.setattr(scheduling, "delivery_mode", lambda: DeliveryMode.UNAVAILABLE)
     assert not scheduling.send_alert("fictif.alerte@manssuetude.com", "Sujet", "Texte")
+
+
+# -- Horodatage ------------------------------------------------------------------------------------
+
+
+class RecordingConnection:
+    def __init__(self) -> None:
+        self.statements: list[tuple[str, dict]] = []
+
+    def execute(self, statement: object, params: dict | None = None) -> "RecordingConnection":
+        self.statements.append((str(statement), params or {}))
+        return self
+
+    def scalar_one(self) -> UUID:
+        return uuid4()
+
+    def scalar_one_or_none(self) -> UUID:
+        return uuid4()
+
+
+class RecordingEngine:
+    def __init__(self) -> None:
+        self.connection = RecordingConnection()
+
+    def begin(self):  # noqa: ANN201
+        from contextlib import nullcontext
+
+        return nullcontext(self.connection)
+
+
+def test_debut_et_fin_a_l_instant_reel():
+    """now() est figé pendant une transaction et l'heure du passage est la même pour toutes les
+    étapes : début et fin viennent de clock_timestamp(), jamais d'un paramètre."""
+    from app.modules.socle.repositories import ScheduleRepository
+
+    engine = RecordingEngine()
+    repo = ScheduleRepository(engine)  # type: ignore[arg-type]
+    run_id = repo.start_run("cron", date(2026, 12, 29), None, None)
+    task_id = repo.claim_task(run_id, "premiere", date(2026, 12, 29), "cron")
+    repo.finish_task(task_id, "succeeded", {"lignes": 1}, None)
+    repo.finish_run(run_id, 1, 0, 0)
+    writes = [(sql, params) for sql, params in engine.connection.statements if "scheduled" in sql]
+    assert len(writes) == 4
+    for sql, params in writes:
+        assert "clock_timestamp()" in sql
+        assert "now" not in params and "now()" not in sql
