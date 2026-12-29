@@ -234,6 +234,30 @@ bureau,login_sessions,Nouvelle,last_seen_at,timestamptz,Oui,now(),,,Dernière ac
 bureau,login_sessions,Nouvelle,revoked_at,timestamptz,Non,,,,Déconnexion : la session cesse à cet instant,Non,EB
 bureau,login_sessions,Nouvelle,created_at,timestamptz,Oui,now(),,,Date de création de la ligne,Non,EB
 bureau,login_sessions,Nouvelle,updated_at,timestamptz,Oui,now(),Mis à jour par trigger,,Date de dernière modification,Non,EB
+bureau,scheduled_runs,Nouvelle,id,uuid,Oui,gen_random_uuid(),PK,,Identifiant,Non,EB
+bureau,scheduled_runs,Nouvelle,trigger,text,Oui,,"CHECK IN ('cron','manuel')",,Déclencheur du passage,Non,EB
+bureau,scheduled_runs,Nouvelle,run_day,date,Oui,,,,Jour du passage (Europe/Paris),Non,EB
+bureau,scheduled_runs,Nouvelle,requested_by,uuid,Non,,FK ; obligatoire en manuel,public.users.id,Admin qui a lancé le passage à la main,Non,EB
+bureau,scheduled_runs,Nouvelle,task_filter,text,Non,,,,Tâche demandée seule (lancement manuel),Non,EB
+bureau,scheduled_runs,Nouvelle,started_at,timestamptz,Oui,now(),,,Début du passage,Non,EB
+bureau,scheduled_runs,Nouvelle,finished_at,timestamptz,Non,,CHECK >= started_at,,Fin du passage,Non,EB
+bureau,scheduled_runs,Nouvelle,tasks_succeeded,integer,Oui,0,CHECK >= 0,,Tâches terminées,Non,EB
+bureau,scheduled_runs,Nouvelle,tasks_failed,integer,Oui,0,CHECK >= 0,,Tâches en échec,Non,EB
+bureau,scheduled_runs,Nouvelle,tasks_skipped,integer,Oui,0,CHECK >= 0,,Tâches sautées (déjà lancées par le cron ce jour-là),Non,EB
+bureau,scheduled_runs,Nouvelle,created_at,timestamptz,Oui,now(),,,Date de création de la ligne,Non,EB
+bureau,scheduled_runs,Nouvelle,updated_at,timestamptz,Oui,now(),Mis à jour par trigger,,Date de dernière modification,Non,EB
+bureau,scheduled_task_runs,Nouvelle,id,uuid,Oui,gen_random_uuid(),PK,,Identifiant,Non,EB
+bureau,scheduled_task_runs,Nouvelle,run_id,uuid,Oui,,FK,bureau.scheduled_runs.id,Passage,Non,EB
+bureau,scheduled_task_runs,Nouvelle,task_name,text,Oui,,"UNIQUE (task_name, run_day) pour le cron",,Nom de la tâche dans le registre,Non,EB
+bureau,scheduled_task_runs,Nouvelle,run_day,date,Oui,,,,Jour du passage (Europe/Paris),Non,EB
+bureau,scheduled_task_runs,Nouvelle,trigger,text,Oui,,"CHECK IN ('cron','manuel')",,Déclencheur (le verrou ne vaut que pour le cron),Non,EB
+bureau,scheduled_task_runs,Nouvelle,status,text,Oui,'running',"CHECK IN ('running','succeeded','failed')",,Statut de la tâche,Non,EB
+bureau,scheduled_task_runs,Nouvelle,started_at,timestamptz,Oui,now(),,,Début,Non,EB
+bureau,scheduled_task_runs,Nouvelle,finished_at,timestamptz,Non,,CHECK >= started_at,,Fin,Non,EB
+bureau,scheduled_task_runs,Nouvelle,result,jsonb,Non,,,,"Compteurs renvoyés par la tâche (des nombres, jamais de donnée personnelle)",Non,EB
+bureau,scheduled_task_runs,Nouvelle,error_type,text,Non,,Seulement si failed,,"Nom de la classe d'erreur, jamais son message",Non,EB
+bureau,scheduled_task_runs,Nouvelle,created_at,timestamptz,Oui,now(),,,Date de création de la ligne,Non,EB
+bureau,scheduled_task_runs,Nouvelle,updated_at,timestamptz,Oui,now(),Mis à jour par trigger,,Date de dernière modification,Non,EB
 bureau,roles,Nouvelle,id,uuid,Oui,gen_random_uuid(),PK,,Identifiant,Non,EB
 bureau,roles,Nouvelle,name,text,Oui,,UNIQUE,,Nom (ex. Trésorier),Non,EB
 bureau,roles,Nouvelle,description,text,Non,,,,Description,Non,EB

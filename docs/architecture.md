@@ -131,7 +131,8 @@ flowchart LR
 **À retenir :** seulement deux environnements, pas de préprod (voir
 [décision 0009](decisions/0009-pas-de-preprod.md)). La base de dev est partagée avec l'Espace
 Membre : une migration y est appliquée par son auteur après la fusion dans `develop`. Les crons
-Vercel ne sont actifs qu'en prod ; `/api/v1/cron/tick` exige `CRON_SECRET` dès qu'il est défini.
+Vercel ne sont actifs qu'en prod ; `/api/v1/cron/tick` exige toujours `CRON_SECRET`, et en dev
+les tâches se lancent à la main ([décision 0016](decisions/0016-taches-planifiees.md)).
 Un seul projet Vercel, `espace-bureau`, en mode Services : le front et l'API partagent la même
 adresse, l'API sous `/api` ([décision 0013](decisions/0013-un-projet-vercel-services.md)).
 Adresses, variables et procédure Vercel : [README, section « Environnements »](../README.md#environnements).
@@ -193,9 +194,9 @@ Espace-Bureau/
 ## 9. Limites connues
 
 1. **Aucun module n'a encore d'écriture métier** : lot 0 en cours, seule la route `GET /api/v1/health`
-   et le socle de `/api/v1/cron/tick` existent.
-2. **La connexion Google n'est pas câblée** : `get_current_user` et `require_right` lèvent une
-   erreur, en attendant.
+   les routes du socle (connexion, droits, tâches planifiées) existent.
+2. **La connexion Google n'est pas câblée** : la connexion se fait par code mail (EB-006,
+   [décision 0015](decisions/0015-connexion-par-code.md)) ; Google arrivera à la fin (EB-107).
 3. **Le module `tresorerie` est le plus documenté** : il hérite du travail déjà fait sur l'ancienne
    application de trésorerie (voir [`modules/tresorerie/`](modules/tresorerie/)). Les autres
    modules seront documentés au fur et à mesure du CDC EB v6.
