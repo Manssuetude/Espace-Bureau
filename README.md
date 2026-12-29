@@ -61,18 +61,18 @@ l'API (`api/`, FastAPI) sont deux services du même déploiement, sur la même a
 `develop` est déployée en Preview sur le domaine de dev, `main` en Production. Pas de préprod
 ([décision 0009](docs/decisions/0009-pas-de-preprod.md)).
 
-|                            | Dev                                                    | Prod (plus tard)                     |
-| -------------------------- | ------------------------------------------------------ | ------------------------------------ |
-| Branche Git                | `develop`                                              | `main`                               |
-| Environnement Vercel       | Preview, branche `develop`                             | Production                           |
-| Front (`web/`)             | `https://dev.bureau.manssuetude.com`                   | `https://bureau.manssuetude.com`     |
-| API (`api/`)               | `https://dev.bureau.manssuetude.com/api`               | `https://bureau.manssuetude.com/api` |
-| Base Supabase              | `manssuetude-dev` (`jntenxczjjdrvcbwpylh`)             | `espace-membre` (production)         |
-| Rôle de connexion          | `eb_api` (transaction pooler, port 6543)               | `eb_api`                             |
-| `ENVIRONMENT`              | `development`                                          | `production`                         |
-| Connexion des utilisateurs | code mail `@manssuetude.com` (EB-006)                  | Google, code mail en secours         |
-| Région des fonctions       | `dub1` (Dublin), dans `vercel.json`                    | `dub1`                               |
-| Tâche planifiée            | aucune (les crons Vercel ne tournent qu'en Production) | `GET /api/v1/cron/tick`, 6 h UTC     |
+|                            | Dev                                        | Prod (plus tard)                     |
+| -------------------------- | ------------------------------------------ | ------------------------------------ |
+| Branche Git                | `develop`                                  | `main`                               |
+| Environnement Vercel       | Preview, branche `develop`                 | Production                           |
+| Front (`web/`)             | `https://dev.bureau.manssuetude.com`       | `https://bureau.manssuetude.com`     |
+| API (`api/`)               | `https://dev.bureau.manssuetude.com/api`   | `https://bureau.manssuetude.com/api` |
+| Base Supabase              | `manssuetude-dev` (`jntenxczjjdrvcbwpylh`) | `espace-membre` (production)         |
+| Rôle de connexion          | `eb_api` (transaction pooler, port 6543)   | `eb_api`                             |
+| `ENVIRONMENT`              | `development`                              | `production`                         |
+| Connexion des utilisateurs | code mail `@manssuetude.com` (EB-006)      | Google, code mail en secours         |
+| Région des fonctions       | `dub1` (Dublin), dans `vercel.json`        | `dub1`                               |
+| Tâche planifiée            | à la main, `POST /api/v1/cron/run` (admin) | `GET /api/v1/cron/tick`, 6 h UTC     |
 
 Toutes les variables, leur rôle et leur caractère secret sont décrits dans
 [`api/.env.example`](api/.env.example) et [`web/.env.example`](web/.env.example). Aucun secret
@@ -159,6 +159,7 @@ projets EM) :
    | `RESEND_API_KEY`        | clé du compte Resend de dev (Bitwarden)               | **oui**   |
    | `RESEND_FROM_EMAIL`     | adresse d'envoi vérifiée dans le compte Resend de dev | non       |
    | `GOOGLE_ALLOWED_DOMAIN` | `manssuetude.com`                                     | non       |
+   | `ALERT_EMAIL`           | `dev@manssuetude.com`                                 | non       |
 
    `AUTH_SECRET` est **différent pour chaque environnement** (poste local, dev, prod) : ne jamais
    recopier celui de la dev ailleurs. Les variables de **prod** ne sont saisies que **le jour de
@@ -272,6 +273,37 @@ En cas d'échec : `503 envoi_indisponible`, clé ou adresse Resend absente ; `50
 connexion_indisponible`, `AUTH_SECRET` absent ; aucun mail reçu, lire les logs du service `api`
 (« Envoi du code de connexion refusé par Resend (statut …) » : adresse d'envoi non vérifiée dans
 Resend). Ni l'adresse complète ni le code n'apparaissent dans les logs.
+
+### Lancer les tâches planifiées à la main en dev (EB-019)
+
+Les crons Vercel ne tournent qu'en Production. En dev, connecté avec un compte admin (par exemple
+`dev@manssuetude.com`), `POST /api/v1/cron/run` lance toutes les tâches du jour, ou une seule avec
+`{"task": "sessions_expirees"}`. Le bouton arrivera avec EB-014 ; en attendant, depuis la console
+du navigateur sur `https://dev.bureau.manssuetude.com`, une fois connecté :
+
+```js
+await fetch("/api/v1/cron/run", {
+  method: "POST",
+  headers: { "Content-Type": "application/json" },
+  body: "{}",
+}).then((r) => r.json());
+```
+
+Un lancement manuel ne prend pas le verrou du jour et garde son auteur. Hors
+`ENVIRONMENT=development`, la route répond `404`. Chaque passage est tracé dans
+`bureau.scheduled_runs` et `bureau.scheduled_task_runs` (et donc dans `bureau.audit_log`). Si une
+tâche échoue pendant un passage du cron, un mail court part à `ALERT_EMAIL`.
+
+Pour appliquer la migration, après la fusion :
+
+```bash
+npx supabase@3.8.0 db push --remote --dry-run   # une seule attendue : 202612291000_taches_planifiees.sql
+npx supabase@3.8.0 db push --remote
+```
+
+Puis ajouter `ALERT_EMAIL=dev@manssuetude.com` (Preview, branche `develop`) et redéployer
+`develop`. Détail : [décision 0016](docs/decisions/0016-taches-planifiees.md) et
+[`api/docs/SOCLE_API.md`](api/docs/SOCLE_API.md#5-get-apiv1crontick).
 
 ### Créer le compte admin de dev
 

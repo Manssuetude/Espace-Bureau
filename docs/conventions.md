@@ -14,10 +14,10 @@ route → droits (dependencies) → validation (schemas) → service → répons
 
 - Préfixe `/api/v1`. Noms de ressources au pluriel : `/api/v1/seances`, `/api/v1/paiements`.
 - Une route par action, dans `app/modules/<module>/routes.py`.
-- Les routes appelées par la tâche planifiée (`/api/v1/cron/tick`) exigent l'en-tête
-  `Authorization: Bearer <CRON_SECRET>` dès que `CRON_SECRET` est défini, y compris sur l'API de
-  dev. Sans secret, elles ne sont ouvertes qu'en local (`ENVIRONMENT=development`, `CRON_SECRET`
-  vide).
+- La route de la tâche planifiée (`GET /api/v1/cron/tick`) exige toujours l'en-tête
+  `Authorization: Bearer <CRON_SECRET>`, comparé à temps constant. Sans `CRON_SECRET` configuré,
+  elle est fermée, même en local. Le lancement manuel est `POST /api/v1/cron/run` : admin, dev
+  seulement ([décision 0016](decisions/0016-taches-planifiees.md)).
 - Chaque domaine a son guide dans `api/docs/`, écrit en même temps que ses routes (gabarit :
   [`api/docs/_GABARIT_GUIDE_API.md`](../api/docs/_GABARIT_GUIDE_API.md)).
 
@@ -34,7 +34,9 @@ Réponse unique : `{ "code": "paiement_deja_rattache", "message": "Texte lisible
 | 403    | `acces_refuse`            | Pas d'accès à l'EB (sans dire pourquoi)                                                       |
 | 403    | `droit_insuffisant`       | Pas le niveau requis sur le module, sans détail ([`require_right`](../api/docs/SOCLE_API.md)) |
 | 403    | `origine_refusee`         | Requête qui écrit, venue d'une autre adresse que l'EB                                         |
-| 404    | `introuvable`             | Ressource inexistante                                                                         |
+| 401    | `secret_invalide`         | Tâche planifiée : `CRON_SECRET` absent, faux ou non configuré                                 |
+| 404    | `introuvable`             | Ressource inexistante (et `POST /api/v1/cron/run` hors dev)                                   |
+| 404    | `tache_inconnue`          | Lancement manuel d'une tâche planifiée qui n'existe pas                                       |
 | 422    | `donnees_invalides`       | Corps refusé par la validation                                                                |
 | 429    | `trop_essais`             | 5 codes faux (blocage 15 min) ou 5 codes demandés dans l'heure                                |
 | 503    | `envoi_indisponible`      | Envoi du code impossible (Resend non configuré hors local)                                    |

@@ -5,9 +5,12 @@ réécriture /api/(.*) lui transmet la requête avec son chemin d'origine, préf
 Toutes les routes vivent donc sous /api, en local comme sur Vercel.
 """
 
+import logging
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from app import tasks as _tasks  # noqa: F401 : remplit le registre des tâches quotidiennes
 from app.api.v1 import health
 from app.core.config import get_settings
 from app.core.errors import register_error_handlers
@@ -15,6 +18,15 @@ from app.core.origin import OriginCheckMiddleware
 from app.modules.socle import routes as socle_routes
 
 API_PREFIX = "/api"
+
+# Logs de l'application (niveau INFO) dans la sortie standard, lue par Vercel. Jamais d'adresse
+# complète, de code ni de message d'exception.
+app_logger = logging.getLogger("app")
+if not app_logger.handlers:
+    handler = logging.StreamHandler()
+    handler.setFormatter(logging.Formatter("%(levelname)s %(name)s : %(message)s"))
+    app_logger.addHandler(handler)
+    app_logger.setLevel(logging.INFO)
 
 settings = get_settings()
 is_production = settings.environment == "production"

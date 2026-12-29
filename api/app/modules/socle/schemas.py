@@ -1,5 +1,6 @@
 """Schémas Pydantic du module socle."""
 
+from datetime import date
 from typing import Literal
 from uuid import UUID
 
@@ -41,3 +42,23 @@ class LoginIn(BaseModel):
 
 class LoginRead(BaseModel):
     email: str
+
+
+class CronRunIn(BaseModel):
+    """Lancement manuel (dev) : une tâche précise, ou toutes si vide."""
+
+    task: str | None = Field(default=None, max_length=100)
+
+
+class TaskOutcomeRead(BaseModel):
+    name: str
+    status: Literal["succeeded", "failed", "skipped"]
+    result: dict[str, int] | None = None
+    error_type: str | None = None
+
+
+class RunRead(BaseModel):
+    run_id: UUID
+    trigger: Literal["cron", "manuel"]
+    run_day: date
+    tasks: list[TaskOutcomeRead]

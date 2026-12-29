@@ -77,6 +77,8 @@ Parties et droits spéciaux : `bureau.rights_catalog` (liste complète dans la d
 2. [Demander un code](#2-post-apiv1connexioncode)
 3. [Se connecter](#3-post-apiv1connexion)
 4. [Se déconnecter](#4-post-apiv1deconnexion)
+5. [Tâche planifiée](#5-get-apiv1crontick)
+6. [Lancement manuel en dev](#6-post-apiv1cronrun)
 
 ---
 
@@ -164,6 +166,72 @@ Vérifie le code, revérifie l'accès et ouvre la session. Sans connexion.
 
 Révoque la session du cookie (sans suppression en base) et efface le cookie. **Réponse 204**,
 même sans session.
+
+---
+
+## 5. `GET /api/v1/cron/tick`
+
+Appelée chaque jour par le cron Vercel (Production seulement, 6 h UTC), en GET. Sans connexion :
+en-tête `Authorization: Bearer <CRON_SECRET>`, comparé à temps constant. Lance les tâches du
+registre ([décision 0016](../../docs/decisions/0016-taches-planifiees.md)), dans l'ordre, chacune
+dans sa transaction et une fois par jour (Europe/Paris).
+
+**Réponse 200**
+
+```json
+{
+  "run_id": "00000000-0000-4000-8000-0000000000d1",
+  "trigger": "cron",
+  "run_day": "2026-12-29",
+  "tasks": [
+    {
+      "name": "test_journal",
+      "status": "succeeded",
+      "result": { "lignes": 1 },
+      "error_type": null
+    },
+    {
+      "name": "sessions_expirees",
+      "status": "failed",
+      "result": null,
+      "error_type": "OperationalError"
+    }
+  ]
+}
+```
+
+- `status` : `succeeded`, `failed` (la tâche est annulée, les suivantes tournent quand même) ou
+  `skipped` (déjà lancée par le cron ce jour-là ; une tâche en échec n'est pas relancée le même
+  jour).
+- `result` : des compteurs seulement. `error_type` : le nom de la classe d'erreur, jamais son
+  message.
+- Si au moins une tâche échoue, un mail court part à `ALERT_EMAIL` (vide : rien).
+
+**Erreurs** : `401 secret_invalide` (absent, faux, ou `CRON_SECRET` non configuré, même en local),
+`405` en POST.
+
+**Tâches du socle**
+
+| Tâche               | Ordre | Effet                                                                  |
+| ------------------- | ----- | ---------------------------------------------------------------------- |
+| `test_journal`      | 10    | Une ligne de log ; sa ligne de suivi, auditée, est la trace du passage |
+| `sessions_expirees` | 100   | Révoque (`revoked_at`) les sessions expirées ou inactives depuis 24 h  |
+
+Ajouter une tâche : dans `app/modules/<module>/tasks.py`, une fonction décorée par
+`@daily_task("nom", order=…)` qui reçoit `(db, now)` et renvoie des compteurs, puis importer ce
+fichier dans `app/tasks.py`.
+
+## 6. `POST /api/v1/cron/run`
+
+Lancement manuel (EB-019), **en dev seulement** (`ENVIRONMENT=development`) et **réservé à
+l'admin**. Corps facultatif : `{ "task": "sessions_expirees" }` pour une seule tâche.
+
+**Réponse 200** : comme `GET /api/v1/cron/tick`, avec `"trigger": "manuel"`. Sans verrou du jour :
+on peut relancer autant de fois que nécessaire, et le cron du jour n'est pas bloqué. Le passage
+garde son auteur. Aucune alerte n'est envoyée.
+
+**Erreurs** : `404 introuvable` hors dev, `401 non_connecte`, `403 droit_insuffisant` (pas admin),
+`403 origine_refusee`, `404 tache_inconnue`.
 
 ---
 

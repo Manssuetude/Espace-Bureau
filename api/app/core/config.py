@@ -35,6 +35,8 @@ class Settings(BaseSettings):
     auth_secret: str = ""
     # Cookie de session Secure. false seulement en local en http (Safari refuse Secure sur localhost).
     session_cookie_secure: bool = True
+    # Adresse qui reçoit l'alerte quand une tâche planifiée échoue (COM-015). Vide : aucune alerte.
+    alert_email: str = ""
     web_base_url: str = "http://localhost:5173"
     # Vide sur Vercel (même adresse pour le front et l'API). En local seulement : http://localhost:5173.
     cors_origins: str = ""

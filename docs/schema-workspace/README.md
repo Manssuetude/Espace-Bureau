@@ -426,6 +426,22 @@ aucune suppression : une déconnexion révoque la session.
 - **expires_at**, **last_seen_at**, **revoked_at** : Fin, dernière activité,
   déconnexion
 
+**scheduled_runs** : Passages des tâches planifiées (COM-015, décision
+0016). Écrite par : EB. Lue par : EB. Cron quotidien ou lancement manuel en
+dev (EB-019). Auditée, aucune suppression.
+
+- **trigger**, **run_day** : cron ou manuel, jour en Europe/Paris
+- **requested_by** : Admin d'un lancement manuel
+- **tasks_succeeded**, **tasks_failed**, **tasks_skipped** : Compteurs
+
+**scheduled_task_runs** : Une tâche dans un passage. Écrite par : EB. Lue
+par : EB. Une seule ligne cron par tâche et par jour (verrou). Auditée,
+aucune suppression.
+
+- **task_name**, **status** : Tâche du registre, statut
+- **result** : Compteurs renvoyés (jamais de donnée personnelle)
+- **error_type** : Classe d'erreur (jamais son message)
+
 **roles** : Rôles définis par l'admin. Écrite par : EB. Lue par : EB.
 
 - **code** : Code stable (ex. tresorier)
