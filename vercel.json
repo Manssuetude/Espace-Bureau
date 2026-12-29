@@ -4,8 +4,7 @@
   "services": {
     "web": {
       "root": "web/",
-      "framework": "vite",
-      "rewrites": [{ "source": "/(.*)", "destination": "/index.html" }]
+      "framework": "vite"
     },
     "api": {
       "root": "api/",

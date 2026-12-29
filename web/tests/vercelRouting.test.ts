@@ -44,3 +44,12 @@ describe("vercel.json, réglages interdits avec services", () => {
     expect(raw).not.toContain("ignoreCommand");
   });
 });
+
+describe("vercel.json, service web", () => {
+  it("n'a pas de réécriture propre : le repli SPA est fait par la racine", () => {
+    const raw = JSON.parse(readFileSync(fileURLToPath(new URL("../../vercel.json", import.meta.url)), "utf8")) as {
+      services: { web: { rewrites?: unknown } };
+    };
+    expect(raw.services.web.rewrites).toBeUndefined();
+  });
+});
