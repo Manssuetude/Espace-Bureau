@@ -129,7 +129,7 @@ class CommissionsService:
         if not reason:
             raise ApiError(422, "motif_obligatoire", "Indique la raison de ce changement.")
         self.roles.lock()
-        if not self.repository.still_has_right(self.actor_id, *right, commission_id, self.now, self.today):
+        if not self.roles.still_has_right(self.actor_id, *right, commission_id, self.now, self.today):
             raise right_missing()
         self.roles.set_audit(self.actor_id, reason)
         return reason

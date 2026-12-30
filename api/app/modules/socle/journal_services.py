@@ -38,6 +38,7 @@ from app.modules.socle.journal_schemas import (
     PersonSearchRead,
     TableOptionRead,
 )
+from app.modules.socle.parametres_registry import SETTINGS
 
 PARIS = ZoneInfo("Europe/Paris")
 UNKNOWN = "Fiche introuvable"
@@ -92,6 +93,11 @@ def show(spec: Field, value: Any, row: Mapping[str, Any], names: Names) -> str |
         return _moment(value)
     if spec.kind == "part":
         return names.parts.get((str(row.get("module")), str(value)), str(value))
+    if spec.kind in ("setting", "setting_value"):
+        setting = SETTINGS.get((str(row.get("module")), str(row.get("key"))))
+        if spec.kind == "setting":
+            return setting.label if setting else str(value)
+        return setting.kind.show(value) if setting else json.dumps(value, ensure_ascii=False)
     if spec.kind == "json" and not isinstance(value, str):
         return json.dumps(value, ensure_ascii=False)
     return str(value)

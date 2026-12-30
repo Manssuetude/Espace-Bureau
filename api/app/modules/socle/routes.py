@@ -41,6 +41,7 @@ from app.modules.socle.login import (
     open_session,
     verify_code,
 )
+from app.modules.socle.parametres_registry import visible_tabs
 from app.modules.socle.repositories import LoginRepository, NotificationRepository, ScheduleRepository
 from app.modules.socle.scheduling import AlertSender, alert_on_failure, execute_in_transaction, paris_day, send_alert
 from app.modules.socle.schemas import (
@@ -164,6 +165,7 @@ def get_my_rights(user: CurrentUser = Depends(get_current_user)) -> MyRightsRead
         is_admin=user.is_admin,
         rights=[RightRead(**vars(right)) for right in user.rights],
         navigation=compute_navigation(user),
+        settings_tabs=visible_tabs(user),
     )
 
 

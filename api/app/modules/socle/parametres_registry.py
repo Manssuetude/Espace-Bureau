@@ -1,0 +1,182 @@
+"""Registre des paramètres (EB-015) : la seule liste, lue par l'API, l'écran et le journal.
+
+Ajouter un paramètre : une entrée `Setting` dans SETTINGS_LIST, rien d'autre. L'écran, les droits,
+les contrôles et le libellé du journal en découlent. Un paramètre lu par l'Espace Membre
+(`read_by_em`) demande en plus une migration : voir 202612302200_parametres_em.sql.
+
+Ne jamais y mettre un secret (variables d'environnement) ni une donnée personnelle.
+"""
+
+import unicodedata
+from collections.abc import Iterable, Mapping
+from dataclasses import dataclass, field
+from typing import Any
+
+from app.core.security import CurrentUser
+
+GENERAL = "general"
+# Onglets, dans l'ordre de l'écran.
+TABS: Mapping[str, str] = {
+    GENERAL: "Général",
+    "seances": "Séances",
+    "integration": "Intégration",
+    "secretariat": "Secrétariat",
+    "annonces": "Annonces",
+    "tresorerie": "Trésorerie",
+    "engagement": "Engagement",
+    "projets": "Projets",
+}
+
+
+class InvalidValueError(ValueError):
+    """Le message s'affiche tel quel, après le libellé du paramètre."""
+
+
+@dataclass(frozen=True)
+class Integer:
+    min: int
+    max: int
+    type: str = field(default="integer", init=False)
+
+    def check(self, value: Any) -> int:
+        # bool est un int en Python : true n'est pas un nombre.
+        if isinstance(value, bool) or not isinstance(value, int) or not self.min <= value <= self.max:
+            raise InvalidValueError(f"un nombre entier de {self.min} à {self.max} est attendu.")
+        return value
+
+    def show(self, value: Any) -> str:
+        return str(value)
+
+
+@dataclass(frozen=True)
+class Text:
+    max_length: int
+    type: str = field(default="text", init=False)
+
+    def check(self, value: Any) -> str:
+        if not isinstance(value, str):
+            raise InvalidValueError("un texte est attendu.")
+        cleaned = value.replace("\r\n", "\n").strip()
+        if not 1 <= len(cleaned) <= self.max_length:
+            raise InvalidValueError(f"un texte de 1 à {self.max_length} caractères est attendu.")
+        # Caractères de contrôle et demi-codes Unicode : refusés par jsonb.
+        if any(char != "\n" and unicodedata.category(char) in ("Cc", "Cs") for char in cleaned):
+            raise InvalidValueError("ce texte contient un caractère invisible non autorisé.")
+        return cleaned
+
+    def show(self, value: Any) -> str:
+        return str(value)
+
+
+@dataclass(frozen=True)
+class Flag:
+    type: str = field(default="flag", init=False)
+
+    def check(self, value: Any) -> bool:
+        if not isinstance(value, bool):
+            raise InvalidValueError("oui ou non est attendu.")
+        return value
+
+    def show(self, value: Any) -> str:
+        return "Oui" if value is True else "Non"
+
+
+@dataclass(frozen=True)
+class Choice:
+    options: Mapping[str, str]
+    type: str = field(default="choice", init=False)
+
+    def check(self, value: Any) -> str:
+        if not isinstance(value, str) or value not in self.options:
+            raise InvalidValueError("choisis une des valeurs proposées.")
+        return value
+
+    def show(self, value: Any) -> str:
+        return self.options.get(str(value), str(value))
+
+
+Kind = Integer | Text | Flag | Choice
+
+
+@dataclass(frozen=True)
+class Setting:
+    module: str
+    key: str
+    label: str
+    kind: Kind
+    default: int | str | bool
+    # Partie du module dont le droit donne la lecture ou la modification. Vide : admin (Général).
+    part: str | None = None
+    help: str = ""
+    # Dit à l'écran que la valeur n'a pas encore d'effet. À retirer par la tâche qui l'utilise.
+    pending: str | None = None
+    read_by_em: bool = False
+
+
+PLACES_PAR_DEFAUT = Setting(
+    "seances",
+    "places_par_defaut",
+    "Nombre de places par défaut",
+    Integer(min=1, max=200),
+    30,
+    part="seances",
+    help="Proposé à la création d'une séance, et modifiable pour chacune.",
+    pending="Sans effet pour l'instant : servira à la création des séances dans l'Espace Bureau.",
+)
+
+SETTINGS_LIST = (
+    PLACES_PAR_DEFAUT,
+    Setting(
+        "seances",
+        "message_seance_complete",
+        "Message de séance complète",
+        Text(max_length=500),
+        "Cette séance est complète. Contacte la commission Intégration.",
+        part="seances",
+        help="Affiché dans l'Espace Membre à la personne qui veut s'inscrire.",
+        pending="Sans effet pour l'instant : l'Espace Membre ne l'affiche pas encore.",
+        read_by_em=True,
+    ),
+    Setting(
+        "seances",
+        "message_scan_non_inscrit",
+        "Message de scan sans inscription",
+        Text(max_length=500),
+        "Tu n'es pas inscrit(e) à cette séance. Va voir l'équipe d'accueil pour enregistrer ta présence. "
+        "Pense à t'inscrire avant de venir.",
+        part="seances",
+        help="Affiché dans l'Espace Membre à la personne qui scanne le QR code sans être inscrite.",
+        pending="Sans effet pour l'instant : l'Espace Membre ne l'affiche pas encore.",
+        read_by_em=True,
+    ),
+)
+
+
+def build(settings: Iterable[Setting]) -> dict[tuple[str, str], Setting]:
+    """Refuse au démarrage une entrée mal déclarée."""
+    found: dict[tuple[str, str], Setting] = {}
+    for setting in settings:
+        name = f"{setting.module}.{setting.key}"
+        if setting.module not in TABS:
+            raise ValueError(f"{name} : module inconnu")
+        if (setting.module, setting.key) in found:
+            raise ValueError(f"{name} : déclaré deux fois")
+        if (setting.part is None) != (setting.module == GENERAL):
+            raise ValueError(f"{name} : `part` est obligatoire, sauf dans Général")
+        if setting.kind.check(setting.default) != setting.default:
+            raise ValueError(f"{name} : valeur par défaut à nettoyer")
+        found[setting.module, setting.key] = setting
+    return found
+
+
+SETTINGS = build(SETTINGS_LIST)
+
+
+def allows(user: CurrentUser, setting: Setting, level: str) -> bool:
+    return user.is_admin or (setting.part is not None and user.has_right(setting.module, setting.part, level))
+
+
+def visible_tabs(user: CurrentUser) -> list[str]:
+    """Général pour l'admin, même vide ; un module dès qu'un de ses paramètres est lisible."""
+    readable = {setting.module for setting in SETTINGS.values() if allows(user, setting, "read")}
+    return [module for module in TABS if module in readable or (module == GENERAL and user.is_admin)]

@@ -18,8 +18,9 @@ from app.modules.socle.scheduling import paris_day
 from app.modules.socle.services import is_workspace_email
 
 PARIS = ZoneInfo("Europe/Paris")
-# Réservée au rôle admin : ne se donne ni à un rôle ni en droit ponctuel.
-ADMIN_ONLY_PART = ("socle", "roles")
+# Réservées au rôle admin : ne se donnent ni à un rôle ni en droit ponctuel. Les paramètres d'un
+# module suivent les droits de ce module, et ceux de l'onglet Général sont à l'admin (EB-015).
+ADMIN_ONLY_PARTS = {("socle", "roles"), ("pilotage", "parametres")}
 EMAIL = re.compile(r"[a-z0-9._%+'-]+@[a-z0-9.-]+")
 
 
@@ -81,8 +82,8 @@ class RolesService:
         found = next((row for row in self.repository.list_catalog() if (row.module, row.part) == (module, part)), None)
         if found is None:
             raise invalid("Partie inconnue.")
-        if (module, part) == ADMIN_ONLY_PART and level != "none":
-            raise ApiError(409, "partie_reservee", "La gestion des rôles est réservée au rôle admin.")
+        if (module, part) in ADMIN_ONLY_PARTS and level != "none":
+            raise ApiError(409, "partie_reservee", "Cette partie est réservée au rôle admin.")
         if found.kind == "special" and level == "read":
             raise invalid("Un droit spécial se donne ou ne se donne pas : il n'a pas de lecture seule.")
         return found

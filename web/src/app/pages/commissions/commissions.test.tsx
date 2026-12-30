@@ -19,6 +19,7 @@ const me = (is_admin: boolean, ...rights: Right[]): MyRights => ({
   is_admin,
   rights,
   navigation: ["accueil", "plus"],
+  settings_tabs: [],
 });
 const right = (part: string, level: Right["level"], commission_id: string | null = null): Right => ({
   module: "seances",

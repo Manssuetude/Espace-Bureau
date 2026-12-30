@@ -18,7 +18,7 @@ from app.core.logs import hide_query_strings
 from app.core.origin import OriginCheckMiddleware
 from app.modules.seances import commissions_routes
 from app.modules.secretariat import routes as secretariat_routes
-from app.modules.socle import journal_routes, roles_routes
+from app.modules.socle import journal_routes, parametres_routes, roles_routes
 from app.modules.socle import routes as socle_routes
 
 API_PREFIX = "/api"
@@ -66,5 +66,6 @@ app.include_router(health.router, prefix=f"{API_PREFIX}/v1")
 app.include_router(socle_routes.router, prefix=f"{API_PREFIX}/v1")
 app.include_router(roles_routes.router, prefix=f"{API_PREFIX}/v1")
 app.include_router(journal_routes.router, prefix=f"{API_PREFIX}/v1")
+app.include_router(parametres_routes.router, prefix=f"{API_PREFIX}/v1")
 app.include_router(secretariat_routes.router, prefix=f"{API_PREFIX}/v1")
 app.include_router(commissions_routes.router, prefix=f"{API_PREFIX}/v1")

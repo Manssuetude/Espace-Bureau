@@ -22,6 +22,8 @@ class MyRightsRead(BaseModel):
     is_admin: bool
     rights: list[RightRead]
     navigation: list[Literal["accueil", "seances", "membres", "tresorerie", "plus"]]
+    # Onglets de l'écran Paramètres que la personne peut lire (EB-015).
+    settings_tabs: list[str]
 
 
 class CodeRequestIn(BaseModel):

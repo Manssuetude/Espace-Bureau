@@ -19,6 +19,8 @@ export interface MyRights {
   is_admin: boolean;
   rights: { module: string; part: string; level: "none" | "read" | "write"; commission_id: string | null }[];
   navigation: ("accueil" | "seances" | "membres" | "tresorerie" | "plus")[];
+  /** Onglets de l'écran Paramètres que la personne peut lire (EB-015). */
+  settings_tabs: string[];
 }
 
 export async function requestLoginCode(email: string): Promise<CodeRequestResponse> {

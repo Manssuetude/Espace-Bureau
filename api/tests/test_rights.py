@@ -201,6 +201,7 @@ def test_me_droits_renvoie_les_droits_et_la_navigation(api_as):
         body["rights"]
     )
     assert body["navigation"] == ["accueil", "seances", "tresorerie", "plus"]
+    assert body["settings_tabs"] == []
 
 
 def test_me_droits_sans_connexion_401():

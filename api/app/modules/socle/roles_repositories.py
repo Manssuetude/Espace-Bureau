@@ -117,6 +117,47 @@ class RolesRepository:
         )
         return [AdminAssignment(**row) for row in rows]
 
+    def still_has_right(
+        self, user_id: UUID, module: str, part: str, commission_id: UUID | None, now: datetime, today: date
+    ) -> bool:
+        """Droit d'écriture relu après l'attente du verrou. Dans les tables et non dans les vues : now() y
+        est l'heure de début de la transaction, et un droit retiré pendant l'attente y serait encore actif."""
+        found = self.db.execute(
+            text(
+                """
+                select 1 from public.users u
+                join bureau.google_accounts ga on ga.user_id = u.id and ga.is_active
+                where u.id = :user_id and u.status = 'active' and (
+                  exists (
+                    select 1 from bureau.role_assignments ra
+                    join bureau.roles r on r.id = ra.role_id
+                    left join bureau.role_rights rr
+                      on rr.role_id = r.id and rr.module = :module and rr.part = :part and rr.level = 'write'
+                    where ra.user_id = u.id and ra.ended_at is null and ra.starts_on <= :today
+                      and (ra.ends_on is null or ra.ends_on >= :today)
+                      and (r.is_admin or (rr.role_id is not null and (
+                        ra.commission_id is null or ra.commission_id = cast(:commission_id as uuid))))
+                  )
+                  or exists (
+                    select 1 from bureau.one_off_rights o
+                    where o.user_id = u.id and o.module = :module and o.part = :part and o.level = 'write'
+                      and o.revoked_at is null and o.starts_at <= :now and (o.expires_at is null or o.expires_at > :now)
+                      and (o.commission_id is null or o.commission_id = cast(:commission_id as uuid))
+                  )
+                )
+                """
+            ),
+            {
+                "user_id": user_id,
+                "module": module,
+                "part": part,
+                "commission_id": commission_id,
+                "now": now,
+                "today": today,
+            },
+        )
+        return found.first() is not None
+
     # -- Liste des parties, commissions -------------------------------------------------------
     def list_catalog(self) -> list[CatalogRow]:
         rows = self._rows(

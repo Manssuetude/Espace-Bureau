@@ -15,7 +15,9 @@ create temporary table t_vues_em on commit drop as
 select v::regclass as vue
 from unnest(array[
   'tresorerie.v_situation_membre', 'tresorerie.v_mois_dus',
-  'tresorerie.v_historique_cotisations', 'bureau.v_public_bureau']) v;
+  'tresorerie.v_historique_cotisations', 'bureau.v_public_bureau',
+  -- Ajoutée par 202612302200_parametres_em.sql (EB-015).
+  'bureau.v_parametres_em']) v;
 
 -- 1. Mode des vues et propriétaire -----------------------------------------------------
 do $$
@@ -34,11 +36,11 @@ begin
     and c.oid not in (select vue from t_vues_em)
     and not coalesce(c.reloptions @> array['security_invoker=true'], false);
   if v is not null then raise exception 'ECHEC autres vues sans security_invoker = true : %', v; end if;
-  raise notice 'OK 4 vues en security_invoker = false (propriétaire postgres), toutes les autres en true';
+  raise notice 'OK 5 vues en security_invoker = false (propriétaire postgres), toutes les autres en true';
 end
 $$;
 
--- 2. Droits d'em_api : exactement SELECT sur les 4 vues --------------------------------
+-- 2. Droits d'em_api : exactement SELECT sur les 5 vues --------------------------------
 do $$
 declare
   v text;

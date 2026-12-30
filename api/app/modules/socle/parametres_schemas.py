@@ -1,0 +1,44 @@
+"""Schémas Pydantic des paramètres (EB-015)."""
+
+from datetime import datetime
+from typing import Any, Literal
+
+from pydantic import BaseModel, Field
+
+from app.modules.socle.roles_schemas import ReasonIn
+
+
+class ChoiceOptionRead(BaseModel):
+    value: str
+    label: str
+
+
+class SettingRead(BaseModel):
+    key: str
+    label: str
+    help: str
+    pending: str | None
+    type: Literal["integer", "text", "flag", "choice"]
+    # Bornes, selon le type.
+    min: int | None = None
+    max: int | None = None
+    max_length: int | None = None
+    options: list[ChoiceOptionRead] | None = None
+    value: int | str | bool
+    default: int | str | bool
+    can_edit: bool
+    # Vides tant que personne n'a modifié la valeur.
+    updated_at: datetime | None
+    updated_by_name: str | None
+
+
+class SettingsTabRead(BaseModel):
+    module: str
+    label: str
+    settings: list[SettingRead]
+
+
+class SettingsIn(ReasonIn):
+    """Seulement les paramètres modifiés. Le type de chaque valeur est contrôlé par le registre."""
+
+    values: dict[str, Any] = Field(min_length=1, max_length=100)
