@@ -14,7 +14,9 @@ from app import tasks as _tasks  # noqa: F401 : remplit le registre des tâches 
 from app.api.v1 import health
 from app.core.config import get_settings
 from app.core.errors import register_error_handlers
+from app.core.logs import hide_query_strings
 from app.core.origin import OriginCheckMiddleware
+from app.modules.secretariat import routes as secretariat_routes
 from app.modules.socle import routes as socle_routes
 
 API_PREFIX = "/api"
@@ -27,6 +29,7 @@ if not app_logger.handlers:
     handler.setFormatter(logging.Formatter("%(levelname)s %(name)s : %(message)s"))
     app_logger.addHandler(handler)
     app_logger.setLevel(logging.INFO)
+hide_query_strings()
 
 settings = get_settings()
 is_production = settings.environment == "production"
@@ -59,3 +62,4 @@ if settings.cors_origin_list:
 app.include_router(health.router, prefix=API_PREFIX)
 app.include_router(health.router, prefix=f"{API_PREFIX}/v1")
 app.include_router(socle_routes.router, prefix=f"{API_PREFIX}/v1")
+app.include_router(secretariat_routes.router, prefix=f"{API_PREFIX}/v1")

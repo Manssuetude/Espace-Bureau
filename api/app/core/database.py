@@ -33,6 +33,8 @@ def build_engine(database_url: str) -> Engine | None:
     return create_engine(
         sqlalchemy_url(database_url),
         poolclass=NullPool,
+        # Une erreur SQL ne recopie jamais les valeurs (texte cherché, adresse) dans les journaux.
+        hide_parameters=True,
         connect_args={
             "prepare_threshold": None,
             "connect_timeout": CONNECT_TIMEOUT_SECONDS,

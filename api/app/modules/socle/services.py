@@ -77,7 +77,7 @@ def compute_navigation(user: CurrentUser) -> list[str]:
 
 
 # -----------------------------------------------------------------------------
-# Compte admin de dev (app.cli.bootstrap_admin)
+# Comptes de dev (app.cli.bootstrap_admin, app.cli.seed_test_accounts)
 # -----------------------------------------------------------------------------
 
 BOOTSTRAP_REASON = "Compte admin de dev (commande bootstrap_admin)"
@@ -119,41 +119,54 @@ class BootstrapResult:
     refusal: str | None
 
 
-def bootstrap_dev_admin(repository: BootstrapWriter, email: str) -> BootstrapResult:
-    """Crée si besoin la fiche « Compte Dev », la relie à l'adresse et lui donne le rôle admin.
+@dataclass(frozen=True)
+class DevAccount:
+    """Compte fictif de dev. `fiche_email` : adresse de la fiche membre. `login_email` : adresse de
+    connexion à l'EB, toujours en @manssuetude.com (contrainte de bureau.google_accounts)."""
+
+    fiche_email: str
+    login_email: str
+    first_name: str
+    last_name: str
+    role_code: str
+
+
+def ensure_dev_account(repository: BootstrapWriter, account: DevAccount, reason: str) -> BootstrapResult:
+    """Crée si besoin la fiche, la relie à l'adresse de connexion et lui donne le rôle.
 
     Rejouable : ce qui existe déjà n'est ni recréé ni modifié. Une fiche existante garde ses
     données (y compris un statut suspendu, signalé dans le résultat).
     """
-    email = email.strip().lower()
-    if not is_workspace_email(email):
+    if not is_workspace_email(account.login_email):
         raise BootstrapRefusedError("L'adresse doit être une adresse @manssuetude.com.")
 
-    user_id = repository.find_user_id_by_email(email)
+    user_id = repository.find_user_id_by_email(account.fiche_email)
     user_created = user_id is None
     if user_id is None:
         user_id = uuid4()
-    repository.set_session(user_id, BOOTSTRAP_REASON)
+    repository.set_session(user_id, reason)
     if user_created:
-        repository.create_user(user_id, email, BOOTSTRAP_FIRST_NAME, BOOTSTRAP_LAST_NAME)
+        repository.create_user(user_id, account.fiche_email, account.first_name, account.last_name)
 
-    account = repository.find_google_account(user_id, email)
-    account_linked = account is None
-    if account is None:
-        repository.create_google_account(user_id, email)
-    elif account != (user_id, email):
+    linked = repository.find_google_account(user_id, account.login_email)
+    account_linked = linked is None
+    if linked is None:
+        repository.create_google_account(user_id, account.login_email)
+    elif linked != (user_id, account.login_email):
         raise BootstrapRefusedError(
             "Cette adresse ou cette fiche est déjà reliée à un autre compte : à corriger à la main."
         )
 
-    role_id = repository.find_role_id("admin")
+    role_id = repository.find_role_id(account.role_code)
     if role_id is None:
-        raise BootstrapRefusedError("Rôle admin introuvable : la migration des droits (EB-007) n'est pas appliquée.")
+        raise BootstrapRefusedError(
+            f"Rôle {account.role_code} introuvable : la migration des droits (EB-007) n'est pas appliquée."
+        )
     role_assigned = not repository.has_active_assignment(user_id, role_id)
     if role_assigned:
-        repository.create_assignment(user_id, role_id, user_id, BOOTSTRAP_REASON)
+        repository.create_assignment(user_id, role_id, user_id, reason)
 
-    access = repository.find_access(email)
+    access = repository.find_access(account.login_email)
     return BootstrapResult(
         user_id=user_id,
         user_created=user_created,
@@ -162,6 +175,32 @@ def bootstrap_dev_admin(repository: BootstrapWriter, email: str) -> BootstrapRes
         has_access=bool(access and access.has_access),
         refusal=access.refusal if access else "compte_absent",
     )
+
+
+def bootstrap_dev_admin(repository: BootstrapWriter, email: str) -> BootstrapResult:
+    """Fiche « Compte Dev », reliée à l'adresse, avec le rôle admin."""
+    email = email.strip().lower()
+    account = DevAccount(email, email, BOOTSTRAP_FIRST_NAME, BOOTSTRAP_LAST_NAME, "admin")
+    return ensure_dev_account(repository, account, BOOTSTRAP_REASON)
+
+
+# Comptes de test aux droits différents (EB-014, app.cli.seed_test_accounts). Personnes fictives.
+# Les alias dev+… arrivent dans la boîte dev@manssuetude.com : les codes de connexion s'y lisent.
+SEED_REASON = "Compte de test fictif (commande seed_test_accounts)"
+TEST_ACCOUNTS = (
+    DevAccount("test.tresorerie@example.test", "dev+tresorerie@manssuetude.com", "Test", "Trésorerie", "tresorier"),
+    DevAccount(
+        "test.integration@example.test",
+        "dev+integration@manssuetude.com",
+        "Test",
+        "Intégration",
+        "responsable_integration",
+    ),
+)
+
+
+def seed_test_accounts(repository: BootstrapWriter) -> list[tuple[DevAccount, BootstrapResult]]:
+    return [(account, ensure_dev_account(repository, account, SEED_REASON)) for account in TEST_ACCOUNTS]
 
 
 def ensure_bootstrap_allowed(environment: str, database_url: str) -> None:
