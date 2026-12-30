@@ -15,6 +15,8 @@ flowchart LR
 
 À retenir : le job s'arrête à la première erreur. Il ne se connecte à aucune base distante et n'utilise aucun secret : `espace-membre` est public et se clone sans jeton. Si le job échoue pendant « Migrations EM », la cause est dans `develop` d'`espace-membre` ; le commit utilisé est affiché à l'étape « Clone espace-membre ».
 
+Le job lance ensuite `api/tests/test_roles_db.py` sur la même base, avec le rôle `eb_api` : les règles de l'écran Rôles (EB-009) y sont testées par l'API, sur les vraies vues et les vrais triggers.
+
 | Fichier                                | Rôle                                                                                         |
 | -------------------------------------- | -------------------------------------------------------------------------------------------- |
 | [`run_sql_tests.sh`](run_sql_tests.sh) | Enchaîne les quatre étapes, en CI comme en local. Refuse tout serveur distant                |
@@ -60,7 +62,14 @@ PGPORT=55432 PGPASSWORD=jetable EM_API_DIR=/tmp/espace-membre/api \
 
 La dernière ligne doit être `OK : … migrations EB, … scripts de test`.
 
-**4. Jeter le serveur :** `docker stop eb-sql`, ou `pg_ctl -D /tmp/eb-sql stop && rm -r /tmp/eb-sql`.
+**4. Les tests d'API sur cette base** (depuis `api/`, environnement virtuel activé). Sans la variable, `pytest` les saute :
+
+```bash
+psql -h 127.0.0.1 -p 55432 -U supabase_admin eb_test -c "alter role eb_api password 'jetable'"
+EB_TEST_DATABASE_URL=postgresql://eb_api:jetable@127.0.0.1:55432/eb_test python -m pytest tests/test_roles_db.py
+```
+
+**5. Jeter le serveur :** `docker stop eb-sql`, ou `pg_ctl -D /tmp/eb-sql stop && rm -r /tmp/eb-sql`.
 
 ## Écrire un test
 
