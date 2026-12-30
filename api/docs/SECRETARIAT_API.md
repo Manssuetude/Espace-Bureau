@@ -1,6 +1,7 @@
 # API Secrétariat : guide
 
-> Membres, documents et comptes rendus du Bureau. En place : la recherche rapide d'un membre (EB-014).
+> Membres, documents et comptes rendus du Bureau. En place : la recherche rapide d'un membre (EB-014) et la
+> liste des membres (EB-020).
 
 Base : `/api/v1`
 
@@ -10,9 +11,10 @@ Toutes les routes exigent une session (`eb_session`), voir [`SOCLE_API.md`](SOCL
 
 ## Droits
 
-| Action               | Module        | Niveau requis      |
-| -------------------- | ------------- | ------------------ |
-| Rechercher un membre | `secretariat` | `membres`, lecture |
+| Action                                | Module        | Niveau requis      |
+| ------------------------------------- | ------------- | ------------------ |
+| Rechercher un membre                  | `secretariat` | `membres`, lecture |
+| Voir la liste des membres, l'exporter | `secretariat` | `membres`, lecture |
 
 ---
 
@@ -49,3 +51,23 @@ Recherche rapide d'un membre par son nom, depuis l'en-tête de l'app. Lecture se
   contenir l'adresse complète : c'est accepté (décision du 30/12/2026).
 
 **Erreurs** : `401 non_connecte`, `403 droit_insuffisant`, `422 donnees_invalides`.
+
+---
+
+## 2. Liste des membres (EB-020)
+
+- `GET /api/v1/membres` : 25 par page, par nom puis prénom. Renvoie `items`, `total`, `page`, `page_size`.
+- `GET /api/v1/membres/export` : la liste filtrée entière, en Excel (`membres-AAAA-MM-JJ.xlsx`).
+
+| Nom      | Valeurs                                                           | Défaut |
+| -------- | ----------------------------------------------------------------- | ------ |
+| `q`      | 100 caractères au plus, prénom ou nom, sans accents ni majuscules | vide   |
+| `filtre` | `tous`, `actifs`, `suspendus`, `administrateurs`, `responsables`  | `tous` |
+| `ordre`  | `asc`, `desc`                                                     | `asc`  |
+| `page`   | à partir de 1, liste seulement                                    | 1      |
+
+- **Qui** : membres actifs et suspendus. Les invités relèvent du module Intégration.
+- **Champs** : identité, photo, statut, date d'entrée, commissions en cours et rôle dans chacune.
+  Aucune coordonnée, ni à l'écran ni dans le fichier : la requête ne les lit pas.
+- **Administrateur** : rôle admin de l'EB en cours. Les anciens rôles admin de l'EM ne comptent pas.
+- **Excel** : chaque texte reste du texte. Un nom qui commence par `=` ne devient pas une formule.

@@ -17,6 +17,7 @@ from app.core.errors import register_error_handlers
 from app.core.logs import hide_query_strings
 from app.core.origin import OriginCheckMiddleware
 from app.modules.seances import candidatures_routes, commissions_routes
+from app.modules.secretariat import membres_routes
 from app.modules.secretariat import routes as secretariat_routes
 from app.modules.socle import appareils_routes, journal_routes, parametres_routes, roles_routes
 from app.modules.socle import routes as socle_routes
@@ -69,5 +70,6 @@ app.include_router(journal_routes.router, prefix=f"{API_PREFIX}/v1")
 app.include_router(parametres_routes.router, prefix=f"{API_PREFIX}/v1")
 app.include_router(appareils_routes.router, prefix=f"{API_PREFIX}/v1")
 app.include_router(secretariat_routes.router, prefix=f"{API_PREFIX}/v1")
+app.include_router(membres_routes.router, prefix=f"{API_PREFIX}/v1")
 app.include_router(commissions_routes.router, prefix=f"{API_PREFIX}/v1")
 app.include_router(candidatures_routes.router, prefix=f"{API_PREFIX}/v1")
