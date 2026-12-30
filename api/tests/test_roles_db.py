@@ -111,6 +111,7 @@ def test_grille_seules_les_cases_envoyees_changent(world: World):
         (422, "donnees_invalides", "projets", "inconnue", "read"),
         (422, "donnees_invalides", "seances", "noter_seances", "read"),
         (409, "partie_reservee", "socle", "roles", "read"),
+        (409, "partie_reservee", "pilotage", "parametres", "read"),
     ]:
         world.refused(status, code, "PATCH", path, {"rights": [{"module": module, "part": part, "level": level}]})
 
@@ -345,7 +346,7 @@ def test_droit_ponctuel_avec_fin_commission_et_droit_special(world: World):
 
 def test_catalogue_et_ressources_inconnues(world: World):
     catalog = world.ok("GET", "/droits/catalogue")
-    assert [part["part"] for part in catalog["parts"] if part["admin_only"]] == ["roles"]
+    assert {part["part"] for part in catalog["parts"] if part["admin_only"]} == {"roles", "parametres"}
     for path in (
         f"/roles/{uuid4()}",
         f"/acces/{uuid4()}",

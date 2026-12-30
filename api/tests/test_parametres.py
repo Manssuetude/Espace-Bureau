@@ -1,0 +1,150 @@
+"""Paramètres (EB-015), sans base : registre, types et bornes, contrôle d'accès."""
+
+from uuid import UUID
+
+import pytest
+from fastapi.testclient import TestClient
+
+from app.core.database import get_db
+from app.core.security import CurrentUser, Right, get_current_user
+from app.main import app
+from app.modules.socle import parametres_registry
+from app.modules.socle.parametres_registry import (
+    SETTINGS,
+    Choice,
+    Flag,
+    Integer,
+    InvalidValueError,
+    Setting,
+    Text,
+    build,
+    visible_tabs,
+)
+from app.modules.socle.parametres_repositories import StoredSetting
+from app.modules.socle.parametres_services import effective_value
+
+READER = (Right("seances", "seances", "read"),)
+WRITER = (Right("seances", "seances", "write"),)
+
+
+def person(*rights: Right, admin: bool = False) -> CurrentUser:
+    return CurrentUser(UUID(int=9), "fictif.a@manssuetude.com", admin, rights)
+
+
+@pytest.fixture
+def api_as():
+    # La base ne doit jamais servir : tout est refusé avant.
+    app.dependency_overrides[get_db] = lambda: None
+
+    def use(user: CurrentUser) -> TestClient:
+        app.dependency_overrides[get_current_user] = lambda: user
+        return TestClient(app)
+
+    yield use
+    app.dependency_overrides.clear()
+
+
+def patch(client: TestClient, module: str, values: dict, reason: str = "Test"):
+    response = client.patch(f"/api/v1/parametres/{module}", json={"values": values, "reason": reason})
+    return response.status_code, response.json()["code"]
+
+
+# -- Types et bornes ----------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("kind", "good", "bad"),
+    [
+        (Integer(1, 200), [1, 200], [0, 201, -1, 1.5, "30", True, None, [30], 10**30]),
+        (Text(5), ["a", "a\nb", "12345"], ["", "  ", "123456", 3, None, "a\x00b", "a\ud800"]),
+        (Flag(), [True, False], [0, 1, "true", None]),
+        (Choice({"a": "Un", "b": "Deux"}), ["a", "b"], ["c", "", None, 1, ["a"]]),
+    ],
+)
+def test_types_et_bornes(kind, good, bad):
+    assert [kind.check(value) for value in good] == good
+    for value in bad:
+        with pytest.raises(InvalidValueError):
+            kind.check(value)
+
+
+def test_texte_nettoye():
+    assert Text(10).check("  a\r\nb ") == "a\nb"
+
+
+# -- Registre -----------------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    "setting",
+    [
+        Setting("inconnu", "x", "X", Flag(), True, part="y"),
+        Setting("seances", "x", "X", Flag(), True),
+        Setting("general", "x", "X", Flag(), True, part="y"),
+    ],
+)
+def test_entree_mal_declaree_refusee(setting: Setting):
+    with pytest.raises(ValueError):
+        build([setting])
+
+
+def test_doublon_et_defaut_hors_bornes_refuses():
+    setting = Setting("general", "x", "X", Integer(1, 3), 2)
+    with pytest.raises(ValueError):
+        build([setting, setting])
+    with pytest.raises(ValueError):
+        build([Setting("general", "x", "X", Integer(1, 3), 4)])
+
+
+def test_valeur_enregistree_devenue_invalide():
+    setting = SETTINGS["seances", "places_par_defaut"]
+    assert effective_value(setting, StoredSetting("seances", setting.key, 5000, None, None)) == 30
+
+
+# -- Onglets et droits --------------------------------------------------------------------------
+
+
+def test_onglets_selon_les_droits():
+    assert visible_tabs(person(admin=True)) == ["general", "seances"]
+    assert visible_tabs(person(*READER)) == ["seances"]
+    assert (
+        visible_tabs(person(Right("seances", "commissions", "write"), Right("pilotage", "parametres", "write"))) == []
+    )
+
+
+def test_sans_connexion_401():
+    client = TestClient(app)
+    assert client.get("/api/v1/parametres").status_code == 401
+    assert patch(client, "seances", {"places_par_defaut": 20}) == (401, "non_connecte")
+
+
+@pytest.mark.parametrize(
+    "rights",
+    [(), READER, (Right("seances", "commissions", "write"),), (Right("pilotage", "parametres", "write"),)],
+)
+def test_ecriture_sans_le_droit_403(api_as, rights):
+    client = api_as(person(*rights))
+    # Le droit passe avant la valeur et la raison.
+    assert patch(client, "seances", {"places_par_defaut": 9999}, "") == (403, "droit_insuffisant")
+
+
+def test_general_reserve_a_l_admin(api_as, monkeypatch: pytest.MonkeyPatch):
+    setting = Setting("general", "essai", "Essai", Flag(), True)
+    monkeypatch.setitem(parametres_registry.SETTINGS, ("general", "essai"), setting)
+    everything = [Right(module, "essai", "write") for module in ("general", "seances", "pilotage")]
+    assert patch(api_as(person(*everything)), "general", {"essai": False}) == (403, "droit_insuffisant")
+    assert patch(api_as(person(*everything)), "general", {"inconnu": 1}) == (403, "droit_insuffisant")
+
+
+@pytest.mark.parametrize("value", [0, 201, "30", None, True, 12.5])
+def test_valeur_hors_bornes_422(api_as, value):
+    client = api_as(person(*WRITER))
+    assert patch(client, "seances", {"places_par_defaut": value}) == (422, "donnees_invalides")
+
+
+def test_raison_et_parametre_inconnu(api_as):
+    client = api_as(person(*WRITER))
+    assert patch(client, "seances", {"places_par_defaut": 20}, "  ") == (422, "motif_obligatoire")
+    assert patch(client, "seances", {}) == (422, "donnees_invalides")
+    assert patch(client, "seances", {"inconnu": 1}) == (404, "introuvable")
+    assert patch(client, "inconnu", {"places_par_defaut": 20}) == (404, "introuvable")

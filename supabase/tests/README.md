@@ -15,7 +15,7 @@ flowchart LR
 
 À retenir : le job s'arrête à la première erreur. Il ne se connecte à aucune base distante et n'utilise aucun secret : `espace-membre` est public et se clone sans jeton. Si le job échoue pendant « Migrations EM », la cause est dans `develop` d'`espace-membre` ; le commit utilisé est affiché à l'étape « Clone espace-membre ».
 
-Le job lance ensuite `api/tests/test_roles_db.py`, `api/tests/test_journal_db.py` et `api/tests/test_commissions_db.py` sur la même base, avec le rôle `eb_api` : les règles des écrans Rôles (EB-009) et Commissions (EB-010) et du journal d'audit (EB-012) y sont testées par l'API, sur les vraies vues et les vrais triggers.
+Le job lance ensuite `api/tests/test_roles_db.py`, `api/tests/test_journal_db.py`, `api/tests/test_commissions_db.py` et `api/tests/test_parametres_db.py` sur la même base, avec le rôle `eb_api` : les règles des écrans Rôles (EB-009), Commissions (EB-010) et Paramètres (EB-015) et du journal d'audit (EB-012) y sont testées par l'API, sur les vraies vues et les vrais triggers.
 
 | Fichier                                | Rôle                                                                                         |
 | -------------------------------------- | -------------------------------------------------------------------------------------------- |
@@ -66,7 +66,7 @@ La dernière ligne doit être `OK : … migrations EB, … scripts de test`.
 
 ```bash
 psql -h 127.0.0.1 -p 55432 -U supabase_admin eb_test -c "alter role eb_api password 'jetable'"
-EB_TEST_DATABASE_URL=postgresql://eb_api:jetable@127.0.0.1:55432/eb_test python -m pytest tests/test_roles_db.py tests/test_journal_db.py tests/test_commissions_db.py
+EB_TEST_DATABASE_URL=postgresql://eb_api:jetable@127.0.0.1:55432/eb_test python -m pytest tests/test_roles_db.py tests/test_journal_db.py tests/test_commissions_db.py tests/test_parametres_db.py
 ```
 
 **5. Jeter le serveur :** `docker stop eb-sql`, ou `pg_ctl -D /tmp/eb-sql stop && rm -r /tmp/eb-sql`.
