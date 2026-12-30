@@ -16,6 +16,8 @@ export interface NavigationEntry {
   right?: { module: string; parts?: readonly string[] };
   /** Réservée à l'admin, quels que soient les droits. */
   adminOnly?: boolean;
+  /** Visible dès qu'un onglet de l'écran Paramètres l'est, d'après l'API (EB-015). */
+  settings?: boolean;
 }
 
 export const NAVIGATION: readonly NavigationEntry[] = [
@@ -53,7 +55,7 @@ export const NAVIGATION: readonly NavigationEntry[] = [
   { id: "tresorerie", path: "/tresorerie", label: "Trésorerie", icon: "coins", right: { module: "tresorerie" } },
   { id: "engagement", path: "/engagement", label: "Engagement", icon: "chart-line", right: { module: "engagement" } },
   { id: "projets", path: "/projets", label: "Projets", icon: "list-check", right: { module: "projets" } },
-  { id: "parametres", path: "/parametres", label: "Paramètres", icon: "gear", right: { module: "pilotage" } },
+  { id: "parametres", path: "/parametres", label: "Paramètres", icon: "gear", settings: true },
   { id: "roles", path: "/roles", label: "Rôles et droits", icon: "user-shield", adminOnly: true },
   { id: "journal", path: "/journal", label: "Journal", icon: "clock-rotate-left", adminOnly: true },
   // Outils de dev (EB-019) : absents du build de production.
@@ -87,6 +89,9 @@ export function canWrite(rights: MyRights, module: string, part: string): boolea
 export function canOpen(rights: MyRights, entry: NavigationEntry): boolean {
   if (entry.adminOnly) {
     return rights.is_admin;
+  }
+  if (entry.settings) {
+    return rights.settings_tabs.length > 0;
   }
   return entry.right === undefined || canRead(rights, entry.right.module, entry.right.parts);
 }

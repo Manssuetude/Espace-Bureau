@@ -35,6 +35,8 @@ const person = (rights: Right[], navigation: MyRights["navigation"], is_admin = 
   is_admin,
   rights,
   navigation,
+  // La lecture des séances, commune à tous les rôles, montre l'onglet Séances.
+  settings_tabs: is_admin ? ["general", "seances"] : ["seances"],
 });
 const TREASURER = person(
   [...BASE, right("tresorerie", "operations", "write")],
@@ -105,6 +107,7 @@ test("menu et barre du bas de la trésorerie", async () => {
     "Annonces",
     "Trésorerie",
     "Engagement",
+    "Paramètres",
   ]);
   expect(await linksOf("Barre du bas")).toEqual(["Accueil", "Séances", "Membres", "Trésorerie", "Plus"]);
 });
@@ -120,6 +123,7 @@ test("menu et barre du bas de l'intégration", async () => {
     "Secrétariat",
     "Annonces",
     "Engagement",
+    "Paramètres",
   ]);
   expect(await linksOf("Barre du bas")).toEqual(["Accueil", "Séances", "Membres", "Plus"]);
 });
@@ -138,6 +142,7 @@ test("« Plus » montre les entrées absentes de la barre du bas, et la déconne
     "Secrétariat",
     "Annonces",
     "Engagement",
+    "Paramètres",
   ]);
   expect(main.getByRole("button", { name: "Se déconnecter" })).toBeInTheDocument();
 });

@@ -8,6 +8,7 @@ import { CommissionsPage } from "@/app/pages/commissions/CommissionsPage";
 import { HomePage } from "@/app/pages/HomePage";
 import { JournalPage } from "@/app/pages/journal/JournalPage";
 import { ForbiddenPage, NotFoundPage } from "@/app/pages/MessagePages";
+import { ParametresPage } from "@/app/pages/parametres/ParametresPage";
 import { PlusPage } from "@/app/pages/PlusPage";
 import { RolesPage } from "@/app/pages/roles/RolesPage";
 import { AppLayout } from "@/app/shell/AppLayout";
@@ -32,6 +33,9 @@ function pageOf(entry: NavigationEntry, rights: MyRights): ReactNode {
   }
   if (entry.id === "journal") {
     return <JournalPage />;
+  }
+  if (entry.id === "parametres") {
+    return <ParametresPage />;
   }
   return <ComingSoonPage entry={entry} />;
 }

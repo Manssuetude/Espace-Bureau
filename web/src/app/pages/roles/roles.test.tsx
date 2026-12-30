@@ -20,6 +20,7 @@ const ADMIN: MyRights = {
   is_admin: true,
   rights: [],
   navigation: ["accueil", "seances", "membres", "tresorerie", "plus"],
+  settings_tabs: ["general", "seances"],
 };
 // `socle.roles` ne suffit pas : l'écran est réservé au rôle admin.
 const NOT_ADMIN: MyRights = {
