@@ -21,6 +21,7 @@ Les requêtes qui écrivent (POST, PUT, PATCH, DELETE) doivent venir de la même
 | Action                  | Module | Niveau requis                          |
 | ----------------------- | ------ | -------------------------------------- |
 | Lire ses propres droits | aucun  | accès à l'EB                           |
+| Lire ses notifications  | aucun  | accès à l'EB                           |
 | Gérer rôles et comptes  | socle  | `roles`, modification (routes à venir) |
 
 ## Règles appliquées
@@ -79,6 +80,7 @@ Parties et droits spéciaux : `bureau.rights_catalog` (liste complète dans la d
 4. [Se déconnecter](#4-post-apiv1deconnexion)
 5. [Tâche planifiée](#5-get-apiv1crontick)
 6. [Lancement manuel en dev](#6-post-apiv1cronrun)
+7. [Mes notifications](#7-get-apiv1menotifications)
 
 ---
 
@@ -116,6 +118,7 @@ s'en sert pour afficher ou masquer, jamais pour autoriser.
 - `navigation` : `accueil` et `plus` toujours ; `seances` avec une lecture sur le module séances ;
   `membres` avec la lecture de `secretariat.membres` ; `tresorerie` avec une lecture sur le module
   trésorerie. L'admin a tout.
+- Le menu complet (ordinateur et « Plus ») est déduit de `rights` par `web/src/app/navigation.ts`.
 
 **Erreurs** : `401 non_connecte`, `403 adresse_non_manssuetude`, `403 acces_refuse`.
 
@@ -235,6 +238,39 @@ garde son auteur. Aucune alerte n'est envoyée.
 
 ---
 
+## 7. `GET /api/v1/me/notifications`
+
+Cloche (EB-014) : les 20 dernières notifications de la personne connectée, et seulement les
+siennes, lues dans `public.notifications`. Lecture seule.
+
+**Réponse 200**
+
+```json
+{
+  "items": [
+    {
+      "id": "00000000-0000-4000-8000-0000000000e1",
+      "domain": "system",
+      "type": "test",
+      "title": "Titre fictif",
+      "body": null,
+      "read_at": null,
+      "created_at": "2026-12-30T09:00:00Z"
+    }
+  ],
+  "unread_count": 1
+}
+```
+
+- `unread_count` compte toutes les non lues, même au-delà des 20 affichées.
+- **À régler avec COM-013**, qui créera les notifications : la table n'a aucune colonne pour dire si
+  une notification vise l'EM ou l'EB. La cloche montre donc les deux, et `link` n'est pas renvoyé.
+  Marquer comme lu arrive aussi avec COM-013.
+
+**Erreurs** : `401 non_connecte`, `403 acces_refuse`.
+
+---
+
 ## Compte admin de dev
 
 Commande, à lancer par Wilfried sur la base de dev, depuis `api/` (environnement virtuel activé) :
@@ -251,3 +287,23 @@ ENVIRONMENT=development DATABASE_URL='<URL eb_api de la dev, Bitwarden>' \
 - Elle est rejouable : une seconde exécution ne crée rien. Une fiche existante n'est pas modifiée.
 - Code de sortie : `0` si l'accès est ouvert, `1` sinon (raison affichée), `2` si elle refuse de
   tourner.
+
+## Comptes de test de dev
+
+Deux personnes fictives aux droits différents (EB-014), pour voir deux navigations. À lancer par
+Wilfried sur la base de dev, depuis `api/` (environnement virtuel activé) :
+
+```bash
+ENVIRONMENT=development DATABASE_URL='<URL eb_api de la dev, Bitwarden>' \
+  python -m app.cli.seed_test_accounts
+```
+
+| Adresse de connexion              | Fiche membre                    | Rôle                    |
+| --------------------------------- | ------------------------------- | ----------------------- |
+| `dev+tresorerie@manssuetude.com`  | `test.tresorerie@example.test`  | Trésorier               |
+| `dev+integration@manssuetude.com` | `test.integration@example.test` | Responsable Intégration |
+
+- La base n'accepte que des adresses `@manssuetude.com` pour l'EB : ces alias arrivent dans la boîte
+  `dev@manssuetude.com`, où se lisent les codes.
+- Mêmes garde-fous et mêmes codes de sortie que `bootstrap_admin`. Rejouable sans doublon.
+- Ces deux personnes apparaissent aussi dans l'annuaire et sur la page Bureau de l'EM de dev.

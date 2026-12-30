@@ -1,9 +1,10 @@
 /*
  * Seul fichier autorisé à contenir des couleurs.
- * Chaque variable a une valeur claire et une valeur sombre (préférence système et bascule manuelle).
+ * Thème clair seulement (EB-014) : le thème sombre sera traité à la refonte visuelle (COM-027).
  */
 
 :root {
+  color-scheme: light;
   --brand: #d66b1e;
   --brand-ink: #a44f12;
   --ink: #23262b;
@@ -14,32 +15,4 @@
   --success-ink: #1d7a46;
   --danger-ink: #b3300a;
   --danger-bg: #fff1e8;
-}
-
-:root[data-theme="dark"] {
-  --brand: #f08a3e;
-  --brand-ink: #f5a66b;
-  --ink: #eceef1;
-  --ink-muted: #a3a8b0;
-  --surface: #191b20;
-  --surface-raised: #23262d;
-  --line: #343842;
-  --success-ink: #5fd08f;
-  --danger-ink: #ff8a5c;
-  --danger-bg: #3a2a20;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    --brand: #f08a3e;
-    --brand-ink: #f5a66b;
-    --ink: #eceef1;
-    --ink-muted: #a3a8b0;
-    --surface: #191b20;
-    --surface-raised: #23262d;
-    --line: #343842;
-    --success-ink: #5fd08f;
-    --danger-ink: #ff8a5c;
-    --danger-bg: #3a2a20;
-  }
 }

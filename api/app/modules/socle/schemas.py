@@ -1,6 +1,6 @@
 """Schémas Pydantic du module socle."""
 
-from datetime import date
+from datetime import date, datetime
 from typing import Literal
 from uuid import UUID
 
@@ -62,3 +62,20 @@ class RunRead(BaseModel):
     trigger: Literal["cron", "manuel"]
     run_day: date
     tasks: list[TaskOutcomeRead]
+
+
+class NotificationRead(BaseModel):
+    """Sans le champ `link` : rien ne dit encore s'il mène à l'EM ou à l'EB (à régler avec COM-013)."""
+
+    id: UUID
+    domain: str
+    type: str
+    title: str
+    body: str | None
+    read_at: datetime | None
+    created_at: datetime
+
+
+class MyNotificationsRead(BaseModel):
+    items: list[NotificationRead]
+    unread_count: int

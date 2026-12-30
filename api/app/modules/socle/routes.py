@@ -6,6 +6,7 @@ from collections.abc import Callable
 from datetime import datetime
 
 from fastapi import APIRouter, BackgroundTasks, Cookie, Depends, Header, Response
+from sqlalchemy.orm import Session
 
 from app.core import database
 from app.core.config import get_settings
@@ -40,7 +41,7 @@ from app.modules.socle.login import (
     open_session,
     verify_code,
 )
-from app.modules.socle.repositories import LoginRepository, ScheduleRepository
+from app.modules.socle.repositories import LoginRepository, NotificationRepository, ScheduleRepository
 from app.modules.socle.scheduling import AlertSender, alert_on_failure, execute_in_transaction, paris_day, send_alert
 from app.modules.socle.schemas import (
     CodeRequestIn,
@@ -48,7 +49,9 @@ from app.modules.socle.schemas import (
     CronRunIn,
     LoginIn,
     LoginRead,
+    MyNotificationsRead,
     MyRightsRead,
+    NotificationRead,
     RightRead,
     RunRead,
     TaskOutcomeRead,
@@ -161,6 +164,26 @@ def get_my_rights(user: CurrentUser = Depends(get_current_user)) -> MyRightsRead
         is_admin=user.is_admin,
         rights=[RightRead(**vars(right)) for right in user.rights],
         navigation=compute_navigation(user),
+    )
+
+
+NOTIFICATIONS_LIMIT = 20
+
+
+def get_notification_repository(db: Session = Depends(database.get_db)) -> NotificationRepository:
+    """À remplacer dans les tests (dependency_overrides)."""
+    return NotificationRepository(db)
+
+
+@router.get("/me/notifications", response_model=MyNotificationsRead)
+def get_my_notifications(
+    user: CurrentUser = Depends(get_current_user),
+    repository: NotificationRepository = Depends(get_notification_repository),
+) -> MyNotificationsRead:
+    """Cloche (EB-014) : les 20 dernières notifications de la personne connectée, en lecture seule."""
+    return MyNotificationsRead(
+        items=[NotificationRead(**vars(row)) for row in repository.list_latest(user.user_id, NOTIFICATIONS_LIMIT)],
+        unread_count=repository.count_unread(user.user_id),
     )
 
 

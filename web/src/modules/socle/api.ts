@@ -40,6 +40,25 @@ export async function fetchMyRights(): Promise<MyRights> {
   return response.data;
 }
 
+/** Sans lien : rien ne dit encore s'il mène à l'EM ou à l'EB (COM-013). */
+export interface MyNotifications {
+  items: {
+    id: string;
+    domain: string;
+    type: string;
+    title: string;
+    body: string | null;
+    read_at: string | null;
+    created_at: string;
+  }[];
+  unread_count: number;
+}
+
+export async function fetchMyNotifications(): Promise<MyNotifications> {
+  const response = await apiClient.get<MyNotifications>("/api/v1/me/notifications");
+  return response.data;
+}
+
 /** Code d'erreur stable de l'API (`{ code, message }`), ou null (réseau, réponse inattendue). */
 export function apiErrorCode(error: unknown): string | null {
   if (!isAxiosError(error)) {

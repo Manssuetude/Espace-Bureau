@@ -1,0 +1,216 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { AxiosError, type AxiosAdapter, type AxiosResponse, type InternalAxiosRequestConfig } from "axios";
+import { MemoryRouter } from "react-router-dom";
+import { afterEach, beforeEach, expect, test } from "vitest";
+
+import { NAVIGATION } from "@/app/navigation";
+import { Router } from "@/app/router";
+import { apiClient } from "@/lib/apiClient";
+import type { MyNotifications, MyRights } from "@/modules/socle/api";
+
+/** Structure de l'app (EB-014), avec une API simulée. Personnes fictives. */
+
+type Right = MyRights["rights"][number];
+const right = (module: string, part: string, level: Right["level"] = "read"): Right => ({
+  module,
+  part,
+  level,
+  commission_id: null,
+});
+
+// Lecture de base de tous les rôles (décision 0014).
+const BASE = [
+  right("seances", "seances"),
+  right("secretariat", "membres"),
+  right("secretariat", "comptes_rendus_bureau"),
+  right("engagement", "indicateurs"),
+  right("annonces", "association"),
+];
+const person = (rights: Right[], navigation: MyRights["navigation"], is_admin = false): MyRights => ({
+  user_id: "00000000-0000-4000-8000-00000000000a",
+  email: "fictif.a@manssuetude.com",
+  is_admin,
+  rights,
+  navigation,
+});
+const TREASURER = person(
+  [...BASE, right("tresorerie", "operations", "write")],
+  ["accueil", "seances", "membres", "tresorerie", "plus"],
+);
+const INTEGRATION = person(
+  [...BASE, right("integration", "invitations", "write")],
+  ["accueil", "seances", "membres", "plus"],
+);
+
+const realAdapter = apiClient.defaults.adapter;
+let answers: Record<string, unknown>;
+let requests: InternalAxiosRequestConfig[];
+
+beforeEach(() => {
+  requests = [];
+  answers = { "/api/v1/me/notifications": { items: [], unread_count: 0 } satisfies MyNotifications };
+  const adapter: AxiosAdapter = (config) => {
+    requests.push(config);
+    const data = answers[config.url ?? ""];
+    const response: AxiosResponse = {
+      data: data ?? { code: "non_connecte", message: "Connexion requise." },
+      status: data ? 200 : 401,
+      statusText: "",
+      headers: {},
+      config,
+    };
+    return data
+      ? Promise.resolve(response)
+      : Promise.reject(new AxiosError("refus", "ERR_BAD_REQUEST", config, null, response));
+  };
+  apiClient.defaults.adapter = adapter;
+});
+
+afterEach(() => {
+  apiClient.defaults.adapter = realAdapter;
+});
+
+function open(path: string, rights?: MyRights) {
+  if (rights) {
+    answers["/api/v1/me/droits"] = rights;
+  }
+  render(
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+      <MemoryRouter initialEntries={[path]}>
+        <Router />
+      </MemoryRouter>
+    </QueryClientProvider>,
+  );
+}
+
+const linksOf = async (name: string) =>
+  within(await screen.findByRole("navigation", { name }))
+    .getAllByRole("link")
+    .map((link) => link.textContent);
+
+test("menu et barre du bas de la trésorerie", async () => {
+  open("/", TREASURER);
+  expect(await linksOf("Menu principal")).toEqual([
+    "Accueil",
+    "Séances",
+    "Membres",
+    "Secrétariat",
+    "Annonces",
+    "Trésorerie",
+    "Engagement",
+  ]);
+  expect(await linksOf("Barre du bas")).toEqual(["Accueil", "Séances", "Membres", "Trésorerie", "Plus"]);
+});
+
+test("menu et barre du bas de l'intégration", async () => {
+  open("/", INTEGRATION);
+  expect(await linksOf("Menu principal")).toEqual([
+    "Accueil",
+    "Séances",
+    "Membres",
+    "Intégration",
+    "Secrétariat",
+    "Annonces",
+    "Engagement",
+  ]);
+  expect(await linksOf("Barre du bas")).toEqual(["Accueil", "Séances", "Membres", "Plus"]);
+});
+
+test("l'admin voit toutes les entrées", async () => {
+  open("/", person([], ["accueil", "seances", "membres", "tresorerie", "plus"], true));
+  expect(await linksOf("Menu principal")).toEqual(NAVIGATION.map((entry) => entry.label));
+});
+
+test("« Plus » montre les entrées absentes de la barre du bas, et la déconnexion", async () => {
+  open("/plus", INTEGRATION);
+  const main = within(await screen.findByRole("main"));
+  expect(main.getAllByRole("link").map((link) => link.textContent)).toEqual([
+    "Intégration",
+    "Secrétariat",
+    "Annonces",
+    "Engagement",
+  ]);
+  expect(main.getByRole("button", { name: "Se déconnecter" })).toBeInTheDocument();
+});
+
+test("page d'un module sans le droit : accès refusé", async () => {
+  open("/tresorerie", INTEGRATION);
+  expect(await screen.findByRole("heading", { name: "Accès refusé" })).toBeInTheDocument();
+  expect(screen.queryByText("Bientôt")).not.toBeInTheDocument();
+});
+
+test("un droit de niveau « none » n'ouvre pas la page", async () => {
+  open("/projets", person([right("projets", "actions", "none")], ["accueil", "plus"]));
+  expect(await screen.findByRole("heading", { name: "Accès refusé" })).toBeInTheDocument();
+});
+
+test("module pas encore construit, avec le droit : bientôt", async () => {
+  open("/tresorerie", TREASURER);
+  expect(await screen.findByRole("heading", { name: "Trésorerie" })).toBeInTheDocument();
+  expect(screen.getByText("Bientôt")).toBeInTheDocument();
+});
+
+test("sans session : écran de connexion", async () => {
+  open("/tresorerie");
+  expect(await screen.findByLabelText("Adresse Manssuétude")).toBeInTheDocument();
+});
+
+test("cloche vide, puis avec une notification non lue", async () => {
+  open("/", TREASURER);
+  await userEvent.click(await screen.findByRole("button", { name: "Notifications" }));
+  expect(await screen.findByText("Aucune notification")).toBeInTheDocument();
+  await userEvent.keyboard("{Escape}");
+  expect(screen.queryByText("Aucune notification")).not.toBeInTheDocument();
+});
+
+test("cloche : nombre de non lues et titre, sans lien", async () => {
+  answers["/api/v1/me/notifications"] = {
+    items: [
+      {
+        id: "n1",
+        domain: "system",
+        type: "test",
+        title: "Titre fictif",
+        body: null,
+        read_at: null,
+        created_at: "2026-12-30T09:00:00Z",
+      },
+    ],
+    unread_count: 1,
+  } satisfies MyNotifications;
+  open("/", TREASURER);
+  await userEvent.click(await screen.findByRole("button", { name: "Notifications, 1 non lue" }));
+  const panel = within(screen.getByRole("region", { name: "Notifications" }));
+  expect(panel.getByText("Titre fictif")).toBeInTheDocument();
+  expect(panel.queryByRole("link")).not.toBeInTheDocument();
+});
+
+test("recherche : un seul appel après la frappe, nom et commissions affichés", async () => {
+  answers["/api/v1/membres/recherche"] = {
+    items: [
+      { id: "m1", first_name: "Fictive", last_name: "Éloïse", avatar_url: null, commissions: ["Commission fictive"] },
+    ],
+  };
+  open("/", TREASURER);
+  await userEvent.type(await screen.findByRole("searchbox", { name: "Rechercher un membre" }), "elo");
+  expect(await screen.findByText("Fictive Éloïse")).toBeInTheDocument();
+  expect(screen.getByText("Commission fictive")).toBeInTheDocument();
+  const searches = requests.filter((config) => config.url === "/api/v1/membres/recherche");
+  expect(searches.map((config) => config.params)).toEqual([{ q: "elo" }]);
+});
+
+test("sans lecture des membres, pas de champ de recherche", async () => {
+  open("/", person([right("tresorerie", "operations")], ["accueil", "tresorerie", "plus"]));
+  await screen.findByRole("navigation", { name: "Menu principal" });
+  expect(screen.queryByRole("searchbox")).not.toBeInTheDocument();
+});
+
+test("la déconnexion ramène à l'écran de connexion", async () => {
+  answers["/api/v1/deconnexion"] = "ok";
+  open("/", TREASURER);
+  const header = within(await screen.findByRole("banner"));
+  await userEvent.click(header.getByRole("button", { name: "Se déconnecter" }));
+  await waitFor(() => expect(screen.getByLabelText("Adresse Manssuétude")).toBeInTheDocument());
+});

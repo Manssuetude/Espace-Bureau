@@ -106,10 +106,17 @@ Voir [`conventions.md`](conventions.md).
 
 ## 7. Écrans, composants et styles
 
-- **Tokens uniquement.** Aucune couleur en dur hors de `src/styles/tokens.css` ; chaque variable a
-  une valeur claire et une valeur sombre. **(auto : `tests/architecture.test.mjs`)** Exception : les
-  composants communs avec l'EM lisent `src/components/common/tokens.css`, en clair seulement jusqu'à
-  la refonte visuelle.
+- **Tokens uniquement.** Aucune couleur en dur hors de `src/styles/tokens.css`. **(auto :
+  `tests/architecture.test.mjs`)** Les composants communs avec l'EM, et le cadre de l'app, lisent
+  `src/components/common/tokens.css`.
+- **Thème clair seulement** jusqu'à la refonte visuelle (COM-027), même si le téléphone ou
+  l'ordinateur est réglé en sombre. **(auto : `tests/theme.test.mjs`)**
+- **Icônes** : Font Awesome « solid », version 6.4.0 comme l'EM, servie par l'EB (paquet npm
+  `@fortawesome/fontawesome-free`, aucun appel à un CDN). `<Icon name="bell" />`
+  (`src/app/shell/Icon.tsx`), toujours accompagnée d'un texte ou d'un `aria-label`.
+- **Nouvelle page de module** : son entrée et son droit sont dans `src/app/navigation.ts`, la seule
+  liste lue par le menu, la barre du bas, « Plus » et le contrôle d'accès. Remplacer la page
+  « Bientôt » dans `src/app/ConnectedApp.tsx`.
 - Pas de style inline sauf valeur dynamique simple.
 - Mobile d'abord : chaque écran doit être utilisable sur téléphone.
 - Accessibilité de base : libellé sur chaque champ, contraste AA, navigation clavier.

@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { Navigate } from "react-router-dom";
 
-import { apiErrorCode } from "@/modules/socle/api";
+import { apiErrorCode, type MyRights } from "@/modules/socle/api";
 import { useMyRights } from "@/modules/socle/hooks";
 
 /**
@@ -9,11 +9,11 @@ import { useMyRights } from "@/modules/socle/hooks";
  * (403 acces_refuse, rôle retiré ou compte suspendu) : écran de connexion avec le message.
  * Ce n'est qu'un confort d'affichage : chaque route de l'API revérifie l'accès et le droit.
  */
-export function RequireSession({ children }: { children: ReactNode }) {
-  const { isPending, isError, error } = useMyRights();
+export function RequireSession({ children }: { children: (rights: MyRights) => ReactNode }) {
+  const { data, isPending, isError, error } = useMyRights();
 
   if (isPending) {
-    return <p className="muted">Chargement…</p>;
+    return <p className="page muted">Chargement…</p>;
   }
   if (isError) {
     const code = apiErrorCode(error);
@@ -23,7 +23,10 @@ export function RequireSession({ children }: { children: ReactNode }) {
     if (code === "acces_refuse" || code === "adresse_non_manssuetude") {
       return <Navigate to="/connexion?refus=acces" replace />;
     }
-    return <p className="muted">API injoignable.</p>;
+    // Coupure passagère pendant une revérification : l'écran reste affiché.
+    if (data === undefined) {
+      return <p className="page muted">API injoignable.</p>;
+    }
   }
-  return <>{children}</>;
+  return <>{children(data)}</>;
 }

@@ -47,10 +47,9 @@ a {
 }
 
 /*
- * Champs et boutons des deux premiers écrans (connexion, accueil) seulement : appliquées à toute
- * l'app, ces règles déborderaient sur les composants communs (src/components/common, EB-013).
+ * Champs et boutons de l'écran de connexion seulement : appliquées à toute l'app, ces règles déborderaient sur les composants communs (src/components/common, EB-013).
  */
-:where(.login, .home) input {
+:where(.login) input {
   padding: 10px 12px;
   border: 1px solid var(--line);
   border-radius: 6px;
@@ -59,7 +58,7 @@ a {
   font: inherit;
 }
 
-:where(.login, .home) button {
+:where(.login) button {
   padding: 10px 16px;
   border: 0;
   border-radius: 6px;
@@ -69,7 +68,7 @@ a {
   cursor: pointer;
 }
 
-:where(.login, .home) button:disabled {
+:where(.login) button:disabled {
   opacity: 0.6;
   cursor: default;
 }

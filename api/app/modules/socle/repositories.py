@@ -58,8 +58,42 @@ class AccessRepository:
         return [Right(**row) for row in rows]
 
 
+@dataclass(frozen=True)
+class NotificationRow:
+    id: UUID
+    domain: str
+    type: str
+    title: str
+    body: str | None
+    read_at: datetime | None
+    created_at: datetime
+
+
+class NotificationRepository:
+    """Lecture de public.notifications (EB-014). La création et le marquage « lu » relèvent de COM-013."""
+
+    def __init__(self, db: Session) -> None:
+        self.db = db
+
+    def list_latest(self, recipient_id: UUID, limit: int) -> list[NotificationRow]:
+        rows = self.db.execute(
+            text(
+                "select id, domain, type, title, body, read_at, created_at from public.notifications "
+                "where recipient_id = :recipient_id order by created_at desc, id limit :limit"
+            ),
+            {"recipient_id": recipient_id, "limit": limit},
+        ).mappings()
+        return [NotificationRow(**row) for row in rows]
+
+    def count_unread(self, recipient_id: UUID) -> int:
+        return self.db.execute(
+            text("select count(*) from public.notifications where recipient_id = :recipient_id and read_at is null"),
+            {"recipient_id": recipient_id},
+        ).scalar_one()
+
+
 class BootstrapRepository:
-    """Écritures de la commande de démarrage du compte admin de dev (app.cli.bootstrap_admin)."""
+    """Écritures des commandes de comptes de dev (app.cli.bootstrap_admin, app.cli.seed_test_accounts)."""
 
     def __init__(self, db: Connection) -> None:
         self.db = db

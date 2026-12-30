@@ -99,7 +99,8 @@ chaque push vers `develop` ou `main`. Une PR n'est fusionnée qu'avec une CI ver
 5. **Droits** : RLS sur chaque table en seconde protection ; l'API revérifie toujours le droit du
    module. Le frontend ne détient aucune clé secrète.
 6. **Pas de `any`** en TypeScript ; annotations obligatoires en Python.
-7. **Couleurs** : uniquement les variables de `web/src/styles/tokens.css`, en clair et en sombre.
+7. **Couleurs** : uniquement les variables de `web/src/styles/tokens.css`, en clair seulement
+   jusqu'à la refonte visuelle (COM-027).
    Les composants communs avec l'EM (`web/src/components/common/`) ont leur propre `tokens.css` ; ce
    dossier se modifie dans les deux dépôts ([`CONTRIBUTING.md`](CONTRIBUTING.md) §7).
 8. **Termes métier** : noms du dictionnaire de données du module concerné, sans accent, jamais
