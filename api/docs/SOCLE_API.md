@@ -18,11 +18,11 @@ Les requêtes qui écrivent (POST, PUT, PATCH, DELETE) doivent venir de la même
 
 ## Droits
 
-| Action                  | Module | Niveau requis                          |
-| ----------------------- | ------ | -------------------------------------- |
-| Lire ses propres droits | aucun  | accès à l'EB                           |
-| Lire ses notifications  | aucun  | accès à l'EB                           |
-| Gérer rôles et comptes  | socle  | `roles`, modification (routes à venir) |
+| Action                  | Module | Niveau requis                                                   |
+| ----------------------- | ------ | --------------------------------------------------------------- |
+| Lire ses propres droits | aucun  | accès à l'EB                                                    |
+| Lire ses notifications  | aucun  | accès à l'EB                                                    |
+| Gérer rôles et comptes  | aucun  | rôle admin (`require_admin`), même si `socle.roles` a été donné |
 
 ## Règles appliquées
 
@@ -34,7 +34,8 @@ Les requêtes qui écrivent (POST, PUT, PATCH, DELETE) doivent venir de la même
 
 ## Contrôler un droit dans une route
 
-Une seule fonction, `require_right`, en dépendance de chaque route :
+Une seule fonction, `require_right`, en dépendance de chaque route (`require_admin` pour les seules
+routes réservées à l'admin) :
 
 ```python
 from app.core.security import CurrentUser, require_right
@@ -81,6 +82,7 @@ Parties et droits spéciaux : `bureau.rights_catalog` (liste complète dans la d
 5. [Tâche planifiée](#5-get-apiv1crontick)
 6. [Lancement manuel en dev](#6-post-apiv1cronrun)
 7. [Mes notifications](#7-get-apiv1menotifications)
+8. [Rôles et droits](#8-rôles-et-droits-eb-009)
 
 ---
 
@@ -270,6 +272,79 @@ siennes, lues dans `public.notifications`. Lecture seule.
   Marquer comme lu arrive aussi avec COM-013.
 
 **Erreurs** : `401 non_connecte`, `403 acces_refuse`.
+
+---
+
+## 8. Rôles et droits (EB-009)
+
+Écran « Rôles et droits » (`/roles`). **Toutes ces routes sont réservées à l'admin** : `401
+non_connecte` sans session, `403 droit_insuffisant` pour toute autre personne, même avec
+`socle.roles`. Règles : [décision 0014](../../docs/decisions/0014-modele-de-droits.md).
+
+| Route                                    | Effet                                                                                   |
+| ---------------------------------------- | --------------------------------------------------------------------------------------- |
+| `GET /droits/catalogue`                  | Parties, droits spéciaux, commissions actives                                           |
+| `GET /roles`                             | Tous les rôles, archivés compris, avec le nombre de personnes                           |
+| `GET /roles/{role_id}`                   | Un rôle : sa grille et les personnes qui l'ont                                          |
+| `POST /roles`                            | Crée un rôle global, sans aucun droit. `code` est déduit du nom et ne change plus       |
+| `PATCH /roles/{role_id}`                 | Nom, description, fonction publique                                                     |
+| `PATCH /roles/{role_id}/droits`          | Change seulement les cases envoyées                                                     |
+| `POST /roles/{role_id}/archivage`        | Archive un rôle qui n'est plus attribué                                                 |
+| `POST /roles/{role_id}/reactivation`     | Réactive un rôle archivé                                                                |
+| `GET /acces`                             | Personnes avec une adresse, un rôle ou un droit ; responsables de commission à vérifier |
+| `GET /acces/{user_id}`                   | Accès, rôles, droits calculés et historique d'une personne                              |
+| `PUT /acces/{user_id}/compte`            | Relie ou corrige l'adresse `@manssuetude.com` ; ferme les sessions ouvertes             |
+| `POST /attributions`                     | Attribue un rôle à une personne                                                         |
+| `POST /attributions/{id}/fin`            | Termine l'attribution tout de suite                                                     |
+| `POST /droits-ponctuels`                 | Donne un droit ponctuel, avec ou sans date de fin                                       |
+| `POST /droits-ponctuels/{id}/revocation` | Révoque le droit tout de suite                                                          |
+
+**Raison** : chaque écriture exige `reason` (1 à 500 caractères), écrite au journal d'audit avec
+l'auteur. Rien n'est jamais supprimé. Une création répond `201` avec `{ "id": … }`, les autres
+écritures `204`.
+
+```json
+{
+  "user_id": "00000000-0000-4000-8000-00000000000b",
+  "role_id": "00000000-0000-4000-8000-0000000000a1",
+  "commission_id": null,
+  "starts_on": "2026-12-30",
+  "ends_on": null,
+  "reason": "Prise de fonction"
+}
+```
+
+- Attribution : `starts_on` vaut aujourd'hui par défaut et ne peut pas être passé ; `ends_on` est
+  inclus. `commission_id` est obligatoire pour un rôle de portée commission, interdit sinon.
+- Droit ponctuel : `module`, `part`, `level` (`write` seulement pour un droit spécial),
+  `commission_id` facultatif sur une partie limitable, `expires_on` facultatif et inclus (heure de
+  Paris).
+- Grille : `{ "rights": [{ "module": "projets", "part": "actions", "level": "write" }], "reason": "…" }`.
+- Effet immédiat : l'API relit les droits à chaque requête. Le menu se met à jour au retour sur
+  l'onglet, sinon dans la minute si l'onglet est visible.
+
+**Erreurs**
+
+| Statut | `code`                  | Quand                                                      |
+| ------ | ----------------------- | ---------------------------------------------------------- |
+| 404    | `introuvable`           | Rôle, personne, attribution ou droit inconnu               |
+| 409    | `adresse_deja_reliee`   | Adresse déjà reliée à une fiche                            |
+| 409    | `attribution_existante` | La personne a déjà ce rôle, en cours ou à venir            |
+| 409    | `auto_retrait`          | L'admin vise son propre rôle admin ou sa propre adresse    |
+| 409    | `deja_termine`          | Attribution ou droit déjà terminé                          |
+| 409    | `dernier_admin`         | Il ne resterait aucun admin avec accès et sans date de fin |
+| 409    | `droit_existant`        | La personne a déjà ce droit ponctuel, au même niveau       |
+| 409    | `membre_inactif`        | La personne n'est pas un membre actif                      |
+| 409    | `nom_deja_pris`         | Un autre rôle, même archivé, porte ce nom                  |
+| 409    | `partie_reservee`       | `socle.roles` ne se donne pas                              |
+| 409    | `pas_responsable`       | La personne ne dirige pas cette commission                 |
+| 409    | `role_actif`            | Réactivation d'un rôle qui n'est pas archivé               |
+| 409    | `role_archive`          | Rôle archivé : ni modifiable, ni attribuable               |
+| 409    | `role_utilise`          | Archivage d'un rôle encore attribué, même à venir          |
+| 409    | `role_verrouille`       | Grille ou archivage du rôle admin                          |
+| 422    | `adresse_invalide`      | Adresse hors `@manssuetude.com` ou mal formée              |
+| 422    | `donnees_invalides`     | Corps refusé, partie inconnue, niveau ou dates impossibles |
+| 422    | `motif_obligatoire`     | Raison absente ou vide                                     |
 
 ---
 
