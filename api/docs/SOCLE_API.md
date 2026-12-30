@@ -233,6 +233,8 @@ l'admin**. Corps facultatif : `{ "task": "sessions_expirees" }` pour une seule t
 on peut relancer autant de fois que nécessaire, et le cron du jour n'est pas bloqué. Le passage
 garde son auteur. Aucune alerte n'est envoyée.
 
+Écran : « Outils de dev » (`/dev/outils`), admin seulement, absent du build de production.
+
 **Erreurs** : `404 introuvable` hors dev, `401 non_connecte`, `403 droit_insuffisant` (pas admin),
 `403 origine_refusee`, `404 tache_inconnue`.
 

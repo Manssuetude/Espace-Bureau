@@ -161,9 +161,10 @@ projets EM) :
    | `GOOGLE_ALLOWED_DOMAIN` | `manssuetude.com`                                     | non       |
    | `ALERT_EMAIL`           | `dev@manssuetude.com`                                 | non       |
 
-   Facultative : `VITE_SHOW_DEV_PAGES` = `true` affiche la démonstration des composants communs sur
-   `/dev/composants`. **Preview seulement, jamais Production.** Lue au build : redéployer après
-   l'avoir ajoutée. En local, `npm run dev` affiche la page sans réglage.
+   Facultative : `VITE_SHOW_DEV_PAGES` = `true` affiche la démonstration des composants communs
+   (`/dev/composants`) et, pour l'admin, les outils de dev (`/dev/outils`). **Preview seulement.**
+   Lue au build : redéployer après l'avoir ajoutée. Un build de Production l'ignore
+   (`web/vite.config.ts`). En local, `npm run dev` affiche ces pages sans réglage.
 
    `AUTH_SECRET` est **différent pour chaque environnement** (poste local, dev, prod) : ne jamais
    recopier celui de la dev ailleurs. Les variables de **prod** ne sont saisies que **le jour de
@@ -289,17 +290,9 @@ Resend). Ni l'adresse complète ni le code n'apparaissent dans les logs.
 ### Lancer les tâches planifiées à la main en dev (EB-019)
 
 Les crons Vercel ne tournent qu'en Production. En dev, connecté avec un compte admin (par exemple
-`dev@manssuetude.com`), `POST /api/v1/cron/run` lance toutes les tâches du jour, ou une seule avec
-`{"task": "sessions_expirees"}`. Le bouton arrivera avec EB-014 ; en attendant, depuis la console
-du navigateur sur `https://dev.bureau.manssuetude.com`, une fois connecté :
-
-```js
-await fetch("/api/v1/cron/run", {
-  method: "POST",
-  headers: { "Content-Type": "application/json" },
-  body: "{}",
-}).then((r) => r.json());
-```
+`dev@manssuetude.com`), ouvrir **Outils de dev** dans le menu (« Plus » sur téléphone) et cliquer
+sur « Lancer les tâches du jour ». Le résultat de chaque tâche et la durée s'affichent. En ligne, il
+faut `VITE_SHOW_DEV_PAGES` = `true` en Preview (section « Environnements »).
 
 Un lancement manuel ne prend pas le verrou du jour et garde son auteur. Hors
 `ENVIRONMENT=development`, la route répond `404`. Chaque passage est tracé dans

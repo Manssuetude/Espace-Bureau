@@ -46,13 +46,16 @@ const INTEGRATION = person(
 
 const realAdapter = apiClient.defaults.adapter;
 let answers: Record<string, unknown>;
+let gates: Record<string, Promise<void>>;
 let requests: InternalAxiosRequestConfig[];
 
 beforeEach(() => {
   requests = [];
+  gates = {};
   answers = { "/api/v1/me/notifications": { items: [], unread_count: 0 } satisfies MyNotifications };
-  const adapter: AxiosAdapter = (config) => {
+  const adapter: AxiosAdapter = async (config) => {
     requests.push(config);
+    await gates[config.url ?? ""];
     const data = answers[config.url ?? ""];
     const response: AxiosResponse = {
       data: data ?? { code: "non_connecte", message: "Connexion requise." },
@@ -213,4 +216,52 @@ test("la déconnexion ramène à l'écran de connexion", async () => {
   const header = within(await screen.findByRole("banner"));
   await userEvent.click(header.getByRole("button", { name: "Se déconnecter" }));
   await waitFor(() => expect(screen.getByLabelText("Adresse Manssuétude")).toBeInTheDocument());
+});
+
+// -- Outils de dev (EB-019) ---------------------------------------------------------------------------
+
+const ADMIN = person([], ["accueil", "seances", "membres", "tresorerie", "plus"], true);
+const RUN_BUTTON = { name: "Lancer les tâches du jour" };
+
+test("outils de dev : absents pour un non-admin, page refusée", async () => {
+  open("/dev/outils", TREASURER);
+  expect(await screen.findByRole("heading", { name: "Accès refusé" })).toBeInTheDocument();
+  expect(screen.queryByRole("button", RUN_BUTTON)).not.toBeInTheDocument();
+  expect(await linksOf("Menu principal")).not.toContain("Outils de dev");
+});
+
+test("outils de dev : bouton désactivé pendant l'appel, puis résultat affiché", async () => {
+  let release = () => {};
+  gates["/api/v1/cron/run"] = new Promise((resolve) => (release = resolve));
+  answers["/api/v1/cron/run"] = {
+    run_id: "r1",
+    trigger: "manuel",
+    run_day: "2026-12-30",
+    tasks: [
+      { name: "test_journal", status: "succeeded", result: { lignes: 1 }, error_type: null },
+      { name: "sessions_expirees", status: "failed", result: null, error_type: "OperationalError" },
+    ],
+  };
+  open("/dev/outils", ADMIN);
+  const button = await screen.findByRole("button", RUN_BUTTON);
+  await userEvent.click(button);
+  expect(button).toBeDisabled();
+  expect(screen.getByText("Tâches en cours…")).toBeInTheDocument();
+  await userEvent.click(button);
+  release();
+  expect(await screen.findByRole("alert")).toHaveTextContent(
+    /Lancées : 2\. Réussies : 1\. En erreur : 1\. Durée : \d+,\d s\./,
+  );
+  const tasks = within(screen.getByRole("list", { name: "Détail des tâches" }));
+  expect(tasks.getByText("lignes : 1")).toBeInTheDocument();
+  expect(tasks.getByText("OperationalError")).toBeInTheDocument();
+  expect(button).toBeEnabled();
+  expect(requests.filter((config) => config.url === "/api/v1/cron/run")).toHaveLength(1);
+});
+
+test("outils de dev : erreur affichée si l'API échoue", async () => {
+  open("/dev/outils", ADMIN);
+  await userEvent.click(await screen.findByRole("button", RUN_BUTTON));
+  expect(await screen.findByRole("alert")).toHaveTextContent("Les tâches n'ont pas pu être lancées");
+  expect(screen.getByRole("button", RUN_BUTTON)).toBeEnabled();
 });
