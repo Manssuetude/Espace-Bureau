@@ -23,6 +23,7 @@ const right = (module: string, part: string, level: Right["level"] = "read"): Ri
 // Lecture de base de tous les rôles (décision 0014).
 const BASE = [
   right("seances", "seances"),
+  right("seances", "commissions"),
   right("secretariat", "membres"),
   right("secretariat", "comptes_rendus_bureau"),
   right("engagement", "indicateurs"),
@@ -98,6 +99,7 @@ test("menu et barre du bas de la trésorerie", async () => {
   expect(await linksOf("Menu principal")).toEqual([
     "Accueil",
     "Séances",
+    "Commissions",
     "Membres",
     "Secrétariat",
     "Annonces",
@@ -112,6 +114,7 @@ test("menu et barre du bas de l'intégration", async () => {
   expect(await linksOf("Menu principal")).toEqual([
     "Accueil",
     "Séances",
+    "Commissions",
     "Membres",
     "Intégration",
     "Secrétariat",
@@ -130,6 +133,7 @@ test("« Plus » montre les entrées absentes de la barre du bas, et la déconne
   open("/plus", INTEGRATION);
   const main = within(await screen.findByRole("main"));
   expect(main.getAllByRole("link").map((link) => link.textContent)).toEqual([
+    "Commissions",
     "Intégration",
     "Secrétariat",
     "Annonces",

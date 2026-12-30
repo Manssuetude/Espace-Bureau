@@ -1,7 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { apiClient } from "@/lib/apiClient";
-import { MY_RIGHTS_KEY } from "@/modules/socle/hooks";
 
 /** Rôles et droits (EB-009). Toutes ces routes sont réservées à l'admin, côté API. */
 
@@ -154,15 +153,13 @@ export interface Change {
   body: Record<string, unknown> & { reason: string };
 }
 
-/** Une écriture, puis relecture des écrans de rôles et de ses propres droits. */
+/** Une écriture, puis relecture de l'écran ouvert et de ses propres droits : nommer un responsable change
+ * une commission et des rôles. */
 export function useRolesChange() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async ({ method, path, body }: Change) =>
       (await apiClient.request<{ id: string } | "">({ method, url: `${BASE}${path}`, data: body })).data,
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: [ROLES_KEY] });
-      void queryClient.invalidateQueries({ queryKey: MY_RIGHTS_KEY });
-    },
+    onSuccess: () => void queryClient.invalidateQueries(),
   });
 }

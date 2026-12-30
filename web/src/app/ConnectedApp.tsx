@@ -4,6 +4,7 @@ import { Route, Routes } from "react-router-dom";
 import { SHOW_DEV_PAGES } from "@/app/devPages";
 import { canOpen, NAVIGATION, type NavigationEntry } from "@/app/navigation";
 import { ComingSoonPage } from "@/app/pages/ComingSoonPage";
+import { CommissionsPage } from "@/app/pages/commissions/CommissionsPage";
 import { HomePage } from "@/app/pages/HomePage";
 import { JournalPage } from "@/app/pages/journal/JournalPage";
 import { ForbiddenPage, NotFoundPage } from "@/app/pages/MessagePages";
@@ -25,6 +26,9 @@ function pageOf(entry: NavigationEntry, rights: MyRights): ReactNode {
   }
   if (entry.id === "roles") {
     return <RolesPage myUserId={rights.user_id} />;
+  }
+  if (entry.id === "commissions") {
+    return <CommissionsPage rights={rights} />;
   }
   if (entry.id === "journal") {
     return <JournalPage />;
