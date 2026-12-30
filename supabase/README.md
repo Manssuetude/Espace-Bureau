@@ -56,7 +56,7 @@ flowchart LR
 ## Règles
 
 - Mêmes règles que l'Espace Membre : [README, section « Migrations »](../README.md#migrations).
-- Les migrations EB ne touchent au schéma `public` que pour des droits (grants) et les triggers d'audit des 4 tables sensibles ; jamais pour créer ou modifier une table, une colonne ou une contrainte.
+- Les migrations EB ne touchent au schéma `public` que pour des droits (grants) et les triggers d'audit des 6 tables sensibles (les 4 ci-dessus, et `commissions` et `commission_permissions` depuis `202612302000_audit_commissions.sql`) ; jamais pour créer ou modifier une table, une colonne ou une contrainte.
 - Un fichier par évolution : `migrations/AAAAMMJJHHMM_description.sql`.
 - Un fichier fusionné n'est **jamais modifié** : une correction est une nouvelle migration.
 - Chaque nouvelle table : RLS activée, trigger `updated_at`, trigger d'audit, `created_at`, `updated_at`. Les règles RLS par droit du module viendront avec EB-007 ; d'ici là, la RLS est activée sans règle (tout accès direct est refusé).
