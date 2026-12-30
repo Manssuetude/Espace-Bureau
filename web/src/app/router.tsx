@@ -1,9 +1,9 @@
 import { lazy, Suspense } from "react";
 import { Route, Routes } from "react-router-dom";
 
+import { ConnectedApp } from "@/app/ConnectedApp";
 import { RequireSession } from "@/app/RequireSession";
 import { RootLayout } from "@/app/RootLayout";
-import { HomePage } from "@/app/pages/HomePage";
 import { LoginPage } from "@/app/pages/LoginPage";
 
 // Démonstration des composants communs (EB-013) : en local, et en ligne si VITE_SHOW_DEV_PAGES=true
@@ -25,25 +25,14 @@ export function Router() {
         />
       )}
       <Route
-        path="*"
+        path="/connexion"
         element={
           <RootLayout>
-            <Routes>
-              <Route path="/connexion" element={<LoginPage />} />
-              <Route
-                path="*"
-                element={
-                  <RequireSession>
-                    <Routes>
-                      <Route path="/" element={<HomePage />} />
-                    </Routes>
-                  </RequireSession>
-                }
-              />
-            </Routes>
+            <LoginPage />
           </RootLayout>
         }
       />
+      <Route path="*" element={<RequireSession>{(rights) => <ConnectedApp rights={rights} />}</RequireSession>} />
     </Routes>
   );
 }

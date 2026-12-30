@@ -1,6 +1,13 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
-import { apiErrorCode, fetchMyRights, loginWithCode, logout, requestLoginCode } from "@/modules/socle/api";
+import {
+  apiErrorCode,
+  fetchMyNotifications,
+  fetchMyRights,
+  loginWithCode,
+  logout,
+  requestLoginCode,
+} from "@/modules/socle/api";
 
 export const MY_RIGHTS_KEY = ["me", "droits"] as const;
 
@@ -16,6 +23,11 @@ export function useMyRights() {
   });
 }
 
+/** Cloche : relue au retour sur l'onglet, au plus une fois par minute. */
+export function useMyNotifications() {
+  return useQuery({ queryKey: ["me", "notifications"], queryFn: fetchMyNotifications, staleTime: 60_000 });
+}
+
 export function useRequestLoginCode() {
   return useMutation({ mutationFn: (email: string) => requestLoginCode(email) });
 }
@@ -24,7 +36,8 @@ export function useLoginWithCode() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: ({ email, code }: { email: string; code: string }) => loginWithCode(email, code),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: MY_RIGHTS_KEY }),
+    // Rien de la session précédente ne reste en mémoire (droits, notifications, recherches).
+    onSuccess: () => queryClient.removeQueries(),
   });
 }
 
@@ -32,6 +45,6 @@ export function useLogout() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: logout,
-    onSettled: () => queryClient.removeQueries({ queryKey: MY_RIGHTS_KEY }),
+    onSettled: () => queryClient.removeQueries(),
   });
 }
