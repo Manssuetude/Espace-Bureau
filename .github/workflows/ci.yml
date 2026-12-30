@@ -1,8 +1,8 @@
 name: CI
 
 on:
+  # Toutes les PR, y compris celles empilées sur une autre branche.
   pull_request:
-    branches: [develop, main]
   push:
     branches: [develop, main]
 
