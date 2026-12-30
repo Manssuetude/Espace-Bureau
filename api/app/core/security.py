@@ -7,6 +7,8 @@
 - `require_right` : la fonction de contrôle unique, appelée par chaque route. L'admin passe
   partout ; sinon le niveau requis est comparé au plus élevé des droits de la personne. Sans droit :
   403 `droit_insuffisant`, sans détail, même si l'écran montrait le bouton.
+- `require_admin` : la même chose pour les routes réservées à l'admin (rôles et droits, EB-009),
+  qu'aucun droit donné ne remplace.
 """
 
 from collections.abc import Callable
@@ -140,6 +142,13 @@ def _load_current_user(
 
 def get_current_user(user: CurrentUser = Depends(_load_current_user)) -> CurrentUser:
     """Personne connectée qui a accès à l'EB. À remplacer dans les tests (dependency_overrides)."""
+    return user
+
+
+def require_admin(user: CurrentUser = Depends(get_current_user)) -> CurrentUser:
+    """Réservé à l'admin : aucun droit, même `socle.roles`, ne remplace le rôle admin (EB-009)."""
+    if not user.is_admin:
+        raise right_missing()
     return user
 
 
