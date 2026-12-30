@@ -1,7 +1,7 @@
 # API Secrétariat : guide
 
 > Membres, documents et comptes rendus du Bureau. En place : la recherche rapide d'un membre (EB-014) et la
-> liste des membres (EB-020) et leur fiche (EB-021).
+> liste des membres (EB-020) leur fiche (EB-021) et leur statut (EB-022).
 
 Base : `/api/v1`
 
@@ -87,3 +87,26 @@ Les champs de la liste, plus `former_commissions` (lignes fermées) et `contact`
 - **Lecture seule** : aucune route de l'EB ne les modifie. Seul le membre le fait, dans l'EM.
 - **Jamais renvoyés** : date de naissance et contact d'urgence.
 - **Erreurs** : `404 introuvable`, aussi pour un invité.
+
+`suspensions` porte l'historique des suspensions avec leurs raisons, vide sans `statut_membres`.
+
+---
+
+## 4. Statut d'un membre (EB-022)
+
+- `POST /api/v1/membres/{id}/suspension` : `{ "starts_on": "2026-01-15", "reason": "…" }`
+- `POST /api/v1/membres/{id}/reactivation` : `{ "reason": "…" }`
+
+Réponse `204`. La date et la raison sont obligatoires. Effets et choix :
+[décision 0019](../../docs/decisions/0019-suspension-des-membres.md).
+
+| Refus                   | Quand                                                       |
+| ----------------------- | ----------------------------------------------------------- |
+| `422 motif_obligatoire` | Raison vide                                                 |
+| `422 donnees_invalides` | Date absente ou à venir                                     |
+| `404 introuvable`       | Personne inconnue, ou invité                                |
+| `409 deja_suspendu`     | Déjà suspendu                                               |
+| `409 deja_actif`        | Réactivation d'un membre actif                              |
+| `409 auto_suspension`   | Se suspendre soi-même                                       |
+| `409 admin_protege`     | Statut d'un admin changé par une autre personne qu'un admin |
+| `409 dernier_admin`     | Il ne resterait aucun admin sans date de fin                |

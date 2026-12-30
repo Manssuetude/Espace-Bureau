@@ -62,10 +62,23 @@ export interface FormerCommission {
   left_at: string;
 }
 
+export interface Suspension {
+  id: string;
+  starts_on: string;
+  reason: string;
+  suspended_by: string;
+  created_at: string;
+  ended_at: string | null;
+  end_reason: string | null;
+  ended_by: string | null;
+}
+
 export interface MemberDetail extends Member {
   former_commissions: FormerCommission[];
   /** Vide pour qui n'a pas à contacter les membres. */
   contact: MemberContact | null;
+  /** Vide pour qui ne peut pas changer le statut. */
+  suspensions: Suspension[] | null;
 }
 
 export interface MembersPage {

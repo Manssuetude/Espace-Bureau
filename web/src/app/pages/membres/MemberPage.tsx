@@ -3,6 +3,7 @@ import { Link, useParams } from "react-router-dom";
 
 import { canRead } from "@/app/navigation";
 import { StatusBadge } from "@/app/pages/membres/labels";
+import { StatusSection } from "@/app/pages/membres/StatusSection";
 import { NotFoundPage } from "@/app/pages/MessagePages";
 import { BACK_LINK, formatMomentDay, fullName } from "@/app/pages/roles/labels";
 import { Avatar } from "@/app/shell/Avatar";
@@ -94,6 +95,7 @@ function ProfileTab({ member, rights }: { member: MemberDetail; rights: MyRights
           </ul>
         </>
       )}
+      {member.suspensions && <StatusSection member={member} suspensions={member.suspensions} />}
       {member.contact && <Contact contact={member.contact} />}
     </>
   );
@@ -127,7 +129,7 @@ export function MemberPage({ rights }: { rights: MyRights }) {
       </div>
       {rights.is_admin && (
         <p className="mb-4 text-sm">
-          <Link to={`/roles/personnes/${data.id}`}>Voir ses rôles et son historique</Link>
+          <Link to={`/roles/personnes/${data.id}`}>Changer ses rôles, voir son historique</Link>
         </p>
       )}
       <Tabs
