@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { NavLink, useLocation } from "react-router-dom";
 
 import { canRead, type NavigationEntry, splitForPhone, visibleEntries } from "@/app/navigation";
+import { OfflineNotice } from "@/app/shell/AppNotices";
 import { Icon } from "@/app/shell/Icon";
 import { LogoutButton } from "@/app/shell/LogoutButton";
 import { MemberSearch } from "@/app/shell/MemberSearch";
@@ -57,7 +58,7 @@ export function AppLayout({ rights, children }: { rights: MyRights; children: Re
         <span className="hidden w-52 shrink-0 font-semibold md:block">Espace Bureau</span>
         {canRead(rights, "secretariat", ["membres"]) && <MemberSearch />}
         <div className="ml-auto flex items-center gap-2">
-          <NotificationBell />
+          <NotificationBell userId={rights.user_id} />
           <LogoutButton className="hidden md:inline-flex" />
         </div>
       </header>
@@ -67,7 +68,10 @@ export function AppLayout({ rights, children }: { rights: MyRights; children: Re
             <SideLink key={entry.id} entry={entry} />
           ))}
         </nav>
-        <main className="min-w-0 flex-1 p-4 pb-28 md:p-6">{children}</main>
+        <main className="min-w-0 flex-1 p-4 pb-28 md:p-6">
+          <OfflineNotice />
+          {children}
+        </main>
       </div>
       <nav
         aria-label="Barre du bas"

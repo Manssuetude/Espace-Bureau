@@ -1,6 +1,8 @@
+import { isAxiosError } from "axios";
 import type { ReactNode } from "react";
 import { Navigate } from "react-router-dom";
 
+import { ErrorState } from "@/components/common";
 import { apiErrorCode, type MyRights } from "@/modules/socle/api";
 import { useMyRights } from "@/modules/socle/hooks";
 
@@ -10,8 +12,18 @@ import { useMyRights } from "@/modules/socle/hooks";
  * Ce n'est qu'un confort d'affichage : chaque route de l'API revérifie l'accès et le droit.
  */
 export function RequireSession({ children }: { children: (rights: MyRights) => ReactNode }) {
-  const { data, isPending, isError, error } = useMyRights();
+  const { data, isPending, isError, error, fetchStatus, refetch } = useMyRights();
 
+  // Sans réseau, la requête attend le retour de la connexion, puis repart seule.
+  if (data === undefined && (fetchStatus === "paused" || (isError && isAxiosError(error) && !error.response))) {
+    return (
+      <ErrorState
+        title="Tu es hors ligne"
+        description="L'Espace Bureau a besoin d'une connexion pour afficher tes données."
+        onRetry={() => void refetch()}
+      />
+    );
+  }
   if (isPending) {
     return <p className="page muted">Chargement…</p>;
   }

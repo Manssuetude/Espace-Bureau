@@ -1,6 +1,7 @@
 import { useCallback, useRef, useState } from "react";
 
 import { Icon } from "@/app/shell/Icon";
+import { PushSetting } from "@/app/shell/PushSetting";
 import { useDismiss } from "@/app/shell/useDismiss";
 import { cx, EmptyState, ErrorState, LoadingState } from "@/components/common";
 import { useMyNotifications } from "@/modules/socle/hooks";
@@ -15,7 +16,7 @@ const DATE_FORMAT = new Intl.DateTimeFormat("fr-FR", {
  * Cloche en lecture seule (EB-014). Marquer comme lu, ouvrir un lien et distinguer l'EM de l'EB
  * arrivent avec COM-013.
  */
-export function NotificationBell() {
+export function NotificationBell({ userId }: { userId: string }) {
   const [open, setOpen] = useState(false);
   const container = useRef<HTMLDivElement>(null);
   const close = useCallback(() => setOpen(false), []);
@@ -64,6 +65,7 @@ export function NotificationBell() {
               ))}
             </ul>
           )}
+          <PushSetting userId={userId} />
         </section>
       )}
     </div>
