@@ -38,6 +38,23 @@ export default tseslint.config(
     },
   },
   {
+    // Composants communs (EB-013), copiés tels quels de l'EM : rien de l'app. Même règle dans l'EM.
+    files: ["src/components/common/**/*.{ts,tsx}"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              group: ["../*", "@/*", "axios", "@tanstack/*", "react-router-dom", "react-router", "sonner"],
+              message: "Les composants communs ne dépendent que de React (EM-010) : rien de l'app ni de l'API.",
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
     files: ["tests/**/*.{ts,mjs}"],
     languageOptions: {
       sourceType: "module",

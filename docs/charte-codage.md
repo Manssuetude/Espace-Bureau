@@ -107,7 +107,9 @@ Voir [`conventions.md`](conventions.md).
 ## 7. Écrans, composants et styles
 
 - **Tokens uniquement.** Aucune couleur en dur hors de `src/styles/tokens.css` ; chaque variable a
-  une valeur claire et une valeur sombre. **(auto : `tests/architecture.test.mjs`)**
+  une valeur claire et une valeur sombre. **(auto : `tests/architecture.test.mjs`)** Exception : les
+  composants communs avec l'EM lisent `src/components/common/tokens.css`, en clair seulement jusqu'à
+  la refonte visuelle.
 - Pas de style inline sauf valeur dynamique simple.
 - Mobile d'abord : chaque écran doit être utilisable sur téléphone.
 - Accessibilité de base : libellé sur chaque champ, contraste AA, navigation clavier.

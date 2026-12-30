@@ -19,6 +19,10 @@ export default defineConfig({
     },
   },
   test: {
-    include: ["tests/**/*.test.{ts,mjs}"],
+    // Navigateur simulé pour les tests de composants ; tests/ lit des fichiers du dépôt, sous Node.
+    environmentMatchGlobs: [["src/**", "jsdom"]],
+    setupFiles: ["./src/test/setup.ts"],
+    include: ["tests/**/*.test.{ts,mjs}", "src/**/*.test.{ts,tsx}"],
+    css: false,
   },
 });

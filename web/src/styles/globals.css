@@ -1,4 +1,5 @@
 @import "./tokens.css";
+@import "../components/common/tokens.css";
 
 @tailwind base;
 @tailwind components;
@@ -45,7 +46,11 @@ a {
   gap: 8px;
 }
 
-input {
+/*
+ * Champs et boutons des deux premiers écrans (connexion, accueil) seulement : appliquées à toute
+ * l'app, ces règles déborderaient sur les composants communs (src/components/common, EB-013).
+ */
+:where(.login, .home) input {
   padding: 10px 12px;
   border: 1px solid var(--line);
   border-radius: 6px;
@@ -54,7 +59,7 @@ input {
   font: inherit;
 }
 
-button {
+:where(.login, .home) button {
   padding: 10px 16px;
   border: 0;
   border-radius: 6px;
@@ -64,7 +69,7 @@ button {
   cursor: pointer;
 }
 
-button:disabled {
+:where(.login, .home) button:disabled {
   opacity: 0.6;
   cursor: default;
 }

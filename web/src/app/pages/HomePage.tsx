@@ -8,7 +8,7 @@ export function HomePage() {
   const logout = useLogout();
 
   return (
-    <>
+    <section className="home">
       <h1>Espace Bureau</h1>
       {data && <p className="muted">Connecté avec {data.email}</p>}
       <button
@@ -18,6 +18,6 @@ export function HomePage() {
       >
         Se déconnecter
       </button>
-    </>
+    </section>
   );
 }
