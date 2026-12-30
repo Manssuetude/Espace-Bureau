@@ -334,6 +334,13 @@ la relie dans `bureau.google_accounts` et lui attribue le rôle admin, avec un m
 journal. Elle est rejouable sans doublon et affiche ce qu'elle a fait. Détail :
 [`api/docs/SOCLE_API.md`](api/docs/SOCLE_API.md#compte-admin-de-dev).
 
+### Créer les comptes de test de dev
+
+Deux comptes fictifs aux droits différents, `dev+tresorerie@manssuetude.com` et
+`dev+integration@manssuetude.com`, avec les mêmes garde-fous :
+`python -m app.cli.seed_test_accounts`. Commande complète et détail :
+[`api/docs/SOCLE_API.md`](api/docs/SOCLE_API.md#comptes-de-test-de-dev).
+
 ### Lancer les deux services en local comme sur Vercel
 
 Facultatif : `npm run dev` et `uvicorn` suffisent au quotidien (voir « Démarrer en local »). Pour
