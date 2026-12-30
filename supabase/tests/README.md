@@ -15,7 +15,7 @@ flowchart LR
 
 À retenir : le job s'arrête à la première erreur. Il ne se connecte à aucune base distante et n'utilise aucun secret : `espace-membre` est public et se clone sans jeton. Si le job échoue pendant « Migrations EM », la cause est dans `develop` d'`espace-membre` ; le commit utilisé est affiché à l'étape « Clone espace-membre ».
 
-Le job lance ensuite `api/tests/test_roles_db.py` sur la même base, avec le rôle `eb_api` : les règles de l'écran Rôles (EB-009) y sont testées par l'API, sur les vraies vues et les vrais triggers.
+Le job lance ensuite `api/tests/test_roles_db.py` et `api/tests/test_journal_db.py` sur la même base, avec le rôle `eb_api` : les règles de l'écran Rôles (EB-009) et du journal d'audit (EB-012) y sont testées par l'API, sur les vraies vues et les vrais triggers.
 
 | Fichier                                | Rôle                                                                                         |
 | -------------------------------------- | -------------------------------------------------------------------------------------------- |
