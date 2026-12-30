@@ -1,3 +1,4 @@
+import { SHOW_DEV_PAGES } from "@/app/devPages";
 import type { MyRights } from "@/modules/socle/api";
 
 /**
@@ -13,6 +14,8 @@ export interface NavigationEntry {
   icon: string;
   /** Lecture exigée sur au moins une des parties (toutes celles du module si `parts` est absent). */
   right?: { module: string; parts?: readonly string[] };
+  /** Réservée à l'admin, quels que soient les droits. */
+  adminOnly?: boolean;
 }
 
 export const NAVIGATION: readonly NavigationEntry[] = [
@@ -45,6 +48,10 @@ export const NAVIGATION: readonly NavigationEntry[] = [
   { id: "projets", path: "/projets", label: "Projets", icon: "list-check", right: { module: "projets" } },
   { id: "parametres", path: "/parametres", label: "Paramètres", icon: "gear", right: { module: "pilotage" } },
   { id: "roles", path: "/roles", label: "Rôles et droits", icon: "user-shield", right: { module: "socle" } },
+  // Outils de dev (EB-019) : absents du build de production.
+  ...(SHOW_DEV_PAGES
+    ? [{ id: "outils_dev", path: "/dev/outils", label: "Outils de dev", icon: "wrench", adminOnly: true }]
+    : []),
 ];
 
 /** Lecture (ou plus) sur au moins une des parties, toutes commissions confondues. L'admin voit tout. */
@@ -59,6 +66,9 @@ export function canRead(rights: MyRights, module: string, parts?: readonly strin
 }
 
 export function canOpen(rights: MyRights, entry: NavigationEntry): boolean {
+  if (entry.adminOnly) {
+    return rights.is_admin;
+  }
   return entry.right === undefined || canRead(rights, entry.right.module, entry.right.parts);
 }
 

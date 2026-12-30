@@ -3,6 +3,12 @@ import { fileURLToPath } from "node:url";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vitest/config";
 
+// Build de Production sur Vercel : jamais de pages de développement, même si la variable y était
+// posée par erreur (EB-019).
+if (process.env.VERCEL_ENV === "production") {
+  process.env.VITE_SHOW_DEV_PAGES = "false";
+}
+
 export default defineConfig({
   plugins: [react()],
   resolve: {
