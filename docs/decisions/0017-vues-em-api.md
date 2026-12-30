@@ -1,8 +1,8 @@
-# 0017 · L'Espace Membre lit 4 vues de l'EB avec em_api
+# 0017 · L'Espace Membre lit 5 vues de l'EB avec em_api
 
 - **Statut :** acceptée ; complète la [décision 0011](0011-audit-et-acces-em.md) et y remplace, pour
   l'API EM, le rôle `postgres`
-- **Date :** 2026-12-29
+- **Date :** 2026-12-29, complétée le 2026-12-30 (EB-015 : `bureau.v_parametres_em`)
 - **Décideurs :** Wilfried
 
 ## Contexte
@@ -18,31 +18,34 @@ toutes leurs colonnes. C'est ce qu'on refuse.
 
 ## Décision
 
-`em_api` lit 4 vues, et rien d'autre de `bureau` ni de `tresorerie`
-(`supabase/migrations/202612291800_vues_em_api.sql`, EB-108) :
+`em_api` lit 5 vues, et rien d'autre de `bureau` ni de `tresorerie`
+(`supabase/migrations/202612291800_vues_em_api.sql`, EB-108, et
+`202612302200_parametres_em.sql`, EB-015) :
 
 - `tresorerie.v_situation_membre`, `tresorerie.v_mois_dus`, `tresorerie.v_historique_cotisations` ;
-- `bureau.v_public_bureau`.
+- `bureau.v_public_bureau` ;
+- `bureau.v_parametres_em` : module, clé et valeur des seuls paramètres dont la clé est écrite dans
+  la vue (messages affichés par l'EM). Ni les autres paramètres, ni l'auteur du changement.
 
-Ces 4 vues passent en `security_invoker = false` (« security definer ») : elles lisent leurs tables
+Ces 5 vues sont en `security_invoker = false` (« security definer ») : elles lisent leurs tables
 avec les droits de leur propriétaire, `postgres`. `em_api` reçoit USAGE sur les deux schémas, SELECT
-sur les 4 vues et EXECUTE sur `bureau.today_paris()`, car une fonction appelée par une vue est
+sur les 5 vues et EXECUTE sur `bureau.today_paris()`, car une fonction appelée par une vue est
 toujours exécutée avec les droits du lecteur. `anon`, `authenticated` et `public` n'ont aucun droit
 dessus. Toutes les autres vues restent en `security_invoker = true`.
 
 ```mermaid
 flowchart LR
-  EM[API EM] -->|em_api, SELECT| V[4 vues en security definer]
+  EM[API EM] -->|em_api, SELECT| V[5 vues en security definer]
   V -->|droits de postgres| T[tables bureau, tresorerie, public.users]
   EM -. refusé .-> T
   X[anon, authenticated] -. aucun droit .-> V
 ```
 
-À retenir : la base limite **ce que** l'EM peut lire (les colonnes de 4 vues), pas **de qui**. Les
-vues contiennent tous les membres : **l'API EM filtre toujours sur le membre connecté** pour les 3
-vues de `tresorerie`. `v_public_bureau` est la même pour tous.
+À retenir : la base limite **ce que** l'EM peut lire (les colonnes de 5 vues), pas **de qui**. Les
+3 vues de `tresorerie` contiennent tous les membres : **l'API EM les filtre toujours sur le membre
+connecté**. `v_public_bureau` et `v_parametres_em` sont les mêmes pour tous.
 
-**Alerte attendue.** Le Security Advisor de Supabase signale ces 4 vues (« Security Definer View »,
+**Alerte attendue.** Le Security Advisor de Supabase signale ces 5 vues (« Security Definer View »,
 `security_definer_view`). C'est voulu : ne pas les repasser en `security_invoker = true`, l'EM ne
 les lirait plus. La même alerte sur **toute autre vue** est une anomalie à corriger.
 
@@ -53,15 +56,15 @@ les lirait plus. La même alerte sur **toute autre vue** est une anomalie à cor
 - Passer aussi `bureau.v_active_role_assignments` en `security_invoker = false` : `v_public_bureau`
   s'appuyait dessus, et Postgres vérifie les droits du lecteur sur les tables d'une vue
   `security_invoker = true`, même appelée depuis une vue qui ne l'est pas. On a préféré que
-  `v_public_bureau` lise directement ses tables, pour ne pas ouvrir une cinquième vue.
+  `v_public_bureau` lise directement ses tables, pour ne pas ouvrir une vue de plus.
 - Filtrer dans la base sur un réglage de session : l'API EM poserait elle-même ce réglage, la
   protection ne vaudrait pas mieux que son propre filtre.
 
 ## Conséquences
 
 - Le filtre sur le membre connecté reste une règle de l'API EM, avec un test côté EM.
-- Ajouter une colonne à l'une de ces 4 vues, c'est la montrer à l'EM : à décider comme tel.
-- Un `create or replace view` sur l'une des 4 vues doit garder `with (security_invoker = false)` ;
+- Ajouter une colonne à l'une de ces 5 vues, c'est la montrer à l'EM : à décider comme tel.
+- Un `create or replace view` sur l'une des 5 vues doit garder `with (security_invoker = false)` ;
   sur toute autre vue, `with (security_invoker = true)`. Sans l'option, Postgres revient au mode
   par défaut, `false`.
 - Le filtre « attribution en cours » est écrit dans `v_active_role_assignments` et dans
@@ -71,3 +74,5 @@ les lirait plus. La même alerte sur **toute autre vue** est une anomalie à cor
   (EB-007) était restée ouverte, EB-108 la ferme.
 - Ordre d'application : migration EM (`em_api`), puis migration EB. Sans le rôle, la migration EB
   s'arrête avec un message clair et n'applique rien.
+- Un paramètre de plus pour l'EM, c'est une migration qui ajoute sa clé à `v_parametres_em` et insère
+  sa valeur par défaut. Un test compare la vue au registre de l'API EB.

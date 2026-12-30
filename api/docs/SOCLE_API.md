@@ -84,6 +84,7 @@ Parties et droits spéciaux : `bureau.rights_catalog` (liste complète dans la d
 7. [Mes notifications](#7-get-apiv1menotifications)
 8. [Rôles et droits](#8-rôles-et-droits-eb-009)
 9. [Journal d'audit](#9-journal-daudit-eb-012)
+10. [Paramètres par module](#10-paramètres-par-module-eb-015)
 
 ---
 
@@ -113,7 +114,8 @@ s'en sert pour afficher ou masquer, jamais pour autoriser.
       "commission_id": "00000000-0000-4000-8000-0000000000c1"
     }
   ],
-  "navigation": ["accueil", "seances", "tresorerie", "plus"]
+  "navigation": ["accueil", "seances", "tresorerie", "plus"],
+  "settings_tabs": []
 }
 ```
 
@@ -121,6 +123,8 @@ s'en sert pour afficher ou masquer, jamais pour autoriser.
 - `navigation` : `accueil` et `plus` toujours ; `seances` avec une lecture sur le module séances ;
   `membres` avec la lecture de `secretariat.membres` ; `tresorerie` avec une lecture sur le module
   trésorerie. L'admin a tout.
+- `settings_tabs` : onglets de l'écran Paramètres que la personne peut lire (§10). Vide : pas d'entrée
+  « Paramètres » dans le menu.
 - Le menu complet (ordinateur et « Plus ») est déduit de `rights` par `web/src/app/navigation.ts`.
 
 **Erreurs** : `401 non_connecte`, `403 adresse_non_manssuetude`, `403 acces_refuse`.
@@ -337,7 +341,7 @@ l'auteur et affichée telle quelle dans l'écran Journal : jamais de donnée per
 | 409    | `droit_existant`        | La personne a déjà ce droit ponctuel, au même niveau       |
 | 409    | `membre_inactif`        | La personne n'est pas un membre actif                      |
 | 409    | `nom_deja_pris`         | Un autre rôle, même archivé, porte ce nom                  |
-| 409    | `partie_reservee`       | `socle.roles` ne se donne pas                              |
+| 409    | `partie_reservee`       | `socle.roles` et `pilotage.parametres` ne se donnent pas   |
 | 409    | `pas_responsable`       | La personne ne dirige pas cette commission                 |
 | 409    | `role_actif`            | Réactivation d'un rôle qui n'est pas archivé               |
 | 409    | `role_archive`          | Rôle archivé : ni modifiable, ni attribuable               |
@@ -420,6 +424,65 @@ table tracée sans libellé fait échouer `tests/test_journal_db.py`.
 
 **Erreurs** : `404 introuvable` (ligne inconnue), `422 donnees_invalides` (paramètre inconnu, période
 à l'envers, recherche trop courte).
+
+---
+
+## 10. Paramètres par module (EB-015)
+
+Une valeur par ligne de `bureau.settings`. La liste des paramètres est dans le code, à un seul
+endroit : `api/app/modules/socle/parametres_registry.py`. L'écran, les droits, les contrôles et les
+libellés du journal en découlent.
+
+| Route                               | Droit                                                              |
+| ----------------------------------- | ------------------------------------------------------------------ |
+| `GET /api/v1/parametres`            | Personne connectée ; seulement ce qu'elle peut lire                |
+| `PATCH /api/v1/parametres/{module}` | Modification sur la partie de chaque paramètre envoyé, sinon admin |
+
+- **Onglets** : « Général » pour l'admin, même vide ; un module dès qu'un de ses paramètres est
+  lisible. Un paramètre de « Général » n'a pas de partie : seul l'admin le lit et le modifie.
+- `pilotage.parametres` ne donne aucun droit ici et ne s'attribue plus : les paramètres d'un module
+  suivent les droits de ce module.
+- **`GET`** renvoie par onglet `module`, `label` et `settings` : libellé, aide, type (`integer`,
+  `text`, `flag`, `choice`), bornes, valeur, valeur par défaut, `can_edit`, dernière modification.
+- **Valeur par défaut** : celle du registre tant que rien n'est enregistré, ou si la valeur
+  enregistrée ne respecte plus les bornes du code.
+
+```json
+{ "values": { "places_par_defaut": 25 }, "reason": "Salle plus petite" }
+```
+
+- **Tout ou rien** : une valeur refusée, et rien n'est enregistré. Réponse `204`.
+- **Journal** : une ligne par paramètre réellement changé, avec l'auteur et la raison. La première
+  modification d'un paramètre jamais enregistré n'a pas d'« avant ».
+- Le droit est relu après le verrou : retiré entre-temps, la modification est refusée.
+
+| Statut | `code`              | Quand                                                     |
+| ------ | ------------------- | --------------------------------------------------------- |
+| 403    | `droit_insuffisant` | Pas le droit de modifier un des paramètres envoyés        |
+| 404    | `introuvable`       | Module ou paramètre inconnu                               |
+| 409    | `aucun_changement`  | Toutes les valeurs sont déjà celles en place              |
+| 422    | `donnees_invalides` | Valeur hors bornes ou d'un mauvais type, ou rien d'envoyé |
+| 422    | `motif_obligatoire` | Raison absente ou vide                                    |
+
+### Paramètres en place
+
+| Paramètre                          | Bornes             | Partie            | Lu par l'EM | Effet       |
+| ---------------------------------- | ------------------ | ----------------- | ----------- | ----------- |
+| `seances.places_par_defaut` (30)   | 1 à 200            | `seances.seances` | Non         | Avec EB-025 |
+| `seances.message_seance_complete`  | 1 à 500 caractères | `seances.seances` | Oui         | Avec EM-016 |
+| `seances.message_scan_non_inscrit` | 1 à 500 caractères | `seances.seances` | Oui         | Avec EM-017 |
+
+### Ajouter un paramètre
+
+1. Une entrée `Setting(...)` dans `SETTINGS_LIST`. Rien à faire côté web.
+2. Pour le lire dans un module : `get_setting(db, PLACES_PAR_DEFAUT)`.
+3. S'il est lu par l'EM : `read_by_em=True` et une migration qui ajoute sa clé à
+   `bureau.v_parametres_em` et insère sa valeur par défaut
+   ([décision 0017](../../docs/decisions/0017-vues-em-api.md)). Un test compare le registre et la vue.
+4. Quand la valeur prend effet, retirer `pending` : l'écran dit « Sans effet pour l'instant » tant
+   qu'il est là.
+
+Jamais de secret ni de donnée personnelle dans un paramètre.
 
 ---
 

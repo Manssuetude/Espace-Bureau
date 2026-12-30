@@ -99,12 +99,13 @@ un droit à quelqu'un d'autre. Tous les rôles, sauf admin, ont la **lecture de 
 
 Ne sont donnés à aucun rôle par défaut, donc réservés à l'admin jusqu'à ce qu'il les donne :
 
-- `socle.roles`, qui ne se donne à personne (voir « Écran Rôles ») ;
+- `socle.roles`, qui ne se donne à personne (voir « Écran Rôles »), et `pilotage.parametres` depuis
+  EB-015 (voir « Écran Paramètres ») ;
 - ★`capacites_commissions` (onglet « Capacités ») ;
 - ★`noter_seances` (« Noter les séances ») ;
 - `secretariat.membres` en modification et `secretariat.retours` ;
 - `seances.*` en modification (séances, événements, programme, ressources, Awards) ;
-- `engagement`, `projets.projets` et `pilotage.parametres` en modification.
+- `engagement` et `projets.projets` en modification.
 
 **Règle de procédure :** le responsable Process est admin d'office. L'admin lui attribue le rôle
 `admin` à sa prise de fonction et le retire à son départ. Rien ne le fait automatiquement : aucune
@@ -128,6 +129,13 @@ donnée fiable ne désigne la commission Process.
   L'historique d'une personne vient des attributions et des droits ponctuels ; les changements de
   grille, de rôle et d'adresse se consulteront avec EB-012.
 - **À reprendre par EB-022** : suspendre le dernier admin couperait aussi l'accès de tous.
+
+## Écran Paramètres (EB-015, 30/12/2026)
+
+- Un paramètre suit les droits de la partie de module à laquelle il est rattaché : lecture pour le
+  voir, modification pour le changer. L'onglet « Général » est réservé au rôle admin.
+- `pilotage.parametres` reste dans la liste mais ne se donne plus : un droit unique sur tous les
+  paramètres contournerait les droits de chaque module.
 
 ## Écran Commissions (EB-010, 30/12/2026)
 

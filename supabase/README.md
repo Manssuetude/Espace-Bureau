@@ -16,6 +16,7 @@ La référence du schéma est [`docs/schema-workspace/`](../docs/schema-workspac
 | [`202612291000_taches_planifiees.sql`](migrations/202612291000_taches_planifiees.sql)                   | Suivi des tâches planifiées (`bureau.scheduled_runs`, `bureau.scheduled_task_runs`), verrou d'une exécution par jour pour le cron (COM-015, [décision 0016](../docs/decisions/0016-taches-planifiees.md)) ; test : `tests/202612291000_taches_planifiees_test.sql` |
 | [`202612291400_horodatage_taches.sql`](migrations/202612291400_horodatage_taches.sql)                   | Début et fin réels des tâches planifiées (`clock_timestamp()`, `now()` étant figé pendant une transaction) (COM-015) ; test : `tests/202612291400_horodatage_taches_test.sql`                                                                                      |
 | [`202612291800_vues_em_api.sql`](migrations/202612291800_vues_em_api.sql)                               | `em_api` (API EM) lit 4 vues, passées en `security_invoker = false`, et rien d'autre (EB-108, [décision 0017](../docs/decisions/0017-vues-em-api.md)) ; prérequis : rôle `em_api` (EM-065) ; test : `tests/202612291800_vues_em_api_test.sql`                      |
+| [`202612302200_parametres_em.sql`](migrations/202612302200_parametres_em.sql)                           | `em_api` lit les paramètres qui le concernent par `bureau.v_parametres_em` ; valeurs par défaut des deux messages (EB-015, [décision 0017](../docs/decisions/0017-vues-em-api.md)) ; test : `tests/202612302200_parametres_em_test.sql`                            |
 
 La migration des schémas crée, dans une seule transaction et dans cet ordre :
 
@@ -45,13 +46,13 @@ Erreurs levées par la base (`sqlerrm`) : `motif_obligatoire`, `suppression_inte
 
 ```mermaid
 flowchart LR
-  EM[API EM] -->|rôle em_api, filtre user_id| V[4 vues : v_situation_membre, v_mois_dus, v_historique_cotisations, v_public_bureau]
+  EM[API EM] -->|rôle em_api, filtre user_id| V[5 vues : v_situation_membre, v_mois_dus, v_historique_cotisations, v_public_bureau, v_parametres_em]
   EB[API EB] -->|rôle eb_api| T[tables bureau et tresorerie]
   T -->|trigger| A[bureau.audit_log]
   X[anon, authenticated] -. aucun droit, RLS sans règle .-> T
 ```
 
-À retenir : seules les deux API touchent `bureau` et `tresorerie`. L'EM ne lit que 4 vues et filtre elle-même sur le membre connecté. Tout ce qui s'écrit passe par le trigger d'audit.
+À retenir : seules les deux API touchent `bureau` et `tresorerie`. L'EM ne lit que 5 vues et filtre elle-même sur le membre connecté. Tout ce qui s'écrit passe par le trigger d'audit.
 
 ## Règles
 
@@ -61,7 +62,7 @@ flowchart LR
 - Un fichier fusionné n'est **jamais modifié** : une correction est une nouvelle migration.
 - Chaque nouvelle table : RLS activée, trigger `updated_at`, trigger d'audit, `created_at`, `updated_at`. Les règles RLS par droit du module viendront avec EB-007 ; d'ici là, la RLS est activée sans règle (tout accès direct est refusé).
 - Chaque nouvelle table utilisée par l'EB (dans `bureau`, `tresorerie` ou `public`) reçoit ses droits pour `eb_api` dans la même migration, d'après `qui_ecrit_quoi.csv` : SELECT, et INSERT, UPDATE si l'EB l'écrit. Jamais DELETE sans décision.
-- Chaque nouvelle vue est en `security_invoker = true`. Seules exceptions : les 4 vues lues par l'EM ([décision 0017](../docs/decisions/0017-vues-em-api.md)).
+- Chaque nouvelle vue est en `security_invoker = true`. Seules exceptions : les 5 vues lues par l'EM ([décision 0017](../docs/decisions/0017-vues-em-api.md)).
 - Chaque nouvelle fonction : `revoke execute ... from public` dans la même migration (Postgres l'ouvre à tous par défaut).
 - Chaque nouvelle table `tresorerie` reçoit aussi les triggers `refuse_delete`, `refuse_truncate` et `require_reason`.
 - Une suppression ou un renommage de colonne se fait en **deux pull requests** : la première ajoute la nouvelle colonne et migre les données, la seconde retire l'ancienne une fois le code qui la lisait fusionné et déployé.
