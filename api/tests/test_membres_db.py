@@ -82,3 +82,41 @@ def test_pourcent_et_souligne_sans_sens_particulier(world: World, tag: str):
     world.person(f"{tag} Un")
     assert names(world, world.admin, "%25") == [] or "%" in names(world, world.admin, "%25")[0]
     assert names(world, world.admin, f"{tag}_Un") == []
+
+
+# -- Fiche (EB-021) -----------------------------------------------------------------------------
+
+
+def test_fiche_et_coordonnees_selon_le_droit(world: World, tag: str):
+    by, person = secretary(world), world.person(f"{tag} Fiche")
+    reader = world.person("lecteur")
+    world.assign(reader, world.role_id("tresorier"))
+    commission = world.commission(person)
+    with world.engine.begin() as db:
+        world.audit(db, person)
+        db.execute(text("update public.users set phone = '0600000000', city = 'Ville' where id = :u"), {"u": person})
+        db.execute(text("update public.commission_members set left_at = now() where user_id = :u"), {"u": person})
+
+    detail = world.ok("GET", f"/membres/{person}", by=by)
+    assert (detail["last_name"], detail["status"], detail["commissions"]) == (f"{tag} Fiche", "active", [])
+    assert [(item["commission_id"], item["role"]) for item in detail["former_commissions"]] == [
+        (str(commission), "leader")
+    ]
+    assert detail["contact"] == {
+        "email": f"{person.hex}@example.test",
+        "personal_email": None,
+        "phone": "0600000000",
+        "address": None,
+        "postal_code": None,
+        "city": "Ville",
+    }
+    seen = world.ok("GET", f"/membres/{person}", by=reader)
+    assert seen["contact"] is None
+    assert "0600000000" not in str(seen)
+    assert "birth_date" not in str(detail) and "emergency_contact" not in str(detail)
+
+
+def test_fiche_inconnue_ou_d_un_invite(world: World, tag: str):
+    guest = world.person(f"{tag} Invitée", role="guest")
+    for person in (guest, uuid4()):
+        world.refused(404, "introuvable", "GET", f"/membres/{person}")

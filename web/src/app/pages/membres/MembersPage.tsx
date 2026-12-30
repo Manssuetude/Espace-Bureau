@@ -1,6 +1,7 @@
 import { useState } from "react";
-import { Route, Routes } from "react-router-dom";
+import { Link, Route, Routes } from "react-router-dom";
 
+import { MemberPage } from "@/app/pages/membres/MemberPage";
 import { CommissionBadges, StatusBadge } from "@/app/pages/membres/labels";
 import { NotFoundPage } from "@/app/pages/MessagePages";
 import { formatMomentDay, fullName } from "@/app/pages/roles/labels";
@@ -8,7 +9,7 @@ import { Avatar } from "@/app/shell/Avatar";
 import { Badge, Banner, Button, type DataColumn, DataView, Select, TextField } from "@/components/common";
 import type { Member, MemberFilter } from "@/modules/secretariat/api";
 import { useDownloadMembers, useMembers, useSettled } from "@/modules/secretariat/hooks";
-import { apiErrorMessage } from "@/modules/socle/api";
+import { apiErrorMessage, type MyRights } from "@/modules/socle/api";
 
 const FILTERS: { value: MemberFilter; label: string }[] = [
   { value: "tous", label: "Tous les membres" },
@@ -26,7 +27,9 @@ const COLUMNS: DataColumn<Member>[] = [
     render: (member) => (
       <span className="flex items-center gap-3">
         <Avatar member={member} />
-        <span className="font-semibold">{fullName(member)}</span>
+        <Link to={`/membres/${member.id}`} className="inline-flex min-h-target items-center font-semibold">
+          {fullName(member)}
+        </Link>
         {member.is_admin && <Badge tone="info">Administrateur</Badge>}
       </span>
     ),
@@ -133,10 +136,11 @@ function MemberList() {
   );
 }
 
-export function MembersPage() {
+export function MembersPage({ rights }: { rights: MyRights }) {
   return (
     <Routes>
       <Route index element={<MemberList />} />
+      <Route path=":memberId" element={<MemberPage rights={rights} />} />
       <Route path="*" element={<NotFoundPage />} />
     </Routes>
   );

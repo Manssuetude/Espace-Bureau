@@ -1,7 +1,13 @@
 import { keepPreviousData, useMutation, useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 
-import { downloadMembers, fetchMembers, type MemberCriteria, searchMembers } from "@/modules/secretariat/api";
+import {
+  downloadMembers,
+  fetchMember,
+  fetchMembers,
+  type MemberCriteria,
+  searchMembers,
+} from "@/modules/secretariat/api";
 
 export const SEARCH_MIN_LENGTH = 2;
 const TYPING_DELAY_MS = 300;
@@ -46,5 +52,9 @@ export const useMembers = (criteria: MemberCriteria & { page: number }) =>
     queryFn: ({ signal }) => fetchMembers(criteria, signal),
     placeholderData: keepPreviousData,
   });
+
+/** Fiche d'un membre (EB-021). */
+export const useMember = (id: string) =>
+  useQuery({ queryKey: ["membres", "fiche", id], queryFn: () => fetchMember(id) });
 
 export const useDownloadMembers = () => useMutation({ mutationFn: downloadMembers });

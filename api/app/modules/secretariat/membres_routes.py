@@ -1,16 +1,26 @@
-"""Routes de l'écran Membres (EB-020). Le texte cherché n'est jamais journalisé."""
+"""Routes des écrans Membres (EB-020, EB-021). Le texte cherché n'est jamais journalisé."""
 
 import unicodedata
 from datetime import datetime
+from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query, Response
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
-from app.core.security import get_now, require_right
+from app.core.security import CurrentUser, get_current_user, get_now, require_right
 from app.modules.secretariat.membres_export import members_workbook
 from app.modules.secretariat.membres_repositories import MembersRepository
-from app.modules.secretariat.membres_schemas import MemberFilter, MemberOrder, MemberRead, MembersPageRead
+from app.modules.secretariat.membres_schemas import (
+    ContactRead,
+    FormerCommissionRead,
+    MemberDetailRead,
+    MemberFilter,
+    MemberOrder,
+    MemberRead,
+    MembersPageRead,
+)
+from app.modules.socle.roles_services import not_found
 from app.modules.socle.scheduling import paris_day
 
 PAGE_SIZE = 25
@@ -64,4 +74,27 @@ def export_members(
         members_workbook(rows),
         media_type=EXCEL,
         headers={"Content-Disposition": f'attachment; filename="{name}"', "Cache-Control": "no-store"},
+    )
+
+
+def can_see_contact(user: CurrentUser) -> bool:
+    """Tout le Bureau lit la liste des membres : leurs coordonnées demandent un droit de modification,
+    sur les fiches ou sur les statuts (par défaut : admin, président, secrétaire, Intégration)."""
+    return any(user.has_right("secretariat", part, "write") for part in ("membres", "statut_membres"))
+
+
+@router.get("/{member_id}", response_model=MemberDetailRead)
+def get_member(
+    member_id: UUID,
+    user: CurrentUser = Depends(get_current_user),
+    repository: MembersRepository = Depends(get_members_repository),
+) -> MemberDetailRead:
+    """Fiche : identité, statut, commissions, et coordonnées selon le droit. Un invité donne 404."""
+    member = repository.find_member(member_id)
+    if member is None:
+        raise not_found()
+    return MemberDetailRead(
+        **vars(member),
+        former_commissions=[FormerCommissionRead(**row) for row in repository.list_former_commissions(member_id)],
+        contact=ContactRead(**repository.find_contact(member_id)) if can_see_contact(user) else None,
     )

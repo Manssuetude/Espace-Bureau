@@ -1,4 +1,5 @@
 import { useCallback, useRef, useState } from "react";
+import { Link } from "react-router-dom";
 
 import { Avatar } from "@/app/shell/Avatar";
 import { Icon } from "@/app/shell/Icon";
@@ -6,7 +7,7 @@ import { useDismiss } from "@/app/shell/useDismiss";
 import { ErrorState, LoadingState } from "@/components/common";
 import { SEARCH_MIN_LENGTH, useMemberSearch } from "@/modules/secretariat/hooks";
 
-/** Recherche rapide d'un membre actif (EB-014). Les résultats s'ouvriront avec la fiche (EB-021). */
+/** Recherche rapide d'un membre actif (EB-014). Un résultat ouvre sa fiche (EB-021). */
 export function MemberSearch() {
   const [text, setText] = useState("");
   const [open, setOpen] = useState(false);
@@ -54,18 +55,27 @@ export function MemberSearch() {
               </p>
               <ul className="py-1">
                 {data.items.map((member) => (
-                  <li key={member.id} className="flex items-center gap-3 px-4 py-2">
-                    <Avatar member={member} />
-                    <span className="min-w-0">
-                      <span className="block truncate text-sm font-semibold">
-                        {member.first_name} {member.last_name}
-                      </span>
-                      {member.commissions.length > 0 && (
-                        <span className="block truncate text-xs text-ui-text-muted">
-                          {member.commissions.join(", ")}
+                  <li key={member.id}>
+                    <Link
+                      to={`/membres/${member.id}`}
+                      className="flex items-center gap-3 px-4 py-2 hover:bg-ui-surface-muted focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ui-primary/40"
+                      onClick={() => {
+                        setText("");
+                        close();
+                      }}
+                    >
+                      <Avatar member={member} />
+                      <span className="min-w-0">
+                        <span className="block truncate text-sm font-semibold">
+                          {member.first_name} {member.last_name}
                         </span>
-                      )}
-                    </span>
+                        {member.commissions.length > 0 && (
+                          <span className="block truncate text-xs text-ui-text-muted">
+                            {member.commissions.join(", ")}
+                          </span>
+                        )}
+                      </span>
+                    </Link>
                   </li>
                 ))}
               </ul>

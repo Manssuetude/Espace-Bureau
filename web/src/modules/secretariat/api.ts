@@ -43,6 +43,31 @@ export interface Member {
   commissions: MemberCommission[];
 }
 
+/** Coordonnées : seul le membre les modifie, dans l'Espace Membre. */
+export interface MemberContact {
+  email: string;
+  personal_email: string | null;
+  phone: string | null;
+  address: string | null;
+  postal_code: string | null;
+  city: string | null;
+}
+
+export interface FormerCommission {
+  id: string;
+  commission_id: string;
+  name: string;
+  role: MemberCommission["role"];
+  joined_at: string;
+  left_at: string;
+}
+
+export interface MemberDetail extends Member {
+  former_commissions: FormerCommission[];
+  /** Vide pour qui n'a pas à contacter les membres. */
+  contact: MemberContact | null;
+}
+
 export interface MembersPage {
   items: Member[];
   total: number;
@@ -57,6 +82,10 @@ export async function fetchMembers(
   signal?: AbortSignal,
 ): Promise<MembersPage> {
   return (await apiClient.get<MembersPage>(MEMBERS, { params: criteria, signal })).data;
+}
+
+export async function fetchMember(id: string): Promise<MemberDetail> {
+  return (await apiClient.get<MemberDetail>(`${MEMBERS}/${id}`)).data;
 }
 
 /** Télécharge la liste filtrée entière. */
