@@ -51,6 +51,10 @@ comme Framework Preset dans le tableau de bord. La procédure du
 [README, section « Environnements »](../../README.md#environnements) dit comment les vérifier
 après le premier déploiement.
 
+**Mise à jour du 30/12/2026** : le repli vers `index.html` posé à la racine échouait en ligne (404).
+Il est maintenant dans les règles du service `web`
+([README, « Adresses profondes »](../../README.md#adresses-profondes-repli-spa)).
+
 **On refait le point avant la mise en production.** Si Services pose problème (bêta retirée,
 comportement qui change, limite gênante), le repli est de **revenir à deux projets Vercel**, `web`
 et `api`, **sans changer le code** : les routes de l'API gardent leur préfixe `/api`, et le front

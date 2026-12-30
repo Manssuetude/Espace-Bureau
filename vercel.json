@@ -4,7 +4,10 @@
   "services": {
     "web": {
       "root": "web/",
-      "framework": "vite"
+      "framework": "vite",
+      "rewrites": [
+        { "source": "/((?!.*\\.[^/]*$).*)", "destination": "/index.html" }
+      ]
     },
     "api": {
       "root": "api/",
@@ -17,10 +20,6 @@
   },
   "rewrites": [
     { "source": "/api/(.*)", "destination": { "service": "api" } },
-    {
-      "source": "/((?!.*\\.[^/]*$).*)",
-      "destination": { "service": "web", "path": "/index.html" }
-    },
     { "source": "/(.*)", "destination": { "service": "web" } }
   ],
   "crons": [{ "path": "/api/v1/cron/tick", "schedule": "0 6 * * *" }]
