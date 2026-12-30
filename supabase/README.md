@@ -69,14 +69,7 @@ flowchart LR
 
 ## Tester en local
 
-Sur un Postgres local (16 ou plus) où les tables de `public` existent :
-
-```bash
-psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/202612231200_schemas_bureau_tresorerie.sql
-psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/202612231200_schemas_bureau_tresorerie_test.sql
-```
-
-Le test tourne dans une transaction annulée, avec des données fictives. Il vérifie : RLS sur chaque table, aucun droit pour `anon` et `authenticated`, trigger d'audit, motif obligatoire, suppression refusée, exercice clôturé, commission obligatoire pour une dépense, répartition des paiements (RG-04), journal immuable. Chaque contrôle affiche `OK` ; le premier échec arrête le script avec `ECHEC`.
+Le script [`tests/run_sql_tests.sh`](tests/run_sql_tests.sh) passe les migrations de l'EM, celles de l'EB, puis tous les tests, sur un Postgres 17 jetable. La CI lance le même script (job `sql`). Mode d'emploi : [`tests/README.md`](tests/README.md).
 
 ## Appliquer en dev et en production
 

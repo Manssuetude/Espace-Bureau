@@ -40,6 +40,51 @@ jobs:
       - run: ruff format --check .
       - run: pytest
 
+  # SQL tests of supabase/tests on a throwaway Postgres 17, the version of the dev database (EB-109).
+  # EM migrations (schema public) first, then EB migrations. No secret, no remote database.
+  sql:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          # Same superuser name as Supabase: the postgres role is created without superuser rights.
+          POSTGRES_USER: supabase_admin
+          # A service starts before any step can generate a password. Throwaway database.
+          POSTGRES_PASSWORD: ci-${{ github.run_id }}-${{ github.run_attempt }}
+          POSTGRES_DB: eb_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U supabase_admin -d eb_test"
+          --health-interval 2s
+          --health-timeout 5s
+          --health-retries 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      # Public repository: cloned without a token.
+      - name: Clone espace-membre (develop)
+        run: |
+          git clone --quiet --depth 1 --branch develop https://github.com/Manssuetude/espace-membre.git "$RUNNER_TEMP/espace-membre"
+          git -C "$RUNNER_TEMP/espace-membre" log -1 --format='espace-membre %H %cI'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install the EM API dependencies
+        run: pip install -q -r "$RUNNER_TEMP/espace-membre/api/requirements.txt"
+      - name: Migrations and SQL tests
+        env:
+          EM_API_DIR: ${{ runner.temp }}/espace-membre/api
+          PGHOST: 127.0.0.1
+          PGDATABASE: eb_test
+          PGPASSWORD: ci-${{ github.run_id }}-${{ github.run_attempt }}
+        run: supabase/tests/run_sql_tests.sh
+
   docs:
     runs-on: ubuntu-latest
     steps:
