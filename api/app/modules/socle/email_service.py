@@ -85,6 +85,18 @@ def send_email(to: str, subject: str, text: str, html: str | None, purpose: str)
     return True
 
 
+def deliver_email(to: str, subject: str, text: str, html: str, purpose: str) -> bool:
+    """Mail à un membre : Resend, ou la console en local. Faux si l'envoi est indisponible ou échoue."""
+    mode = delivery_mode()
+    if mode is DeliveryMode.CONSOLE:
+        print(f"[mail] {subject}\n{text}", flush=True)  # noqa: T201 : local seulement
+        return True
+    if mode is DeliveryMode.UNAVAILABLE:
+        logger.warning("Envoi %s impossible : Resend non configuré.", purpose)
+        return False
+    return send_email(to, subject, text, html, purpose)
+
+
 def send_with_resend(email: str, code: str) -> bool:
     text, html = _bodies(code)
     return send_email(email, SUBJECT, text, html, "du code de connexion")

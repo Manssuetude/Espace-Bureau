@@ -71,7 +71,9 @@ def list_visible(repository: CommissionsRepository, user: CurrentUser) -> list[C
     ]
 
 
-def read_commission(repository: CommissionsRepository, user: CurrentUser, commission_id: UUID) -> CommissionRead:
+def read_commission(
+    repository: CommissionsRepository, user: CurrentUser, commission_id: UUID, rejection_template: str
+) -> CommissionRead:
     row = repository.find_commission(commission_id)
     if row is None:
         raise not_found()
@@ -84,6 +86,7 @@ def read_commission(repository: CommissionsRepository, user: CurrentUser, commis
         team=[member for member in team if member["left_at"] is None],
         former_members=[member for member in team if member["left_at"] is not None],
         permissions=permissions,
+        rejection_template=rejection_template if permissions.manage_team else None,
     )
 
 

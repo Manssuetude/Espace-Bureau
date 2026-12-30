@@ -124,8 +124,40 @@ PLACES_PAR_DEFAUT = Setting(
     pending="Sans effet pour l'instant : servira à la création des séances dans l'Espace Bureau.",
 )
 
+RAPPEL_CANDIDATURE_RESPONSABLE = Setting(
+    "seances",
+    "rappel_candidature_responsable_jours",
+    "Candidature sans réponse : rappel au responsable et au vice (jours)",
+    Integer(min=1, max=90),
+    7,
+    part="commissions",
+    help="Un seul rappel par candidature, dans les notifications.",
+)
+RAPPEL_CANDIDATURE_BUREAU = Setting(
+    "seances",
+    "rappel_candidature_bureau_jours",
+    "Candidature sans réponse : rappel au Bureau (jours)",
+    Integer(min=1, max=90),
+    14,
+    part="commissions",
+    help="Aux personnes qui peuvent modifier toutes les commissions. Un seul rappel par candidature.",
+)
+TEXTE_REFUS_CANDIDATURE = Setting(
+    "seances",
+    "texte_refus_candidature",
+    "Texte proposé pour refuser une candidature",
+    Text(max_length=500),
+    "Merci pour ta candidature. La commission ne peut pas accueillir de nouveau membre pour le moment. "
+    "Tu peux candidater de nouveau plus tard.",
+    part="commissions",
+    help="Le responsable peut le modifier avant l'envoi. Le membre le lit tel quel.",
+)
+
 SETTINGS_LIST = (
     PLACES_PAR_DEFAUT,
+    RAPPEL_CANDIDATURE_RESPONSABLE,
+    RAPPEL_CANDIDATURE_BUREAU,
+    TEXTE_REFUS_CANDIDATURE,
     Setting(
         "seances",
         "message_seance_complete",

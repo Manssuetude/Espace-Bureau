@@ -10,6 +10,7 @@ from datetime import datetime
 from uuid import UUID
 
 from sqlalchemy import text
+from sqlalchemy.engine import Connection
 from sqlalchemy.orm import Session
 
 
@@ -21,7 +22,7 @@ class Device:
 
 
 class DeviceRepository:
-    def __init__(self, db: Session) -> None:
+    def __init__(self, db: Session | Connection) -> None:
         self.db = db
 
     def save(self, user_id: UUID, endpoint: str, keys: dict[str, str]) -> bool:

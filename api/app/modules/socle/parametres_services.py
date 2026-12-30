@@ -4,6 +4,7 @@ import logging
 from datetime import datetime
 from typing import Any
 
+from sqlalchemy.engine import Connection
 from sqlalchemy.orm import Session
 
 from app.core.errors import ApiError
@@ -41,7 +42,7 @@ def effective_value(setting: Setting, stored: StoredSetting | None) -> Any:
         return setting.default
 
 
-def get_setting(db: Session, setting: Setting) -> Any:
+def get_setting(db: Session | Connection, setting: Setting) -> Any:
     """Pour les autres modules : `get_setting(db, PLACES_PAR_DEFAUT)`."""
     return effective_value(setting, SettingsRepository(db).list_stored().get((setting.module, setting.key)))
 

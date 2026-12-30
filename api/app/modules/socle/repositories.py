@@ -70,10 +70,48 @@ class NotificationRow:
 
 
 class NotificationRepository:
-    """Lecture de public.notifications (EB-014). La création et le marquage « lu » relèvent de COM-013."""
+    """public.notifications (EB-014, EB-023). Le marquage « lu » et les préférences relèvent de COM-013."""
 
-    def __init__(self, db: Session) -> None:
+    def __init__(self, db: Session | Connection) -> None:
         self.db = db
+
+    def create(
+        self,
+        recipient_id: UUID,
+        domain: str,
+        type_: str,
+        title: str,
+        body: str,
+        link: str | None,
+        email_status: str = "none",
+    ) -> UUID:
+        return self.db.execute(
+            text(
+                "insert into public.notifications (recipient_id, domain, type, title, body, link, email_status) "
+                "values (:recipient, :domain, :type, :title, :body, :link, :email_status) returning id"
+            ),
+            {
+                "recipient": recipient_id,
+                "domain": domain,
+                "type": type_,
+                "title": title,
+                "body": body,
+                "link": link,
+                "email_status": email_status,
+            },
+        ).scalar_one()
+
+    def exists(self, type_: str, link: str) -> bool:
+        return self.db.execute(
+            text("select exists (select 1 from public.notifications where type = :type and link = :link)"),
+            {"type": type_, "link": link},
+        ).scalar_one()
+
+    def set_email_status(self, notification_id: UUID, status: str) -> None:
+        self.db.execute(
+            text("update public.notifications set email_status = :status where id = :id"),
+            {"id": notification_id, "status": status},
+        )
 
     def list_latest(self, recipient_id: UUID, limit: int) -> list[NotificationRow]:
         rows = self.db.execute(
