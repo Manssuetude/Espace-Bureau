@@ -35,6 +35,8 @@ interface FakeSubscription {
 const realAdapter = apiClient.defaults.adapter;
 let calls: { method: string; path: string; body: unknown }[];
 let refused: Set<string>;
+/** Réponses successives de l'API : connaissait-elle déjà cet appareil ? Vrai ensuite. */
+let known: boolean[];
 let subscription: FakeSubscription | null;
 let permission: NotificationPermission;
 let answerPermission: NotificationPermission;
@@ -81,6 +83,7 @@ function installBrowser() {
 beforeEach(() => {
   calls = [];
   refused = new Set();
+  known = [];
   subscription = null;
   permission = "default";
   answerPermission = "granted";
@@ -110,6 +113,7 @@ beforeEach(() => {
       };
       throw new AxiosError("refus", "ERR_BAD_RESPONSE", config, null, reply(503, data));
     }
+    if (path === "/me/appareils") return reply(200, { already_known: known.shift() ?? true });
     const answers: Record<string, unknown> = {
       "/me/droits": RIGHTS,
       "/me/notifications": { items: [], unread_count: 0 },
@@ -160,7 +164,35 @@ test("rien n'est demandé à l'ouverture ; un clic active, un autre désactive",
   await userEvent.click(bell.getByRole("button", { name: "Désactiver" }));
   expect(await bell.findByRole("button", { name: "Activer les notifications" })).toBeInTheDocument();
   expect(calls[1]).toMatchObject({ method: "post", path: "/me/appareils/retrait" });
-  expect(subscription).toBeNull();
+  // Gardé par le navigateur pour resservir : en recréer un aussitôt en donne parfois un déjà expiré.
+  const kept = subscription;
+  expect(kept).not.toBeNull();
+  await userEvent.click(bell.getByRole("button", { name: "Activer les notifications" }));
+  expect(await bell.findByText("Notifications activées sur cet appareil.")).toBeInTheDocument();
+  expect(subscription).toBe(kept);
+});
+
+test("retrait refusé par l'API : l'abonnement est annulé dans le navigateur", async () => {
+  subscription = subscriptionWith([1, 2, 3]);
+  permission = "granted";
+  storage.set(OWNER, ME);
+  refused.add("/me/appareils/retrait");
+  open();
+  const bell = await openBell();
+  await userEvent.click(await bell.findByRole("button", { name: "Désactiver" }));
+  await waitFor(() => expect(subscription).toBeNull());
+  expect(storage.size).toBe(0);
+});
+
+test("appareil retiré par l'API car expiré : un abonnement neuf est pris à l'ouverture", async () => {
+  const expired = (subscription = subscriptionWith([1, 2, 3], "https://fcm.googleapis.com/fcm/send/expire"));
+  permission = "granted";
+  storage.set(OWNER, ME);
+  known = [false, false];
+  open();
+  await waitFor(() => expect(calls).toHaveLength(2));
+  expect(subscription).not.toBe(expired);
+  expect(calls[1].body).toMatchObject({ endpoint: "https://fcm.googleapis.com/fcm/send/fictif" });
 });
 
 test("autorisation refusée : aucun abonnement, et la marche à suivre", async () => {
@@ -207,7 +239,7 @@ test("se déconnecter retire l'appareil avant de fermer la session", async () =>
   await userEvent.click(header.getByRole("button", { name: "Se déconnecter" }));
   await waitFor(() => expect(calls.map((call) => call.path)).toContain("/deconnexion"));
   expect(calls.map((call) => call.path)).toEqual(["/me/appareils", "/me/appareils/retrait", "/deconnexion"]);
-  expect([subscription, storage.size]).toEqual([null, 0]);
+  expect(storage.size).toBe(0);
 });
 
 test("autre personne sur le même appareil : l'abonnement précédent est annulé", async () => {

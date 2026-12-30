@@ -10,8 +10,10 @@ export async function fetchPushKey(): Promise<string> {
   return (await apiClient.get<{ public_key: string }>(`${BASE}/cle`)).data.public_key;
 }
 
-export async function saveDevice(subscription: PushSubscriptionJSON): Promise<void> {
-  await apiClient.put(BASE, { endpoint: subscription.endpoint, keys: subscription.keys });
+/** Faux si l'API ne connaissait pas cet appareil : nouveau, ou retiré parce qu'il avait expiré. */
+export async function saveDevice(subscription: PushSubscriptionJSON): Promise<boolean> {
+  const body = { endpoint: subscription.endpoint, keys: subscription.keys };
+  return (await apiClient.put<{ already_known: boolean }>(BASE, body)).data.already_known;
 }
 
 export async function removeDevice(endpoint: string): Promise<void> {

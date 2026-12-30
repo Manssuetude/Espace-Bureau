@@ -494,12 +494,14 @@ Règles et choix : [décision 0018](../../docs/decisions/0018-notifications-appa
 | Route                               | Droit                                                           |
 | ----------------------------------- | --------------------------------------------------------------- |
 | `GET /api/v1/me/appareils/cle`      | Personne connectée : `{ "public_key": "…" }`                    |
-| `PUT /api/v1/me/appareils`          | Personne connectée, pour elle-même. `204`, rejouable            |
+| `PUT /api/v1/me/appareils`          | Personne connectée, pour elle-même. Rejouable                   |
 | `POST /api/v1/me/appareils/retrait` | Personne connectée, pour ses appareils. `204` dans tous les cas |
 | `POST /api/v1/me/appareils/essai`   | Admin, à ses propres appareils. **404 hors dev**                |
 
 - `PUT` reçoit l'abonnement du navigateur : `endpoint` et `keys` (`p256dh`, `auth`). `retrait` reçoit
   `endpoint`.
+- `PUT` renvoie `{ "already_known": true }`. Faux à l'ouverture de l'app : l'appareil avait expiré, elle
+  prend un abonnement neuf.
 - Un appareil n'a qu'une personne : la dernière qui y active les notifications.
 - `essai` renvoie `{ "sent": 1, "failed": 0, "removed": 0 }`, en nombre d'appareils. `removed` compte les
   appareils expirés, retirés de la liste.

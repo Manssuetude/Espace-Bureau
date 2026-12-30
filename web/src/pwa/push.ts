@@ -20,7 +20,7 @@ function writeOwner(userId: string | null): void {
     if (userId === null) localStorage.removeItem(OWNER_KEY);
     else localStorage.setItem(OWNER_KEY, userId);
   } catch {
-    // Stockage refusé par le navigateur : à réactiver à chaque ouverture, faute de savoir à qui est l'appareil.
+    // Stockage refusé par le navigateur : `enablePush` le constate et n'active rien.
   }
 }
 
@@ -57,7 +57,8 @@ const sameKey = (current: ArrayBuffer | null | undefined, wanted: Uint8Array) =>
   return bytes.length === wanted.length && bytes.every((byte, index) => byte === wanted[index]);
 };
 
-async function subscribeDevice(registration: ServiceWorkerRegistration, userId: string): Promise<void> {
+/** Abonne l'appareil et l'enregistre. Répond faux si l'API ne le connaissait pas encore. */
+async function subscribeDevice(registration: ServiceWorkerRegistration): Promise<boolean> {
   const key = toBytes(await fetchPushKey());
   let subscription = await registration.pushManager.getSubscription();
   if (subscription && !sameKey(subscription.options.applicationServerKey, key)) {
@@ -66,8 +67,7 @@ async function subscribeDevice(registration: ServiceWorkerRegistration, userId: 
     subscription = null;
   }
   subscription ??= await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
-  await saveDevice(subscription.toJSON());
-  writeOwner(userId);
+  return saveDevice(subscription.toJSON());
 }
 
 /** À appeler dans le clic : l'iPhone refuse de demander l'autorisation autrement. */
@@ -76,29 +76,49 @@ export async function enablePush(userId: string): Promise<void> {
   if (permission !== "granted") return;
   const registration = await getRegistration();
   if (!registration) throw new Error("Service worker absent");
-  await subscribeDevice(registration, userId);
+  writeOwner(userId);
+  // Sans ce repère, l'appareil resterait abonné au nom de la personne après son départ.
+  if (readOwner() !== userId) throw new Error("Stockage refusé par le navigateur");
+  try {
+    await subscribeDevice(registration);
+  } catch (error) {
+    writeOwner(null);
+    throw error;
+  }
 }
 
-/** Désactivation et déconnexion. L'abonnement du navigateur est annulé même si l'API ne répond pas :
- * son adresse ne reçoit plus rien, et l'API la retire à l'envoi suivant. */
+/**
+ * Désactivation et déconnexion. Si l'API confirme le retrait, le navigateur garde son abonnement,
+ * qui ne reçoit plus rien et resservira : en recréer un aussitôt en donne parfois un déjà expiré
+ * chez Google. Si l'API ne répond pas, il est annulé ici, et l'API le retire à l'envoi suivant.
+ */
 export async function disablePush(): Promise<void> {
   writeOwner(null);
   const registration = await getRegistration();
   const subscription = await registration?.pushManager.getSubscription();
   if (!subscription) return;
-  await Promise.allSettled([removeDevice(subscription.endpoint), subscription.unsubscribe()]);
+  try {
+    await removeDevice(subscription.endpoint);
+  } catch {
+    await subscription.unsubscribe();
+  }
 }
 
 /**
  * À l'ouverture de l'app : redonne à l'API l'abonnement, que le navigateur renouvelle parfois. Si
- * une autre personne s'est connectée sur cet appareil, l'abonnement de la précédente est annulé.
+ * l'API l'avait retiré car expiré, en prend un neuf. Si une autre personne s'est connectée sur cet
+ * appareil, l'abonnement de la précédente est annulé.
  */
 export async function syncPush(userId: string): Promise<void> {
+  const owner = readOwner();
   const registration = await getRegistration();
-  if (!registration) return;
-  if (readOwner() !== userId) {
-    await disablePush();
-  } else if (Notification.permission === "granted") {
-    await subscribeDevice(registration, userId);
+  if (!registration || owner === null) return;
+  const { pushManager } = registration;
+  if (owner !== userId) {
+    writeOwner(null);
+    await (await pushManager.getSubscription())?.unsubscribe();
+  } else if (Notification.permission === "granted" && !(await subscribeDevice(registration))) {
+    await (await pushManager.getSubscription())?.unsubscribe();
+    await subscribeDevice(registration);
   }
 }

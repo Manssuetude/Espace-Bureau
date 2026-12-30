@@ -30,6 +30,9 @@ les deux apps.
 - L'API n'appelle que les services de Google, Apple, Mozilla et Microsoft : l'adresse vient du
   navigateur et pourrait sinon viser un serveur interne.
 - Une notification se lit sur un écran verrouillé : ni donnée personnelle, ni montant, ni raison.
+- Le navigateur garde son abonnement après une désactivation confirmée par l'API : en recréer un
+  aussitôt en donne parfois un déjà expiré chez Google (constaté dans Chrome 159).
+- Un appareil expiré est retiré à l'envoi. À l'ouverture suivante, l'app prend un abonnement neuf.
 - Se déconnecter retire l'appareil. Si une autre personne se connecte sur le même navigateur,
   l'abonnement de la précédente est annulé.
 

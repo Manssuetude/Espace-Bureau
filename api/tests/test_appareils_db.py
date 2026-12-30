@@ -64,6 +64,20 @@ def test_activer_rejouer_puis_retirer(world: World):
     assert owners(world, endpoint) == []
 
 
+def test_dit_si_l_appareil_etait_deja_connu(world: World):
+    """Faux après un retrait pour expiration : l'app prend alors un abonnement neuf."""
+    person, other = member(world, "un"), member(world, "deux")
+    body = {"endpoint": new_endpoint(), "keys": KEYS}
+    assert world.ok("PUT", PATH, body, by=person) == {"already_known": False}
+    assert world.ok("PUT", PATH, body, by=person) == {"already_known": True}
+    assert world.ok("PUT", PATH, body, by=other) == {"already_known": False}
+    with Session(world.engine) as db:
+        send_push(
+            DeviceRepository(db), lambda *_: Delivery.EXPIRED, [other], PushMessage("Titre fictif"), datetime.now(UTC)
+        )
+    assert world.ok("PUT", PATH, body, by=other) == {"already_known": False}
+
+
 def test_appareil_partage_a_la_derniere_personne(world: World):
     first, second = member(world, "un"), member(world, "deux")
     endpoint = activate(world, first)

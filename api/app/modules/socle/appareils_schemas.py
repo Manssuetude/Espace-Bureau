@@ -79,6 +79,10 @@ class DeviceRemovalIn(BaseModel):
     endpoint: str = Field(min_length=1, max_length=2000)
 
 
+class DeviceSavedRead(BaseModel):
+    already_known: bool
+
+
 class PushKeyRead(BaseModel):
     public_key: str
 

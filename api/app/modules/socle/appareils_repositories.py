@@ -24,8 +24,15 @@ class DeviceRepository:
     def __init__(self, db: Session) -> None:
         self.db = db
 
-    def save(self, user_id: UUID, endpoint: str, keys: dict[str, str]) -> None:
-        """Un appareil n'a qu'une personne : la dernière qui y active les notifications."""
+    def save(self, user_id: UUID, endpoint: str, keys: dict[str, str]) -> bool:
+        """Un appareil n'a qu'une personne : la dernière qui y active les notifications. Vrai s'il était déjà à elle."""
+        known = self.db.execute(
+            text(
+                "select exists (select 1 from public.push_subscriptions "
+                "where endpoint = :endpoint and user_id = :user_id and app = 'eb')"
+            ),
+            {"user_id": user_id, "endpoint": endpoint},
+        ).scalar_one()
         self.db.execute(
             text(
                 "insert into public.push_subscriptions (user_id, app, endpoint, keys) "
@@ -34,6 +41,7 @@ class DeviceRepository:
             ),
             {"user_id": user_id, "endpoint": endpoint, "keys": json.dumps(keys)},
         )
+        return known
 
     def remove_own(self, user_id: UUID, endpoint: str) -> None:
         self.db.execute(
