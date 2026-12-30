@@ -1,4 +1,4 @@
-"""Comptes de test (EB-014) : deux rôles différents, rejouable, refusé hors dev. Données fictives."""
+"""Comptes de test (EB-014) : rôles différents, rejouable, refusé hors dev. Données fictives."""
 
 from uuid import UUID
 
@@ -10,7 +10,7 @@ from app.modules.socle.repositories import AccessRow
 from app.modules.socle.services import TEST_ACCOUNTS, seed_test_accounts
 from tests.test_bootstrap_admin import DEV_URL, FakeBase
 
-ROLES = {"tresorier": UUID(int=1), "responsable_integration": UUID(int=2)}
+ROLES = {"tresorier": UUID(int=1), "responsable_integration": UUID(int=2), "secretaire": UUID(int=3)}
 
 
 class FakeRoles(FakeBase):
@@ -22,11 +22,15 @@ class FakeRoles(FakeBase):
         return AccessRow(uid, email, False, True, None) if uid else None
 
 
-def test_deux_personnes_fictives_aux_roles_differents():
+def test_personnes_fictives_aux_roles_differents():
     base = FakeRoles()
     results = seed_test_accounts(base)
     assert all(result.has_access for _, result in results)
-    assert sorted(base.accounts.values()) == ["dev+integration@manssuetude.com", "dev+tresorerie@manssuetude.com"]
+    assert sorted(base.accounts.values()) == [
+        "dev+integration@manssuetude.com",
+        "dev+secretariat@manssuetude.com",
+        "dev+tresorerie@manssuetude.com",
+    ]
     assert {role_id for _, role_id, _, _ in base.assignments} == set(ROLES.values())
     assert all(fiche["email"].endswith("@example.test") for fiche in base.users.values())
     assert all(reason for _, reason in base.sessions)
