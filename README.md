@@ -376,7 +376,9 @@ signale (« Security Definer View ») : c'est voulu, ne pas les « corriger »
 ([décision 0017](docs/decisions/0017-vues-em-api.md)).
 
 Fichier : `supabase/migrations/AAAAMMJJHHMM_description.sql`, une seule transaction, testé en local
-avec son script de `supabase/tests/` avant la PR.
+avec son script de `supabase/tests/` avant la PR. La CI (job `sql`) rejoue toutes les migrations, EM
+puis EB, et tous les tests sur un Postgres 17 jetable ; pour faire pareil en local :
+[`supabase/tests/README.md`](supabase/tests/README.md).
 
 ### Appliquer en dev
 

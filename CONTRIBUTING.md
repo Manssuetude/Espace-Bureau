@@ -105,4 +105,4 @@ Pour lancer le même contrôle en local : `gitleaks git . --log-opts="--all"` (i
 | Couches, argent, dates, tests                                  | [`docs/charte-codage.md`](docs/charte-codage.md)      |
 | Écrire et appliquer une migration `bureau` ou `tresorerie`     | [README, section « Migrations »](README.md#migrations) |
 | Ce que contient la migration, réglages de session, test local | [`supabase/README.md`](supabase/README.md)            |
-| Jobs applicatifs de la CI (`web`, `api`, `docs`)               | [`.github/workflows/ci.yml`](.github/workflows/ci.yml) |
+| Jobs applicatifs de la CI (`web`, `api`, `sql`, `docs`)        | [`.github/workflows/ci.yml`](.github/workflows/ci.yml) |

@@ -81,9 +81,10 @@ pytest
 
 # racine
 npm run docs:check
+supabase/tests/run_sql_tests.sh   # Postgres jetable, voir supabase/tests/README.md
 ```
 
-La CI (`web`, `api`, `docs`, `gitleaks`, `commit-messages`) relance tout à chaque pull request et à
+La CI (`web`, `api`, `sql`, `docs`, `gitleaks`, `commit-messages`) relance tout à chaque pull request et à
 chaque push vers `develop` ou `main`. Une PR n'est fusionnée qu'avec une CI verte
 ([`CONTRIBUTING.md`](CONTRIBUTING.md) §5).
 
