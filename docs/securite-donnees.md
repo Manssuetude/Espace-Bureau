@@ -94,6 +94,13 @@ Dans l'autre sens, l'API EM se connecte avec le rôle `em_api` et ne lit de l'EB
 - **Anonymisation** sur demande plutôt que suppression quand une donnée est liée à un historique
   financier ou d'audit, pour garder des comptes justes.
 - **Pas de données réelles** dans les tests, les maquettes et les captures d'écran des PR.
+- **Journal d'audit** (`bureau.audit_log`) : il garde l'avant et l'après de chaque ligne, données
+  personnelles comprises. Seul l'admin le consulte, et l'API masque toujours : adresse postale, code
+  postal, ville, mails personnels, téléphone, date de naissance, contact d'urgence, identifiant
+  Google, et tout champ qui n'est pas explicitement autorisé. L'adresse `@manssuetude.com` reste
+  visible.
+- **Raison d'un changement** : texte libre, affiché tel quel dans le journal. Chaque champ « Raison »
+  de l'EB rappelle de ne pas y mettre de données personnelles (adresse, santé, téléphone).
 - **Journaux techniques** : jamais de jeton, de mot de passe ni de donnée personnelle complète.
 
 ## 8. Sauvegardes
