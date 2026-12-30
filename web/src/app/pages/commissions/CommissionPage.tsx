@@ -1,8 +1,16 @@
 import { type ReactNode, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 
-import { ArchiveModal, LeaderModal, RemoveMemberModal, SettingsModal, ViceModal } from "@/app/pages/commissions/modals";
-import { ActionsTab, ApplicationsTab, CapabilitiesTab, ObjectivesTab } from "@/app/pages/commissions/readTabs";
+import { ApplicationsTab } from "@/app/pages/commissions/ApplicationsTab";
+import {
+  AddMemberModal,
+  ArchiveModal,
+  LeaderModal,
+  RemoveMemberModal,
+  SettingsModal,
+  ViceModal,
+} from "@/app/pages/commissions/modals";
+import { ActionsTab, CapabilitiesTab, ObjectivesTab } from "@/app/pages/commissions/readTabs";
 import { NotFoundPage } from "@/app/pages/MessagePages";
 import { BACK_LINK, formatMoment, fullName } from "@/app/pages/roles/labels";
 import { Badge, Banner, Button, ErrorState, LoadingState, TabPanel, Tabs } from "@/components/common";
@@ -18,7 +26,7 @@ const ROLE_LABELS: Record<TeamRole, string> = {
 const LIST = "divide-y divide-ui-border rounded-ui border border-ui-border";
 const HEADING = "mb-2 mt-6 text-lg font-semibold";
 
-type Open = "leader" | "vice" | "settings" | "archive" | TeamMember | null;
+type Open = "member" | "leader" | "vice" | "settings" | "archive" | TeamMember | null;
 
 interface TabProps {
   commission: CommissionDetail;
@@ -66,9 +74,14 @@ function TeamTab({ commission, open, isAdmin }: TabProps & { isAdmin: boolean })
               </Button>
             )}
             {permissions.manage_team && (
-              <Button variant="secondary" onClick={() => open("vice")}>
-                Nommer le vice-responsable
-              </Button>
+              <>
+                <Button variant="secondary" onClick={() => open("vice")}>
+                  Nommer le vice-responsable
+                </Button>
+                <Button variant="secondary" onClick={() => open("member")}>
+                  Ajouter un membre
+                </Button>
+              </>
             )}
           </div>
         )}
@@ -231,7 +244,7 @@ export function CommissionPage({ isAdmin }: { isAdmin: boolean }) {
       />
       <TabPanel id="commission" value={tab}>
         {tab === "equipe" && <TeamTab commission={data} open={setModal} isAdmin={isAdmin} />}
-        {tab === "candidatures" && <ApplicationsTab id={data.id} />}
+        {tab === "candidatures" && <ApplicationsTab commission={data} />}
         {tab === "actions" && <ActionsTab id={data.id} />}
         {tab === "objectifs" && <ObjectivesTab id={data.id} />}
         {tab === "vitrine" && <ShowcaseTab commission={data} />}
@@ -240,6 +253,7 @@ export function CommissionPage({ isAdmin }: { isAdmin: boolean }) {
       </TabPanel>
 
       {modal === "leader" && <LeaderModal commission={data} onClose={close} />}
+      {modal === "member" && <AddMemberModal commission={data} onClose={close} />}
       {modal === "vice" && <ViceModal commission={data} onClose={close} />}
       {modal === "settings" && <SettingsModal commission={data} onClose={close} />}
       {modal === "archive" && <ArchiveModal commission={data} onClose={close} />}

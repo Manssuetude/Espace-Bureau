@@ -17,9 +17,14 @@ interface ChangeModalProps {
   change: () => Omit<Change, "body"> & { body?: Record<string, unknown> };
   onClose: () => void;
   onDone?: (id: string | null) => void;
+  /** Adapte le champ « Raison ». `false` : pas de raison à demander. */
+  reasonField?: false | { hint: string; initial?: string };
 }
 
-/** Tout changement passe par cette fenêtre : la raison y est toujours obligatoire. */
+const REASON_HINT =
+  "Gardée dans l'historique, avec ton nom et la date. N'y mets pas de données personnelles (adresse, santé, téléphone).";
+
+/** Tout changement passe par cette fenêtre : la raison y est obligatoire, sauf exception demandée. */
 export function ChangeModal({
   title,
   description,
@@ -30,9 +35,10 @@ export function ChangeModal({
   change,
   onClose,
   onDone,
+  reasonField,
 }: ChangeModalProps) {
   const formId = useId();
-  const [reason, setReason] = useState("");
+  const [reason, setReason] = useState((reasonField && reasonField.initial) || "");
   const [submitted, setSubmitted] = useState(false);
   const mutation = useRolesChange();
 
@@ -40,10 +46,10 @@ export function ChangeModal({
     event.preventDefault();
     setSubmitted(true);
     const valid = validate?.() ?? true;
-    if (!valid || !reason.trim()) return;
+    if (!valid || (reasonField !== false && !reason.trim())) return;
     const { method, path, body } = change();
     mutation.mutate(
-      { method, path, body: { ...body, reason: reason.trim() } },
+      { method, path, body: reasonField === false ? { ...body } : { ...body, reason: reason.trim() } },
       {
         onSuccess: (data) => {
           onClose();
@@ -78,16 +84,18 @@ export function ChangeModal({
           </Banner>
         )}
         {children}
-        <TextArea
-          label="Raison"
-          required
-          rows={3}
-          maxLength={500}
-          value={reason}
-          onChange={(event) => setReason(event.target.value)}
-          hint="Gardée dans l'historique, avec ton nom et la date. N'y mets pas de données personnelles (adresse, santé, téléphone)."
-          error={submitted && !reason.trim() ? "Indique la raison de ce changement." : undefined}
-        />
+        {reasonField !== false && (
+          <TextArea
+            label="Raison"
+            required
+            rows={3}
+            maxLength={500}
+            value={reason}
+            onChange={(event) => setReason(event.target.value)}
+            hint={reasonField?.hint ?? REASON_HINT}
+            error={submitted && !reason.trim() ? "Indique la raison de ce changement." : undefined}
+          />
+        )}
       </form>
     </Modal>
   );

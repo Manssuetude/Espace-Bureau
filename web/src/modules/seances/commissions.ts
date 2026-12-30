@@ -41,6 +41,8 @@ export interface CommissionDetail extends CommissionSummary {
   archive_reason: string | null;
   team: TeamMember[];
   former_members: TeamMember[];
+  /** Texte proposé pour un refus. Vide pour qui ne traite pas les candidatures. */
+  rejection_template: string | null;
   permissions: { edit: boolean; manage_team: boolean; follow: boolean; actions: boolean; capabilities: boolean };
 }
 

@@ -59,6 +59,7 @@ const DETAIL: CommissionDetail = {
   archive_reason: null,
   team: [member("m1", "Responsable", "leader"), member("m2", "Membre", "member")],
   former_members: [member("m3", "Ancien", "vice", "2026-12-20T10:00:00Z")],
+  rejection_template: "Texte de refus fictif",
   permissions: EVERYTHING,
 };
 const ARCHIVED: CommissionSummary = { ...SUMMARY, id: "c2", name: "Ancienne", is_archived: true };
@@ -329,19 +330,69 @@ test("commission archivée : raison affichée, plus aucun changement", async () 
   expect(screen.queryByRole("button", { name: /Modifier|Archiver/ })).not.toBeInTheDocument();
 });
 
+const APPLICATION = {
+  ...named("u7", "Candidat"),
+  id: "p1",
+  reason: "Motif fictif",
+  status: "pending",
+  created_at: "2026-12-28T10:00:00Z",
+  reviewed_at: null,
+  reviewed_by_name: null,
+  rejection_reason: null,
+};
+
+test("refuser une candidature : texte proposé, modifiable, jamais vide", async () => {
+  answers["/commissions/c1/candidatures"] = [APPLICATION];
+  open("/commissions/c1?onglet=candidatures");
+  await click("Refuser Fictif Candidat");
+  const reason = dialog().getByLabelText(/^Raison/);
+  expect(reason).toHaveValue("Texte de refus fictif");
+  await userEvent.clear(reason);
+  await submit("Refuser");
+  expect(dialog().getByText("Indique la raison de ce changement.")).toBeInTheDocument();
+  expect(writes).toEqual([]);
+  await userEvent.type(reason, "Autre raison");
+  await submit("Refuser");
+  await waitFor(() =>
+    expect(writes).toEqual([{ call: "post /commissions/c1/candidatures/p1/refus", body: { reason: "Autre raison" } }]),
+  );
+});
+
+test("accepter une candidature : une confirmation, sans raison", async () => {
+  answers["/commissions/c1/candidatures"] = [APPLICATION, { ...APPLICATION, id: "p2", status: "approved" }];
+  open("/commissions/c1?onglet=candidatures");
+  await click("Accepter Fictif Candidat");
+  expect(dialog().queryByLabelText(/^Raison/)).not.toBeInTheDocument();
+  await submit("Accepter");
+  await waitFor(() => expect(writes).toEqual([{ call: "post /commissions/c1/candidatures/p1/acceptation", body: {} }]));
+});
+
+test("suivre les candidatures sans être responsable : aucun bouton de décision", async () => {
+  answers["/commissions/c1"] = { ...DETAIL, permissions: { ...NOTHING, edit: true, follow: true } };
+  answers["/commissions/c1/candidatures"] = [APPLICATION];
+  open("/commissions/c1?onglet=candidatures");
+  expect(await screen.findByText("Motif fictif")).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: /^(Accepter|Refuser)/ })).not.toBeInTheDocument();
+});
+
+test("ajouter un membre : choix et raison obligatoires", async () => {
+  open("/commissions/c1");
+  await click("Ajouter un membre");
+  await submit("Ajouter");
+  expect(dialog().getByText("Choisis un membre.")).toBeInTheDocument();
+  await userEvent.type(dialog().getByLabelText(/^Membre/), "nouv");
+  await userEvent.click(await dialog().findByRole("button", { name: "Fictive Nouvelle" }));
+  await giveReason();
+  await submit("Ajouter");
+  await waitFor(() =>
+    expect(writes).toEqual([
+      { call: "post /commissions/c1/membres", body: { user_id: "u9", reason: "Raison fictive" } },
+    ]),
+  );
+});
+
 test("onglets en lecture : candidatures, actions, objectifs, capacités", async () => {
-  answers["/commissions/c1/candidatures"] = [
-    {
-      ...named("u7", "Candidat"),
-      id: "p1",
-      reason: "Motif fictif",
-      status: "pending",
-      created_at: "2026-12-28T10:00:00Z",
-      reviewed_at: null,
-      reviewed_by_name: null,
-      rejection_reason: null,
-    },
-  ];
+  answers["/commissions/c1/candidatures"] = [APPLICATION];
   answers["/commissions/c1/actions"] = [
     { id: "t1", title: "Action fictive", owner_name: null, due_on: "2027-01-15", status: "todo" },
   ];
