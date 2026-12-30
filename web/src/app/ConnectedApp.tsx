@@ -5,6 +5,7 @@ import { SHOW_DEV_PAGES } from "@/app/devPages";
 import { canOpen, NAVIGATION, type NavigationEntry } from "@/app/navigation";
 import { ComingSoonPage } from "@/app/pages/ComingSoonPage";
 import { HomePage } from "@/app/pages/HomePage";
+import { JournalPage } from "@/app/pages/journal/JournalPage";
 import { ForbiddenPage, NotFoundPage } from "@/app/pages/MessagePages";
 import { PlusPage } from "@/app/pages/PlusPage";
 import { RolesPage } from "@/app/pages/roles/RolesPage";
@@ -24,6 +25,9 @@ function pageOf(entry: NavigationEntry, rights: MyRights): ReactNode {
   }
   if (entry.id === "roles") {
     return <RolesPage myUserId={rights.user_id} />;
+  }
+  if (entry.id === "journal") {
+    return <JournalPage />;
   }
   return <ComingSoonPage entry={entry} />;
 }

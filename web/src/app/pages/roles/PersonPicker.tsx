@@ -3,29 +3,48 @@ import { useState } from "react";
 import { ErrorState, LoadingState, Modal, TextField } from "@/components/common";
 import { SEARCH_MIN_LENGTH, useMemberSearch } from "@/modules/secretariat/hooks";
 
-/** Choisir un membre actif, avec la recherche rapide (EB-014). */
+interface FoundPerson {
+  id: string;
+  first_name: string;
+  last_name: string;
+  commissions?: string[];
+  note?: string | null;
+}
+
+interface PersonPickerProps {
+  title: string;
+  onPick: (userId: string) => void;
+  onClose: () => void;
+  /** Recherche rapide d'un membre actif (EB-014) par défaut. Toujours la même pour une fenêtre. */
+  useSearch?: (text: string) => { data?: { items: FoundPerson[] }; isError: boolean; refetch: () => unknown };
+  label?: string;
+  hint?: string;
+  empty?: string;
+}
+
+/** Choisir une personne par son nom. */
 export function PersonPicker({
   title,
   onPick,
   onClose,
-}: {
-  title: string;
-  onPick: (userId: string) => void;
-  onClose: () => void;
-}) {
+  useSearch = useMemberSearch,
+  label = "Nom du membre",
+  hint = "Membres actifs seulement, à partir de 2 lettres.",
+  empty = "Aucun membre actif trouvé.",
+}: PersonPickerProps) {
   const [text, setText] = useState("");
-  const { data, isError, refetch } = useMemberSearch(text);
+  const { data, isError, refetch } = useSearch(text);
   const searching = text.trim().length >= SEARCH_MIN_LENGTH;
   return (
     <Modal open onClose={onClose} title={title}>
       <TextField
         type="search"
-        label="Nom du membre"
+        label={label}
         autoComplete="off"
         maxLength={100}
         value={text}
         onChange={(event) => setText(event.target.value)}
-        hint="Membres actifs seulement, à partir de 2 lettres."
+        hint={hint}
       />
       {searching &&
         (isError ? (
@@ -34,10 +53,10 @@ export function PersonPicker({
           <LoadingState label="Recherche…" />
         ) : data.items.length === 0 ? (
           <p role="status" className="py-4 text-ui-text-muted">
-            Aucun membre actif trouvé.
+            {empty}
           </p>
         ) : (
-          <ul aria-label="Membres trouvés" className="mt-3 divide-y divide-ui-border">
+          <ul aria-label="Personnes trouvées" className="mt-3 divide-y divide-ui-border">
             {data.items.map((member) => (
               <li key={member.id}>
                 <button
@@ -48,8 +67,10 @@ export function PersonPicker({
                   <span className="block font-semibold">
                     {member.first_name} {member.last_name}
                   </span>
-                  {member.commissions.length > 0 && (
-                    <span className="block text-xs text-ui-text-muted">{member.commissions.join(", ")}</span>
+                  {(member.note || (member.commissions?.length ?? 0) > 0) && (
+                    <span className="block text-xs text-ui-text-muted">
+                      {member.note ?? member.commissions?.join(", ")}
+                    </span>
                   )}
                 </button>
               </li>

@@ -85,7 +85,7 @@ export function ChangeModal({
           maxLength={500}
           value={reason}
           onChange={(event) => setReason(event.target.value)}
-          hint="Gardée dans l'historique, avec ton nom et la date."
+          hint="Gardée dans l'historique, avec ton nom et la date. N'y mets pas de données personnelles (adresse, santé, téléphone)."
           error={submitted && !reason.trim() ? "Indique la raison de ce changement." : undefined}
         />
       </form>

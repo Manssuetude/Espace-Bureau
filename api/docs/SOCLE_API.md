@@ -83,6 +83,7 @@ Parties et droits spéciaux : `bureau.rights_catalog` (liste complète dans la d
 6. [Lancement manuel en dev](#6-post-apiv1cronrun)
 7. [Mes notifications](#7-get-apiv1menotifications)
 8. [Rôles et droits](#8-rôles-et-droits-eb-009)
+9. [Journal d'audit](#9-journal-daudit-eb-012)
 
 ---
 
@@ -300,7 +301,7 @@ non_connecte` sans session, `403 droit_insuffisant` pour toute autre personne, m
 | `POST /droits-ponctuels/{id}/revocation` | Révoque le droit tout de suite                                                          |
 
 **Raison** : chaque écriture exige `reason` (1 à 500 caractères), écrite au journal d'audit avec
-l'auteur. Rien n'est jamais supprimé. Une création répond `201` avec `{ "id": … }`, les autres
+l'auteur et affichée telle quelle dans l'écran Journal : jamais de donnée personnelle dedans. Rien n'est jamais supprimé. Une création répond `201` avec `{ "id": … }`, les autres
 écritures `204`.
 
 ```json
@@ -345,6 +346,80 @@ l'auteur. Rien n'est jamais supprimé. Une création répond `201` avec `{ "id":
 | 422    | `adresse_invalide`      | Adresse hors `@manssuetude.com` ou mal formée              |
 | 422    | `donnees_invalides`     | Corps refusé, partie inconnue, niveau ou dates impossibles |
 | 422    | `motif_obligatoire`     | Raison absente ou vide                                     |
+
+---
+
+## 9. Journal d'audit (EB-012)
+
+Écran « Journal » (`/journal`). **Lecture seule, réservée à l'admin** : `401 non_connecte` sans
+session, `403 droit_insuffisant` pour toute autre personne, même avec `socle.roles`. Le journal
+lui-même est écrit par trigger ([décision 0011](../../docs/decisions/0011-audit-et-acces-em.md)).
+
+| Route                       | Effet                                                                            |
+| --------------------------- | -------------------------------------------------------------------------------- |
+| `GET /journal`              | Lignes, les plus récentes d'abord, sans l'avant ni l'après                       |
+| `GET /journal/{id}`         | Une ligne et ses champs, avant et après, traduits et masqués                     |
+| `GET /journal/filtres`      | Modules, tables et actions, avec leurs libellés                                  |
+| `GET /journal/personnes?q=` | 10 personnes au plus, par nom (2 à 100 caractères), suspendus et invités compris |
+
+**Paramètres de `GET /journal`**, tous facultatifs et cumulables :
+
+| Paramètre               | Effet                                                                           |
+| ----------------------- | ------------------------------------------------------------------------------- |
+| `person`                | Personne visée                                                                  |
+| `author`                | Auteur                                                                          |
+| `role`                  | Un rôle et sa grille de droits                                                  |
+| `module`, `table`       | Valeurs de `GET /journal/filtres` (`roles`, `bureau.roles`)                     |
+| `action`                | `insert`, `update` ou `delete`                                                  |
+| `first_day`, `last_day` | Période, `AAAA-MM-JJ`, heure de Paris, dernier jour inclus                      |
+| `automatic`             | `true` : montre aussi les connexions et les tâches automatiques, masquées sinon |
+| `limit`                 | 50 par défaut, 100 au plus                                                      |
+| `before`                | Suite de la liste : la valeur `next` de la réponse précédente (vide à la fin)   |
+
+```json
+{
+  "id": 159,
+  "at": "2026-12-30T10:00:00+01:00",
+  "author": {
+    "user_id": "00000000-0000-4000-8000-00000000000a",
+    "name": "Fictif Admin"
+  },
+  "app": "eb",
+  "action": "insert",
+  "module": "Rôles et accès",
+  "table": "Attributions de rôles",
+  "title": "Rôle attribué",
+  "subject": "Trésorier",
+  "target": {
+    "user_id": "00000000-0000-4000-8000-00000000000b",
+    "name": "Fictive Éloïse"
+  },
+  "reason": "Prise de fonction"
+}
+```
+
+Le détail ajoute `fields` : `[{ "label": "Téléphone", "before": "Renseigné", "after": "Modifié",
+"masked": true }]`. Une modification ne montre que les champs changés.
+
+**Masquage** : `api/app/modules/socle/journal_labels.py` est une liste blanche. Un champ qui n'y est
+pas décrit, ou qui y est `masked`, ne montre jamais sa valeur : seulement « Renseigné », « Modifié »
+ou « Effacé ». Règle complète :
+[`docs/securite-donnees.md`](../../docs/securite-donnees.md#7-données-personnelles).
+
+**Ajouter une table ou un écran** : décrire la table et ses champs dans `journal_labels.py`. Une
+table tracée sans libellé fait échouer `tests/test_journal_db.py`.
+
+**Limites connues**
+
+- **Écritures de l'EM** : sans auteur, app ni raison (« Auteur non renseigné ») jusqu'à EM-084.
+- **Personne visée absente** : le trigger la lit dans `user_id` ou `guest_user_id`. Elle reste vide
+  pour `bureau.engagement_followups`, `bureau.google_sync_log` (`subject_user_id`), `bureau.tasks`,
+  `tresorerie.action_recouvrement` et `tresorerie.mouvement` (`paye_par_user_id`), que le filtre par
+  personne ne retrouve donc pas. À compléter par une migration avec les écrans de ces modules.
+- **Champs non traduits** : Trésorerie, Engagement et actions, masqués jusqu'à leurs écrans.
+
+**Erreurs** : `404 introuvable` (ligne inconnue), `422 donnees_invalides` (paramètre inconnu, période
+à l'envers, recherche trop courte).
 
 ---
 
