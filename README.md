@@ -161,6 +161,10 @@ projets EM) :
    | `GOOGLE_ALLOWED_DOMAIN` | `manssuetude.com`                                     | non       |
    | `ALERT_EMAIL`           | `dev@manssuetude.com`                                 | non       |
 
+   Facultative : `VITE_SHOW_DEV_PAGES` = `true` affiche la démonstration des composants communs sur
+   `/dev/composants`. **Preview seulement, jamais Production.** Lue au build : redéployer après
+   l'avoir ajoutée. En local, `npm run dev` affiche la page sans réglage.
+
    `AUTH_SECRET` est **différent pour chaque environnement** (poste local, dev, prod) : ne jamais
    recopier celui de la dev ailleurs. Les variables de **prod** ne sont saisies que **le jour de
    la mise en production**, environnement Production : rien avant.

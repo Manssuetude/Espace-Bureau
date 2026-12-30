@@ -106,3 +106,14 @@ Pour lancer le même contrôle en local : `gitleaks git . --log-opts="--all"` (i
 | Écrire et appliquer une migration `bureau` ou `tresorerie`     | [README, section « Migrations »](README.md#migrations) |
 | Ce que contient la migration, réglages de session, test local | [`supabase/README.md`](supabase/README.md)            |
 | Jobs applicatifs de la CI (`web`, `api`, `sql`, `docs`)        | [`.github/workflows/ci.yml`](.github/workflows/ci.yml) |
+
+### Composants communs aux deux applications
+
+`web/src/components/common/` est **identique** dans l'EM et dans l'EB (EM-010, EB-013), tests compris. Mode d'emploi : [`web/src/components/common/README.md`](web/src/components/common/README.md).
+
+- Toute modification d'un composant commun est reportée dans l'autre dépôt **dans la même semaine**. La PR de report cite le **commit d'origine** (dépôt et SHA).
+- On copie le dossier entier, sans l'adapter. Si quelque chose diffère entre les deux dépôts, c'est la configuration qui s'adapte (Tailwind, Vite, ESLint, CSS global), pas le composant.
+- Vérifier avant la PR : `diff -r web/src/components/common <clone de l'autre dépôt>/web/src/components/common` n'affiche rien. Même contrôle pour la page de démonstration, `web/src/pages/dev/ComposantsDemo.tsx`.
+- Un composant propre à une seule application va ailleurs : dans l'EB, `web/src/components/` ou `web/src/modules/<module>/`.
+
+Dernière copie : `espace-membre` @ `0f3e4070fd6b22e16eefa9c82a6ff122ca681d71` (30/12/2026). À mettre à jour à chaque report.

@@ -161,6 +161,8 @@ Espace-Bureau/
 │   ├── src/app/                    routeur, mise en page, pages
 │   ├── src/modules/<module>/       un dossier par module (composants, hooks, types)
 │   ├── src/components/             composants communs, sans accès à l'API ni à Supabase
+│   ├── src/components/common/      composants communs avec l'EM, copie identique (EB-013)
+│   ├── src/pages/dev/              démonstration des composants, jamais en production
 │   ├── src/lib/apiClient.ts        seul point d'appel vers l'API
 │   ├── src/styles/                 tokens.css (seules couleurs autorisées), globals.css
 │   └── tests/                      Vitest : fonctions pures + test d'architecture
