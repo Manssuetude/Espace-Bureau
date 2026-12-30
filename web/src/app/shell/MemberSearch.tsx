@@ -1,33 +1,10 @@
 import { useCallback, useRef, useState } from "react";
 
+import { Avatar } from "@/app/shell/Avatar";
 import { Icon } from "@/app/shell/Icon";
 import { useDismiss } from "@/app/shell/useDismiss";
 import { ErrorState, LoadingState } from "@/components/common";
-import type { MemberSearchItem } from "@/modules/secretariat/api";
 import { SEARCH_MIN_LENGTH, useMemberSearch } from "@/modules/secretariat/hooks";
-
-function Avatar({ member }: { member: MemberSearchItem }) {
-  const [failed, setFailed] = useState(false);
-  if (member.avatar_url && !failed) {
-    return (
-      <img
-        src={member.avatar_url}
-        alt=""
-        referrerPolicy="no-referrer"
-        className="h-10 w-10 shrink-0 rounded-full object-cover"
-        onError={() => setFailed(true)}
-      />
-    );
-  }
-  return (
-    <span
-      aria-hidden="true"
-      className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-ui-border text-sm font-semibold"
-    >
-      {`${member.first_name.charAt(0)}${member.last_name.charAt(0)}`.toUpperCase()}
-    </span>
-  );
-}
 
 /** Recherche rapide d'un membre actif (EB-014). Les résultats s'ouvriront avec la fiche (EB-021). */
 export function MemberSearch() {
