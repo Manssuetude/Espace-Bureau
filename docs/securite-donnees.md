@@ -101,6 +101,8 @@ Dans l'autre sens, l'API EM se connecte avec le rôle `em_api` et ne lit de l'EB
   visible.
 - **Raison d'un changement** : texte libre, affiché tel quel dans le journal. Chaque champ « Raison »
   de l'EB rappelle de ne pas y mettre de données personnelles (adresse, santé, téléphone).
+- **Commissions** : les liens WhatsApp et Drive et le groupe Google ne sont renvoyés qu'aux personnes
+  qui gèrent les commissions et au responsable de la commission. Même règle pour les candidatures.
 - **Journaux techniques** : jamais de jeton, de mot de passe ni de donnée personnelle complète.
 
 ## 8. Sauvegardes

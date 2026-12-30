@@ -22,6 +22,13 @@ export const NAVIGATION: readonly NavigationEntry[] = [
   { id: "accueil", path: "/", label: "Accueil", icon: "house" },
   { id: "seances", path: "/seances", label: "Séances", icon: "calendar-days", right: { module: "seances" } },
   {
+    id: "commissions",
+    path: "/commissions",
+    label: "Commissions",
+    icon: "people-group",
+    right: { module: "seances", parts: ["commissions", "ma_commission"] },
+  },
+  {
     id: "membres",
     path: "/membres",
     label: "Membres",
@@ -62,6 +69,17 @@ export function canRead(rights: MyRights, module: string, parts?: readonly strin
     rights.rights.some(
       (right) =>
         right.module === module && right.level !== "none" && (parts === undefined || parts.includes(right.part)),
+    )
+  );
+}
+
+/** Modification sur une partie, pour toutes les commissions. */
+export function canWrite(rights: MyRights, module: string, part: string): boolean {
+  return (
+    rights.is_admin ||
+    rights.rights.some(
+      (right) =>
+        right.module === module && right.part === part && right.level === "write" && right.commission_id === null,
     )
   );
 }

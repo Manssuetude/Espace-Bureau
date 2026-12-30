@@ -196,6 +196,7 @@ TEST_ACCOUNTS = (
         "Intégration",
         "responsable_integration",
     ),
+    DevAccount("test.secretariat@example.test", "dev+secretariat@manssuetude.com", "Test", "Secrétariat", "secretaire"),
 )
 
 

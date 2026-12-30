@@ -357,8 +357,8 @@ journal. Elle est rejouable sans doublon et affiche ce qu'elle a fait. Détail :
 
 ### Créer les comptes de test de dev
 
-Deux comptes fictifs aux droits différents, `dev+tresorerie@manssuetude.com` et
-`dev+integration@manssuetude.com`, avec les mêmes garde-fous :
+Trois comptes fictifs aux droits différents, `dev+tresorerie@manssuetude.com`,
+`dev+integration@manssuetude.com` et `dev+secretariat@manssuetude.com`, avec les mêmes garde-fous :
 `python -m app.cli.seed_test_accounts`. Commande complète et détail :
 [`api/docs/SOCLE_API.md`](api/docs/SOCLE_API.md#comptes-de-test-de-dev).
 
@@ -395,8 +395,9 @@ déjà appliquée n'est jamais modifiée ; supprimer ou renommer une colonne pre
 évolution sur les deux dépôts, **EM d'abord, puis EB**.
 
 Règle propre à l'EB : **les migrations EB ne touchent au schéma `public` que pour des droits
-(grants) et les triggers d'audit des 4 tables sensibles** (`users`, `commission_members`,
-`session_attendances`, `guest_decisions`, voir la
+(grants) et les triggers d'audit des 6 tables sensibles** (`users`, `commission_members`,
+`session_attendances`, `guest_decisions`, et depuis EB-010 `commissions` et
+`commission_permissions`, voir la
 [décision 0011](docs/decisions/0011-audit-et-acces-em.md)). Elles ne créent ni ne modifient jamais
 une table, une colonne ou une contrainte de `public` : si une migration EB en a besoin, l'évolution
 se fait d'abord dans l'EM, par Alembic.
@@ -459,7 +460,8 @@ where n.nspname in ('bureau', 'tresorerie') and c.relkind = 'v'
     'tresorerie.v_historique_cotisations', 'bureau.v_public_bureau')
 union all
 select 'trigger audit absent', 'public.' || t
-from unnest(array['users', 'commission_members', 'session_attendances', 'guest_decisions']) t
+from unnest(array['users', 'commission_members', 'session_attendances', 'guest_decisions', 'commissions',
+  'commission_permissions']) t
 where not exists (
   select 1 from pg_trigger g join pg_class c on c.oid = g.tgrelid
   where g.tgname = 'audit_row' and c.relnamespace = 'public'::regnamespace and c.relname = t

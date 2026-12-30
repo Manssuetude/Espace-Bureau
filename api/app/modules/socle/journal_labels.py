@@ -66,6 +66,13 @@ APP_MODULES = {
     "socle": "Rôles et droits",
 }
 LEVELS = {"none": "Aucun", "read": "Lecture", "write": "Modification"}
+# Capacités qu'une commission reçoit dans l'Espace Membre (public.commission_permissions).
+CAPABILITIES: Mapping[str, str] = {
+    "manage_session_plan": "Activités",
+    "publish_session_resources": "Ressources",
+    "publish_minutes": "Restitution / Production",
+    "manage_awards": "Gestion des Awards",
+}
 TRIGGERS = {"cron": "Automatique", "manuel": "Manuel"}
 
 # Présents partout et sans intérêt pour le lecteur.
@@ -229,6 +236,45 @@ TABLES: Mapping[str, Table] = {
         deleted="Fiche supprimée",
     ),
     # -- Commissions ----------------------------------------------------------------------------
+    "public.commissions": Table(
+        "commissions",
+        "Commissions",
+        {
+            "name": Field("Nom"),
+            "description": Field("Description"),
+            "max_members": Field("Nombre maximum de membres"),
+            "leader_id": Field("Responsable (Espace Membre)", "person"),
+            "status": Field("État", "choice", {"active": "Active", "archived": "Archivée"}),
+            "kind": Field("Type", "choice", {"commission": "Commission", "bureau": "Bureau"}),
+            "applications_open": Field("Candidatures ouvertes", "flag"),
+            "whatsapp_url": Field("Lien WhatsApp"),
+            "drive_url": Field("Lien Drive"),
+            "google_group_email": Field("Groupe Google"),
+            "archived_at": Field("Archivée le", "moment"),
+            "archived_by": Field("Archivée par", "person"),
+            "archive_reason": Field("Raison de l'archivage"),
+        },
+        subject=("name",),
+        created="Commission créée",
+        updated="Commission modifiée",
+        deleted="Commission supprimée",
+        filled={"archived_at": "Commission archivée"},
+        emptied={"archived_at": "Commission réactivée"},
+    ),
+    "public.commission_permissions": Table(
+        "commissions",
+        "Capacités des commissions",
+        {
+            "commission_id": Field("Commission", "commission"),
+            "capability": Field("Capacité", "choice", CAPABILITIES),
+            "granted_by": Field("Donnée par", "person"),
+            "revoked_at": Field("Retirée le", "moment"),
+        },
+        subject=("commission_id", "capability"),
+        created="Capacité donnée à une commission",
+        updated="Capacité de commission modifiée",
+        filled={"revoked_at": "Capacité retirée à une commission"},
+    ),
     "public.commission_members": Table(
         "commissions",
         "Membres des commissions",
