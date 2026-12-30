@@ -10,7 +10,20 @@ from dataclasses import dataclass, field
 from typing import Literal
 
 Kind = Literal[
-    "text", "choice", "flag", "day", "moment", "json", "person", "role", "commission", "part", "masked", "hidden"
+    "text",
+    "choice",
+    "flag",
+    "day",
+    "moment",
+    "json",
+    "person",
+    "role",
+    "commission",
+    "part",
+    "setting",
+    "setting_value",
+    "masked",
+    "hidden",
 ]
 
 
@@ -346,13 +359,13 @@ TABLES: Mapping[str, Table] = {
         "parametres",
         "Paramètres",
         {
-            "module": Field("Module", "choice", APP_MODULES),
-            "key": Field("Paramètre"),
-            "value": Field("Valeur", "json"),
+            "module": Field("Onglet", "choice", {"general": "Général", **APP_MODULES}),
+            "key": Field("Paramètre", "setting"),
+            "value": Field("Valeur", "setting_value"),
             "updated_by": Field("Modifié par", "person"),
         },
         subject=("module", "key"),
-        created="Paramètre créé",
+        created="Paramètre enregistré pour la première fois",
         updated="Paramètre modifié",
     ),
     "bureau.scheduled_runs": Table(

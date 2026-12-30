@@ -24,7 +24,7 @@ from app.modules.socle.roles_schemas import (
     RoleRightsIn,
     RoleSummaryRead,
 )
-from app.modules.socle.roles_services import ADMIN_ONLY_PART, RolesService, not_found
+from app.modules.socle.roles_services import ADMIN_ONLY_PARTS, RolesService, not_found
 
 router = APIRouter(tags=["rôles et droits"], dependencies=[Depends(require_admin)])
 
@@ -48,7 +48,7 @@ def get_roles_service(
 def get_catalog(repository: RolesRepository = Depends(get_roles_repository)) -> CatalogRead:
     """Parties de module, droits spéciaux et commissions actives."""
     parts = [
-        CatalogPartRead(**vars(row), admin_only=(row.module, row.part) == ADMIN_ONLY_PART)
+        CatalogPartRead(**vars(row), admin_only=(row.module, row.part) in ADMIN_ONLY_PARTS)
         for row in repository.list_catalog()
     ]
     return CatalogRead(parts=parts, commissions=repository.list_commissions())
