@@ -37,10 +37,14 @@ Réponse unique : `{ "code": "paiement_deja_rattache", "message": "Texte lisible
 | 401    | `secret_invalide`         | Tâche planifiée : `CRON_SECRET` absent, faux ou non configuré                                 |
 | 404    | `introuvable`             | Ressource inexistante (et `POST /api/v1/cron/run` hors dev)                                   |
 | 404    | `tache_inconnue`          | Lancement manuel d'une tâche planifiée qui n'existe pas                                       |
+| 422    | `motif_obligatoire`       | Raison absente ou vide sur un changement qui en exige une                                     |
 | 422    | `donnees_invalides`       | Corps refusé par la validation                                                                |
 | 429    | `trop_essais`             | 5 codes faux (blocage 15 min) ou 5 codes demandés dans l'heure                                |
 | 503    | `envoi_indisponible`      | Envoi du code impossible (Resend non configuré hors local)                                    |
 | 503    | `connexion_indisponible`  | `AUTH_SECRET` absent                                                                          |
+
+Codes propres à l'écran Rôles (`409 dernier_admin`, `409 role_utilise`, etc.) :
+[SOCLE_API, « Rôles et droits »](../api/docs/SOCLE_API.md#8-rôles-et-droits-eb-009).
 
 Les détails internes (SQL, Stripe, trace Python) ne sortent jamais dans une réponse.
 

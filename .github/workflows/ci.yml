@@ -84,6 +84,21 @@ jobs:
           PGDATABASE: eb_test
           PGPASSWORD: ci-${{ github.run_id }}-${{ github.run_attempt }}
         run: supabase/tests/run_sql_tests.sh
+      # Rules of the roles screen (EB-009), on the same database, connected as eb_api. The EM and EB
+      # APIs pin different versions: separate environment.
+      - name: API tests on the database
+        env:
+          PGHOST: 127.0.0.1
+          PGDATABASE: eb_test
+          PGPASSWORD: ci-${{ github.run_id }}-${{ github.run_attempt }}
+        run: |
+          python -m venv "$RUNNER_TEMP/eb-api"
+          "$RUNNER_TEMP/eb-api/bin/pip" install -q -r api/requirements-dev.txt
+          eb_api_password="$(openssl rand -hex 24)"
+          psql -Xq -v ON_ERROR_STOP=1 -U supabase_admin -c "alter role eb_api password '$eb_api_password'"
+          cd api
+          EB_TEST_DATABASE_URL="postgresql://eb_api:$eb_api_password@127.0.0.1:5432/eb_test" \
+            "$RUNNER_TEMP/eb-api/bin/python" -m pytest -q tests/test_roles_db.py
 
   docs:
     runs-on: ubuntu-latest

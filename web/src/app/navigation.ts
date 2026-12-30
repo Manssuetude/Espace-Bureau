@@ -47,7 +47,7 @@ export const NAVIGATION: readonly NavigationEntry[] = [
   { id: "engagement", path: "/engagement", label: "Engagement", icon: "chart-line", right: { module: "engagement" } },
   { id: "projets", path: "/projets", label: "Projets", icon: "list-check", right: { module: "projets" } },
   { id: "parametres", path: "/parametres", label: "Paramètres", icon: "gear", right: { module: "pilotage" } },
-  { id: "roles", path: "/roles", label: "Rôles et droits", icon: "user-shield", right: { module: "socle" } },
+  { id: "roles", path: "/roles", label: "Rôles et droits", icon: "user-shield", adminOnly: true },
   // Outils de dev (EB-019) : absents du build de production.
   ...(SHOW_DEV_PAGES
     ? [{ id: "outils_dev", path: "/dev/outils", label: "Outils de dev", icon: "wrench", adminOnly: true }]

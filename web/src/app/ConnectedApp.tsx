@@ -7,19 +7,23 @@ import { ComingSoonPage } from "@/app/pages/ComingSoonPage";
 import { HomePage } from "@/app/pages/HomePage";
 import { ForbiddenPage, NotFoundPage } from "@/app/pages/MessagePages";
 import { PlusPage } from "@/app/pages/PlusPage";
+import { RolesPage } from "@/app/pages/roles/RolesPage";
 import { AppLayout } from "@/app/shell/AppLayout";
 import { LoadingState } from "@/components/common";
 import type { MyRights } from "@/modules/socle/api";
 
 const DevToolsPage = SHOW_DEV_PAGES ? lazy(() => import("@/pages/dev/DevToolsPage")) : null;
 
-function pageOf(entry: NavigationEntry): ReactNode {
+function pageOf(entry: NavigationEntry, rights: MyRights): ReactNode {
   if (DevToolsPage && entry.id === "outils_dev") {
     return (
       <Suspense fallback={<LoadingState />}>
         <DevToolsPage />
       </Suspense>
     );
+  }
+  if (entry.id === "roles") {
+    return <RolesPage myUserId={rights.user_id} />;
   }
   return <ComingSoonPage entry={entry} />;
 }
@@ -35,7 +39,7 @@ export function ConnectedApp({ rights }: { rights: MyRights }) {
           <Route
             key={entry.id}
             path={`${entry.path}/*`}
-            element={canOpen(rights, entry) ? pageOf(entry) : <ForbiddenPage />}
+            element={canOpen(rights, entry) ? pageOf(entry, rights) : <ForbiddenPage />}
           />
         ))}
         <Route path="*" element={<NotFoundPage />} />

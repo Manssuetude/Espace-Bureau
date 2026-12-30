@@ -99,7 +99,8 @@ un droit à quelqu'un d'autre. Tous les rôles, sauf admin, ont la **lecture de 
 
 Ne sont donnés à aucun rôle par défaut, donc réservés à l'admin jusqu'à ce qu'il les donne :
 
-- `socle.roles` et ★`capacites_commissions` (onglet « Capacités ») ;
+- `socle.roles`, qui ne se donne à personne (voir « Écran Rôles ») ;
+- ★`capacites_commissions` (onglet « Capacités ») ;
 - ★`noter_seances` (« Noter les séances ») ;
 - `secretariat.membres` en modification et `secretariat.retours` ;
 - `seances.*` en modification (séances, événements, programme, ressources, Awards) ;
@@ -108,6 +109,24 @@ Ne sont donnés à aucun rôle par défaut, donc réservés à l'admin jusqu'à 
 **Règle de procédure :** le responsable Process est admin d'office. L'admin lui attribue le rôle
 `admin` à sa prise de fonction et le retire à son départ. Rien ne le fait automatiquement : aucune
 donnée fiable ne désigne la commission Process.
+
+## Écran Rôles (EB-009, 30/12/2026)
+
+- **Réservé au rôle admin** : toutes ses routes exigent `require_admin`. La partie `socle.roles` reste
+  dans la liste, mais l'API refuse de la donner à un rôle ou en droit ponctuel, et l'avoir n'ouvre
+  rien.
+- **Un rôle s'archive** (`archived_at`, `archived_by`, `archive_reason`), avec une raison, seulement
+  s'il n'est plus attribué. Il se réactive. Le rôle admin ne s'archive pas et sa grille est
+  verrouillée.
+- **Ne pas se couper l'accès** : un admin ne retire ni son propre rôle admin, ni sa propre adresse.
+  Il reste toujours un admin avec accès et sans date de fin. Un verrou en base fait passer les
+  modifications une par une, et l'auteur est revérifié après l'attente.
+- **Responsable de commission** : attribuable seulement pour une commission que la personne dirige
+  déjà. Les écarts sont signalés dans l'onglet Personnes, en attendant EB-010.
+- **Trace** : raison obligatoire à chaque changement, écrite dans `bureau.audit_log` avec l'auteur.
+  L'historique d'une personne vient des attributions et des droits ponctuels ; les changements de
+  grille, de rôle et d'adresse se consulteront avec EB-012.
+- **À reprendre par EB-022** : suspendre le dernier admin couperait aussi l'accès de tous.
 
 ## Options écartées
 
