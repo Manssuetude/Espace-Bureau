@@ -57,7 +57,8 @@ s'affiche dans la console d'uvicorn (`[connexion] code pour d***@manssuetude.com
 Un seul projet Vercel, `espace-bureau`, en mode **Services**
 ([décision 0013](docs/decisions/0013-un-projet-vercel-services.md)) : le front (`web/`, Vite) et
 l'API (`api/`, FastAPI) sont deux services du même déploiement, sur la même adresse. Le
-[`vercel.json`](vercel.json) de la racine envoie `/api/...` à l'API, tout le reste au front.
+[`vercel.json`](vercel.json) de la racine envoie `/api/...` à l'API, tout le reste au front (règles :
+« [Adresses profondes](#adresses-profondes-repli-spa) »).
 `develop` est déployée en Preview sur le domaine de dev, `main` en Production. Pas de préprod
 ([décision 0009](docs/decisions/0009-pas-de-preprod.md)).
 
@@ -216,11 +217,11 @@ bêta : ces trois points n'ont pu être testés qu'en local. À contrôler aprè
 déploiement de `develop`. Si l'un échoue, appliquer le contournement indiqué ; la correction
 définitive du dépôt passe par une PR.
 
-| Point                        | Comment le vérifier                                                                                                                                                                                                                                                                                                                                                                            | S'il échoue                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Framework Services           | Settings > Build and Deployment > Framework Preset affiche « Services ». Dans le journal du build du déploiement, les deux services `web` et `api` sont construits.                                                                                                                                                                                                                            | Choisir « Services » dans Framework Preset, Root Directory à la racine, puis Redeploy. Si « Services » n'est pas proposé ou que le build échoue encore : repli sur deux projets (décision 0013).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
-| Région `dub1`                | `curl -sI https://dev.bureau.manssuetude.com/api/health \| grep -i x-vercel-id` : la valeur contient `::dub1::` (la première région est celle du réseau, la seconde celle de la fonction). Ou : déploiement > Resources > fonction de l'API, région Dublin.                                                                                                                                    | Settings > Functions > Function Region : Dublin (`dub1`), puis Redeploy. Le réglage du projet remplace alors celui du `vercel.json`, qui sera corrigé par une PR (par exemple `regions` dans `functions` du service `api`).                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| Repli SPA du front construit | Ouvrir `https://dev.bureau.manssuetude.com/une/adresse/inconnue` : la page de l'application s'affiche, pas une page 404 de Vercel. Vérifier aussi qu'un fichier réel reste servi avec son type : un fichier de `/assets/` (adresse lue dans le code source de la page) ou de `web/public` ne renvoie pas du HTML, et un fichier absent (`curl -sI …/absent.png`) répond 404, pas `index.html`. | Solution retenue : une seule règle, à la racine. La réécriture `/(.*)` de `services.web.rewrites` a été retirée : elle renvoyait `index.html` (200, `text/html`) pour un fichier absent avec extension, comme `/favicon.ico` (constaté le 29/12). Une règle des `rewrites` de la racine, entre `/api/(.*)` et `/(.*)`, envoie les chemins dont le dernier segment n'a pas d'extension vers `/index.html` du service `web` (`"destination": { "service": "web", "path": "/index.html" }`) ; les chemins avec extension (`/assets/...`, `favicon.ico`) vont au service `web` tels quels. Si la 404 persiste : recréer `web/vercel.json` avec la même réécriture, comme avant la décision 0013. |
+| Point                        | Comment le vérifier                                                                                                                                                                                                                                                                                                                                                                            | S'il échoue                                                                                                                                                                                                                 |
+| ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Framework Services           | Settings > Build and Deployment > Framework Preset affiche « Services ». Dans le journal du build du déploiement, les deux services `web` et `api` sont construits.                                                                                                                                                                                                                            | Choisir « Services » dans Framework Preset, Root Directory à la racine, puis Redeploy. Si « Services » n'est pas proposé ou que le build échoue encore : repli sur deux projets (décision 0013).                            |
+| Région `dub1`                | `curl -sI https://dev.bureau.manssuetude.com/api/health \| grep -i x-vercel-id` : la valeur contient `::dub1::` (la première région est celle du réseau, la seconde celle de la fonction). Ou : déploiement > Resources > fonction de l'API, région Dublin.                                                                                                                                    | Settings > Functions > Function Region : Dublin (`dub1`), puis Redeploy. Le réglage du projet remplace alors celui du `vercel.json`, qui sera corrigé par une PR (par exemple `regions` dans `functions` du service `api`). |
+| Repli SPA du front construit | Ouvrir `https://dev.bureau.manssuetude.com/une/adresse/inconnue` : la page de l'application s'affiche, pas une page 404 de Vercel. Vérifier aussi qu'un fichier réel reste servi avec son type : un fichier de `/assets/` (adresse lue dans le code source de la page) ou de `web/public` ne renvoie pas du HTML, et un fichier absent (`curl -sI …/absent.png`) répond 404, pas `index.html`. | Voir « [Adresses profondes](#adresses-profondes-repli-spa) ».                                                                                                                                                               |
 
 **En cas d'échec de `/api/health`**, lire les logs dans Vercel (projet `espace-bureau` > Logs,
 filtre sur le service `api`) :
@@ -241,8 +242,9 @@ filtre sur le service `api`) :
 - Page HTML au lieu du JSON : la réécriture `/api/(.*)` n'est pas appliquée. Vérifier que le
   projet est bien en Framework Services (étape 7).
 
-Les autres branches poussées sur GitHub ne sont pas construites (Ignored Build Step, voir
-ci-dessous). Seule `develop` est la dev.
+Les autres branches poussées sur GitHub ne devraient pas être construites (Ignored Build Step, voir
+ci-dessous). Constaté le 30/12/2026 : elles le sont encore, chacune sur sa propre adresse Preview.
+Seule `develop` est la dev.
 
 **Déploiements limités à `develop` et `main`** : réglé dans le tableau de bord, pas avec
 `ignoreCommand` dans `vercel.json`. Avec `services`, Vercel le refuse à la racine, et posé dans
@@ -255,6 +257,32 @@ chaque service (PR #9) il ne bloquait pas les branches de travail. Réglage : Se
 
 La commande répond « construire » (code 1) pour `develop` et `main`, « ignorer » (code 0) sinon.
 Pour vérifier : le déploiement d'une branche de travail apparaît « Canceled » dans Deployments.
+
+### Adresses profondes (repli SPA)
+
+Une adresse comme `/connexion` n'est pas un fichier : Vercel doit servir `index.html`, puis React
+Router affiche l'écran. En mode Services, deux étages de règles dans [`vercel.json`](vercel.json) :
+
+1. **La racine choisit le service** : `/api/(.*)` vers `api`, en premier, puis `/(.*)` vers `web`.
+   Le choix est définitif : si le service répond 404, Vercel n'essaie pas la règle suivante.
+2. **Le service `web` applique son repli** (`services.web.rewrites`) : les fichiers réels d'abord,
+   puis toute adresse dont le dernier segment n'a pas d'extension sert `/index.html`. Un fichier
+   absent (`.js`, `.png`) reste un vrai 404, jamais du HTML.
+
+Ne pas remettre le repli à la racine avec `"path": "/index.html"` : en ligne, les adresses profondes
+répondaient 404 (constaté le 30/12/2026). Un `web/vercel.json` n'est pas nécessaire. Le test
+`web/tests/vercelRouting.test.ts` vérifie les règles, mais seul un vrai déploiement prouve qu'elles
+marchent. Sur l'adresse Preview de la branche (commentaire de Vercel dans la PR) :
+
+```bash
+B=https://espace-bureau-git-<branche>-manssuetude.vercel.app
+for p in /connexion /dev/composants /api/v1/health /assets/inexistant.js; do
+  curl -s -o /dev/null -w "%{http_code} %{content_type} $p\n" "$B$p"
+done
+```
+
+Attendu : `200 text/html` pour les deux premières, `200 application/json` pour l'API, `404` sans
+HTML pour le fichier absent.
 
 ### Activer la connexion par code en dev (EB-006)
 
