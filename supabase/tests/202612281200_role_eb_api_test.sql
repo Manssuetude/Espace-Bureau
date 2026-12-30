@@ -1,10 +1,14 @@
 -- Vérification de la migration 202612281200_role_eb_api.sql.
--- À lancer après la migration, avec un rôle qui peut faire « set role eb_api » (postgres) :
+-- À lancer après la migration, en local ou en dev, avec postgres :
 --   psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/202612281200_role_eb_api_test.sql
 -- Tout se passe dans une transaction annulée : aucune donnée ne reste.
 -- Données fictives uniquement (domaine example.test).
 
 begin;
+
+-- Sur Supabase, postgres n'est pas superutilisateur : il lui faut l'option SET pour « set role ».
+-- Annulé par le rollback final.
+grant eb_api to current_user with inherit false, set true;
 
 -- 1. Attributs du rôle ----------------------------------------------------------
 do $$
