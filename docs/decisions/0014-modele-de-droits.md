@@ -41,9 +41,9 @@ donne la raison d'un refus. L'API ne montre jamais cette raison, sauf pour une a
   (`role_assignments.commission_id`).
 - Ses droits sur une partie limitable (`commission_scope`) ne valent que pour cette commission.
   Sa lecture de base vaut partout.
-- La source de vérité reste le leader actif de `public.commission_members`. EB-010 créera et
-  clôturera cette attribution automatiquement quand le responsable change. D'ici là,
-  `bureau.v_commission_leader_mismatch` signale tout écart.
+- La source de vérité reste le leader actif de `public.commission_members`. L'écran
+  Commissions (EB-010) crée et termine cette attribution quand le responsable change ou que la
+  commission est archivée. `bureau.v_commission_leader_mismatch` signale tout écart restant.
 
 **Contrôle.**
 
@@ -122,11 +122,24 @@ donnée fiable ne désigne la commission Process.
   Il reste toujours un admin avec accès et sans date de fin. Un verrou en base fait passer les
   modifications une par une, et l'auteur est revérifié après l'attente.
 - **Responsable de commission** : attribuable seulement pour une commission que la personne dirige
-  déjà. Les écarts sont signalés dans l'onglet Personnes, en attendant EB-010.
+  déjà. Les écarts sont signalés dans l'onglet Personnes. Pour changer de responsable, passer par
+  l'écran Commissions.
 - **Trace** : raison obligatoire à chaque changement, écrite dans `bureau.audit_log` avec l'auteur.
   L'historique d'une personne vient des attributions et des droits ponctuels ; les changements de
   grille, de rôle et d'adresse se consulteront avec EB-012.
 - **À reprendre par EB-022** : suspendre le dernier admin couperait aussi l'accès de tous.
+
+## Écran Commissions (EB-010, 30/12/2026)
+
+- **Nommer le responsable** (`seances.commissions` en modification) : l'équipe, l'ancien champ
+  `leader_id` (lu par l'EM jusqu'à EM-026) et le rôle EB changent dans la même transaction. L'ancien
+  responsable redevient membre et perd le rôle.
+- **Nommer le vice et retirer un membre** : le responsable de la commission
+  (`seances.ma_commission`), ou l'admin en secours. Le président, le vice-président et le secrétaire
+  ne le font pas. Le vice ne reçoit aucun rôle : il n'a pas accès à l'EB.
+- **« Droit de publier »** : ce sont les capacités (`commission_permissions`, EB-034), pas une colonne
+  de la commission.
+- **Archiver** termine le rôle EB du responsable. Rien n'est supprimé, et l'écran ne réactive pas.
 
 ## Options écartées
 

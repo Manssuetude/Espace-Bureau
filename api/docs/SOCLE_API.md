@@ -442,7 +442,7 @@ ENVIRONMENT=development DATABASE_URL='<URL eb_api de la dev, Bitwarden>' \
 
 ## Comptes de test de dev
 
-Deux personnes fictives aux droits différents (EB-014), pour voir deux navigations. À lancer par
+Trois personnes fictives aux droits différents (EB-014, EB-010), pour voir des navigations différentes. À lancer par
 Wilfried sur la base de dev, depuis `api/` (environnement virtuel activé) :
 
 ```bash
@@ -454,8 +454,9 @@ ENVIRONMENT=development DATABASE_URL='<URL eb_api de la dev, Bitwarden>' \
 | --------------------------------- | ------------------------------- | ----------------------- |
 | `dev+tresorerie@manssuetude.com`  | `test.tresorerie@example.test`  | Trésorier               |
 | `dev+integration@manssuetude.com` | `test.integration@example.test` | Responsable Intégration |
+| `dev+secretariat@manssuetude.com` | `test.secretariat@example.test` | Secrétaire              |
 
 - La base n'accepte que des adresses `@manssuetude.com` pour l'EB : ces alias arrivent dans la boîte
   `dev@manssuetude.com`, où se lisent les codes.
 - Mêmes garde-fous et mêmes codes de sortie que `bootstrap_admin`. Rejouable sans doublon.
-- Ces deux personnes apparaissent aussi dans l'annuaire et sur la page Bureau de l'EM de dev.
+- Ces trois personnes apparaissent aussi dans l'annuaire et sur la page Bureau de l'EM de dev.

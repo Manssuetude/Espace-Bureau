@@ -21,7 +21,9 @@ Supabase.
 **Audit.** Un seul journal, `bureau.audit_log`, alimenté par un trigger générique
 `bureau.audit_row()`. Il est posé sur toutes les tables `bureau` et `tresorerie`, et sur
 `public.users`, `public.commission_members`, `public.session_attendances` et
-`public.guest_decisions`. Chaque API pose trois réglages pour la transaction, avec
+`public.guest_decisions`. Depuis EB-010 (30/12/2026), il l'est aussi sur `public.commissions` et
+`public.commission_permissions` : l'EB les modifie, et une capacité donne des droits dans l'EM.
+Chaque API pose trois réglages pour la transaction, avec
 `set_config(nom, valeur, true)` :
 
 | Réglage             | Contenu                       | Colonne du journal |
