@@ -192,7 +192,12 @@ export function PersonDetailPage({ myUserId }: { myUserId: string }) {
         </details>
       )}
 
-      <h2 className="mb-2 mt-8 text-lg font-semibold">Historique</h2>
+      <div className="mb-2 mt-8 flex flex-wrap items-center justify-between gap-2">
+        <h2 className="text-lg font-semibold">Historique</h2>
+        <Link to={`/journal?personne=${person.user_id}`} className={BACK_LINK}>
+          Voir dans le journal
+        </Link>
+      </div>
       {history.length === 0 ? (
         <p className={NONE}>Aucun changement.</p>
       ) : (

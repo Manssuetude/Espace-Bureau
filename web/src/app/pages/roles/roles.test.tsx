@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { AxiosError, type AxiosResponse, type InternalAxiosRequestConfig } from "axios";
 import { MemoryRouter } from "react-router-dom";
@@ -434,4 +434,23 @@ test("droits relus chaque minute, seulement quand l'onglet est visible", async (
   } finally {
     visibility.mockRestore();
   }
+});
+
+test("chaque raison prévient de ne pas y mettre de données personnelles", async () => {
+  open("/roles");
+  await click("Nouveau rôle");
+  expect(dialog().getByLabelText(/^Raison/)).toHaveAccessibleDescription(
+    /N'y mets pas de données personnelles \(adresse, santé, téléphone\)\./,
+  );
+});
+
+test("liens vers le journal depuis une personne et depuis un rôle", async () => {
+  open(`/roles/personnes/${PERSON}`);
+  expect(await screen.findByRole("link", { name: "Voir dans le journal" })).toHaveAttribute(
+    "href",
+    `/journal?personne=${PERSON}`,
+  );
+  cleanup();
+  open("/roles/r1");
+  expect(await screen.findByRole("link", { name: "Voir dans le journal" })).toHaveAttribute("href", "/journal?role=r1");
 });

@@ -70,6 +70,12 @@ export function RoleDetailPage() {
         </Banner>
       )}
 
+      <p className="mt-2">
+        <Link to={`/journal?role=${data.id}`} className={BACK_LINK}>
+          Voir dans le journal
+        </Link>
+      </p>
+
       <h2 className="mb-2 mt-8 text-lg font-semibold">Personnes</h2>
       {data.holders.length === 0 ? (
         <p className="text-sm text-ui-text-muted">Personne n'a ce rôle.</p>
