@@ -17,6 +17,7 @@ La référence du schéma est [`docs/schema-workspace/`](../docs/schema-workspac
 | [`202612291400_horodatage_taches.sql`](migrations/202612291400_horodatage_taches.sql)                   | Début et fin réels des tâches planifiées (`clock_timestamp()`, `now()` étant figé pendant une transaction) (COM-015) ; test : `tests/202612291400_horodatage_taches_test.sql`                                                                                      |
 | [`202612291800_vues_em_api.sql`](migrations/202612291800_vues_em_api.sql)                               | `em_api` (API EM) lit 4 vues, passées en `security_invoker = false`, et rien d'autre (EB-108, [décision 0017](../docs/decisions/0017-vues-em-api.md)) ; prérequis : rôle `em_api` (EM-065) ; test : `tests/202612291800_vues_em_api_test.sql`                      |
 | [`202612302200_parametres_em.sql`](migrations/202612302200_parametres_em.sql)                           | `em_api` lit les paramètres qui le concernent par `bureau.v_parametres_em` ; valeurs par défaut des deux messages (EB-015, [décision 0017](../docs/decisions/0017-vues-em-api.md)) ; test : `tests/202612302200_parametres_em_test.sql`                            |
+| [`202612302300_eb_api_retrait_appareils.sql`](migrations/202612302300_eb_api_retrait_appareils.sql)     | `eb_api` peut supprimer dans `public.push_subscriptions`, et seulement là (EB-016, [décision 0018](../docs/decisions/0018-notifications-appareils.md)) ; test : `tests/202612302300_eb_api_retrait_appareils_test.sql`                                             |
 
 La migration des schémas crée, dans une seule transaction et dans cet ordre :
 
@@ -61,7 +62,7 @@ flowchart LR
 - Un fichier par évolution : `migrations/AAAAMMJJHHMM_description.sql`.
 - Un fichier fusionné n'est **jamais modifié** : une correction est une nouvelle migration.
 - Chaque nouvelle table : RLS activée, trigger `updated_at`, trigger d'audit, `created_at`, `updated_at`. Les règles RLS par droit du module viendront avec EB-007 ; d'ici là, la RLS est activée sans règle (tout accès direct est refusé).
-- Chaque nouvelle table utilisée par l'EB (dans `bureau`, `tresorerie` ou `public`) reçoit ses droits pour `eb_api` dans la même migration, d'après `qui_ecrit_quoi.csv` : SELECT, et INSERT, UPDATE si l'EB l'écrit. Jamais DELETE sans décision.
+- Chaque nouvelle table utilisée par l'EB (dans `bureau`, `tresorerie` ou `public`) reçoit ses droits pour `eb_api` dans la même migration, d'après `qui_ecrit_quoi.csv` : SELECT, et INSERT, UPDATE si l'EB l'écrit. Jamais DELETE sans décision (seule exception : `public.push_subscriptions`, [décision 0018](../docs/decisions/0018-notifications-appareils.md)).
 - Chaque nouvelle vue est en `security_invoker = true`. Seules exceptions : les 5 vues lues par l'EM ([décision 0017](../docs/decisions/0017-vues-em-api.md)).
 - Chaque nouvelle fonction : `revoke execute ... from public` dans la même migration (Postgres l'ouvre à tous par défaut).
 - Chaque nouvelle table `tresorerie` reçoit aussi les triggers `refuse_delete`, `refuse_truncate` et `require_reason`.

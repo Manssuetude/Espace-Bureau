@@ -90,6 +90,9 @@ personnelle). Elle n'a aucun droit sur les tables de `bureau` et `tresorerie`
 
 ## 7. Données personnelles
 
+- **Sur l'appareil** (EB-016, [décision 0018](decisions/0018-notifications-appareils.md)) : l'app
+  installée ne garde que ses propres fichiers, jamais une réponse de l'API. Une notification se lit
+  sur un écran verrouillé : ni donnée personnelle, ni montant, ni raison dans son texte.
 - **Minimisation** : on ne stocke dans `bureau` et `tresorerie` que ce qui sert le module
   concerné ; rien n'est recopié depuis `public` au-delà du nécessaire.
 - **Anonymisation** sur demande plutôt que suppression quand une donnée est liée à un historique
