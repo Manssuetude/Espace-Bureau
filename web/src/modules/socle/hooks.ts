@@ -11,11 +11,16 @@ import {
 
 export const MY_RIGHTS_KEY = ["me", "droits"] as const;
 
-/** Droits de la personne connectée. 401 ou 403 : pas de session, ou accès retiré. */
+/**
+ * Droits de la personne connectée. 401 ou 403 : pas de session, ou accès retiré. Relus chaque minute,
+ * seulement quand l'onglet est visible (EB-009) : un rôle donné ou retiré change le menu sans recharger.
+ */
 export function useMyRights() {
   return useQuery({
     queryKey: MY_RIGHTS_KEY,
     queryFn: fetchMyRights,
+    refetchInterval: 60_000,
+    refetchIntervalInBackground: false,
     retry: (failureCount, error) => {
       const code = apiErrorCode(error);
       return code === null && failureCount < 2;

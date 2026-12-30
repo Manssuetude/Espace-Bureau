@@ -70,3 +70,14 @@ export function apiErrorCode(error: unknown): string | null {
   }
   return null;
 }
+
+/** Message en français renvoyé par l'API, ou `fallback` (réseau, réponse inattendue). */
+export function apiErrorMessage(error: unknown, fallback: string): string {
+  if (isAxiosError(error) && apiErrorCode(error) !== null) {
+    const data: unknown = error.response?.data;
+    if (typeof data === "object" && data !== null && "message" in data && typeof data.message === "string") {
+      return data.message;
+    }
+  }
+  return fallback;
+}
