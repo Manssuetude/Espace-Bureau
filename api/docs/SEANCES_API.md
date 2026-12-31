@@ -148,7 +148,7 @@ générale, il ne renvoie que la commission du droit. La ligne « Bureau » n'y 
 - **Annulation** : jamais de suppression, et définitive. Les inscriptions restent. Chaque personne inscrite
   reçoit une notification et un mail avec la raison.
 - **Mails d'annulation** : un seul envoi groupé, avant la réponse. Il s'arrête à 80 mails par jour, pour
-  garder 20 codes de connexion sur les 100 de Resend. `cancellation.not_mailed` nomme les personnes à
+  garder 20 codes de connexion sur les 100 de Resend (envoyés et reçus). `cancellation.not_mailed` nomme les personnes à
   prévenir autrement. Hors production, seules les adresses `@manssuetude.com` et `@resend.dev` reçoivent.
 - **Liste des inscrits** : `members` et `guests` séparés, triés par nom. Ni coordonnée, ni note, ni
   commentaire. L'export Excel a une feuille pour chacun.
