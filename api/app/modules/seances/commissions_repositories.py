@@ -16,15 +16,22 @@ Row = dict[str, Any]
 
 LEADER_ROLE_CODE = "responsable_commission"
 
-# Responsable : la ligne `leader` de l'équipe, sinon l'ancien champ leader_id de l'Espace Membre.
+# Responsables : les lignes `leader` de l'équipe, deux au plus. L'ancien champ `leader_id` n'est plus lu.
 COMMISSIONS = """
     select c.id, c.name, c.description, c.status = 'archived' as is_archived, c.applications_open,
            c.whatsapp_url, c.drive_url, c.google_group_email, c.archived_at, c.archive_reason,
            nullif(btrim(concat_ws(' ', ab.first_name, ab.last_name)), '') as archived_by_name,
-           l.id as leader_user_id, coalesce(l.first_name, '') as leader_first_name,
-           coalesce(l.last_name, '') as leader_last_name, lm.user_id is not null as leader_confirmed,
-           coalesce((select a.has_access from bureau.v_bureau_access a where a.user_id = l.id), false)
-             as leader_has_access,
+           (select coalesce(json_agg(json_build_object(
+                     'user_id', l.id, 'first_name', coalesce(l.first_name, ''), 'last_name', coalesce(l.last_name, ''),
+                     'has_role', exists (
+                       select 1 from bureau.v_active_role_assignments ra
+                       join bureau.roles r on r.id = ra.role_id and r.code = 'responsable_commission'
+                       where ra.commission_id = c.id and ra.user_id = l.id),
+                     'has_access', coalesce(
+                       (select a.has_access from bureau.v_bureau_access a where a.user_id = l.id), false)
+                   ) order by coalesce(lm.lead_seat, 1)), '[]')
+            from public.commission_members lm join public.users l on l.id = lm.user_id
+            where lm.commission_id = c.id and lm.role = 'leader' and lm.left_at is null) as leaders,
            v.id as vice_user_id, coalesce(v.first_name, '') as vice_first_name,
            coalesce(v.last_name, '') as vice_last_name,
            (select count(*) from public.commission_members m where m.commission_id = c.id and m.left_at is null)
@@ -32,8 +39,6 @@ COMMISSIONS = """
            (select count(*) from public.commission_applications p
             where p.commission_id = c.id and p.status = 'pending') as pending_application_count
     from public.commissions c
-    left join public.commission_members lm on lm.commission_id = c.id and lm.role = 'leader' and lm.left_at is null
-    left join public.users l on l.id = coalesce(lm.user_id, c.leader_id)
     left join public.commission_members vm on vm.commission_id = c.id and vm.role = 'vice' and vm.left_at is null
     left join public.users v on v.id = vm.user_id
     left join public.users ab on ab.id = c.archived_by
@@ -45,7 +50,6 @@ COMMISSIONS = """
 class CommissionRow:
     id: UUID
     is_archived: bool
-    leader_id: UUID | None
 
 
 @dataclass(frozen=True)
@@ -53,6 +57,7 @@ class MemberRow:
     id: UUID
     user_id: UUID
     role: str
+    lead_seat: int | None
 
 
 class CommissionsRepository:
@@ -82,7 +87,7 @@ class CommissionsRepository:
             join public.users u on u.id = m.user_id
             where m.commission_id = :id
             order by m.left_at desc nulls first, array_position(array['leader', 'vice', 'member'], m.role),
-                     u.last_name, u.first_name, m.id
+                     coalesce(m.lead_seat, 1), u.last_name, u.first_name, m.id
             """,
             id=commission_id,
         )
@@ -161,7 +166,7 @@ class CommissionsRepository:
         """Ligne verrouillée : l'Espace Membre ne la change pas pendant l'écriture."""
         row = self.db.execute(
             text(
-                "select id, status = 'archived' as is_archived, leader_id from public.commissions "
+                "select id, status = 'archived' as is_archived from public.commissions "
                 "where id = :id and kind = 'commission' for update"
             ),
             {"id": commission_id},
@@ -178,7 +183,8 @@ class CommissionsRepository:
 
     def list_active_members(self, commission_id: UUID) -> list[MemberRow]:
         rows = self._rows(
-            "select id, user_id, role from public.commission_members where commission_id = :id and left_at is null",
+            "select id, user_id, role, lead_seat from public.commission_members "
+            "where commission_id = :id and left_at is null",
             id=commission_id,
         )
         return [MemberRow(**row) for row in rows]
@@ -237,14 +243,6 @@ class CommissionsRepository:
             google_group_email=google_group_email,
         )
 
-    def set_leader_id(self, commission_id: UUID, user_id: UUID) -> None:
-        """Ancien champ, encore lu par l'Espace Membre jusqu'à EM-026."""
-        self._write(
-            "update public.commissions set leader_id = :user_id, updated_at = timezone('utc', now()) where id = :id",
-            id=commission_id,
-            user_id=user_id,
-        )
-
     def archive_commission(self, commission_id: UUID, actor_id: UUID, reason: str) -> None:
         self._write(
             """
@@ -261,11 +259,13 @@ class CommissionsRepository:
     def close_member(self, member_id: UUID) -> None:
         self._write("update public.commission_members set left_at = now() where id = :id", id=member_id)
 
-    def open_member(self, commission_id: UUID, user_id: UUID, role: str) -> None:
+    def open_member(self, commission_id: UUID, user_id: UUID, role: str, lead_seat: int | None = None) -> None:
+        """`lead_seat` (1 ou 2) : obligatoire pour un responsable, vide sinon."""
         self._write(
-            "insert into public.commission_members (id, commission_id, user_id, role) "
-            "values (gen_random_uuid(), :commission_id, :user_id, :role)",
+            "insert into public.commission_members (id, commission_id, user_id, role, lead_seat) "
+            "values (gen_random_uuid(), :commission_id, :user_id, :role, :lead_seat)",
             commission_id=commission_id,
             user_id=user_id,
             role=role,
+            lead_seat=lead_seat,
         )

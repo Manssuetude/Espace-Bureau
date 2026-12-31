@@ -31,7 +31,7 @@ const member = (id: string, last_name: string, role: TeamMember["role"], left_at
 export const SUMMARY: CommissionSummary = {
   id: "c1",
   name: "Fictive",
-  leader: { ...named("u-m1", "Responsable"), confirmed: true },
+  leaders: [{ ...named("u-m1", "Responsable"), has_role: true, has_access: true }],
   vice: null,
   member_count: 2,
   pending_application_count: 1,
@@ -44,7 +44,6 @@ export const DETAIL: CommissionDetail = {
   description: "Description fictive",
   applications_open: true,
   settings: { whatsapp_url: "https://chat.example.test/x", drive_url: null, google_group_email: null },
-  leader_has_access: true,
   archived_at: null,
   archived_by_name: null,
   archive_reason: null,

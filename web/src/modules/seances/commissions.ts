@@ -10,11 +10,20 @@ export interface CommissionPerson {
   last_name: string;
 }
 
+export interface CommissionLeader extends CommissionPerson {
+  /** Faux : repris de l'Espace Membre, à confirmer pour lui ouvrir l'Espace Bureau. */
+  has_role: boolean;
+  /** Faux : ne peut pas ouvrir l'Espace Bureau, par exemple sans adresse reliée. */
+  has_access: boolean;
+}
+
+export const MAX_LEADERS = 2;
+
 export interface CommissionSummary {
   id: string;
   name: string;
-  /** `confirmed` faux : nommé seulement dans l'ancien champ de l'Espace Membre. */
-  leader: (CommissionPerson & { confirmed: boolean }) | null;
+  /** Deux au plus. */
+  leaders: CommissionLeader[];
   vice: CommissionPerson | null;
   member_count: number;
   pending_application_count: number;
@@ -35,7 +44,6 @@ export interface CommissionDetail extends CommissionSummary {
   applications_open: boolean;
   /** Vide pour une personne qui ne gère ni les commissions ni celle-ci. */
   settings: { whatsapp_url: string | null; drive_url: string | null; google_group_email: string | null } | null;
-  leader_has_access: boolean;
   archived_at: string | null;
   archived_by_name: string | null;
   archive_reason: string | null;

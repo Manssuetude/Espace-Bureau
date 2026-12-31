@@ -140,14 +140,14 @@ def _remind(
         return []
     body = f"Une candidature à la commission « {application.commission_name} » attend une réponse depuis {days} jours."
     for person in people:
-        only_vice = level == "team" and person == application.vice_id and person != application.leader_id
+        only_vice = level == "team" and person == application.vice_id
         target = in_em if only_vice else in_eb
         notifications.create(person, DOMAIN, kind, "Candidature en attente", body, target)
     return people
 
 
 def remind_pending(db: Session | Connection, now: datetime, send: PushSender) -> dict[str, int]:
-    """Rappelle les candidatures sans réponse : au responsable et au vice, puis au Bureau.
+    """Rappelle les candidatures sans réponse : aux responsables et au vice, puis au Bureau.
 
     Appelée dans la transaction de la tâche. Les notifications des appareils partent en dernier.
     """
@@ -161,7 +161,7 @@ def remind_pending(db: Session | Connection, now: datetime, send: PushSender) ->
     for application in applications.list_pending():
         days = (today - paris_day(application.created_at)).days
         if days >= team_delay:
-            people = _remind(notifications, application, "team", [application.leader_id, application.vice_id], days)
+            people = _remind(notifications, application, "team", [*application.leader_ids, application.vice_id], days)
             count["responsables"] += bool(people)
             to_push.update(people)
         if days >= bureau_delay:

@@ -8,12 +8,12 @@ import type { MemberSearchItem } from "@/modules/secretariat/api";
 import { SEARCH_MIN_LENGTH, useMemberSearch } from "@/modules/secretariat/hooks";
 import { apiErrorMessage } from "@/modules/socle/api";
 
-interface ModalProps {
+export interface ModalProps {
   commission: CommissionDetail;
   onClose: () => void;
 }
 
-interface Chosen {
+export interface Chosen {
   id: string;
   name: string;
 }
@@ -41,7 +41,7 @@ function MembersFound({ members, onPick }: { members: MemberSearchItem[]; onPick
 }
 
 /** Choisir un membre actif sans quitter le formulaire. */
-function MemberField({
+export function MemberField({
   label,
   value,
   onChange,
@@ -127,7 +127,7 @@ export function CreateCommissionModal({
   return (
     <ChangeModal
       title="Nouvelle commission"
-      description="Le responsable nommera ensuite son vice-responsable, sur la fiche de la commission."
+      description="Un second responsable s'ajoute ensuite sur la fiche de la commission. Les responsables y nomment leur vice."
       submitLabel="Créer la commission"
       validate={() => {
         setChecked(true);
@@ -233,54 +233,18 @@ export function SettingsModal({ commission, onClose }: ModalProps) {
   );
 }
 
-export function LeaderModal({ commission, onClose }: ModalProps) {
-  const { leader } = commission;
-  const [chosen, setChosen] = useState<Chosen | null>(
-    leader && !leader.confirmed ? { id: leader.user_id, name: fullName(leader) } : null,
-  );
-  const [checked, setChecked] = useState(false);
-  return (
-    <ChangeModal
-      title="Nommer le responsable"
-      description={
-        leader?.confirmed
-          ? `${fullName(leader)} redevient membre de la commission et perd son rôle de responsable dans l'Espace Bureau.`
-          : "Cette personne reçoit le rôle de responsable de commission dans l'Espace Bureau."
-      }
-      submitLabel="Nommer"
-      validate={() => {
-        setChecked(true);
-        return chosen !== null;
-      }}
-      change={() => ({
-        method: "post",
-        path: `/commissions/${commission.id}/responsable`,
-        body: { user_id: chosen?.id },
-      })}
-      onClose={onClose}
-    >
-      <MemberField
-        label="Responsable"
-        value={chosen}
-        onChange={setChosen}
-        error={checked && !chosen ? "Choisis le responsable." : undefined}
-      />
-    </ChangeModal>
-  );
-}
-
 const NO_VICE = "aucun";
 
 export function ViceModal({ commission, onClose }: ModalProps) {
-  const { leader, vice, team } = commission;
+  const { vice, team } = commission;
   const [chosen, setChosen] = useState("");
   const [checked, setChecked] = useState(false);
-  const others = team.filter((member) => member.role !== "vice" && member.user_id !== leader?.user_id);
+  const others = team.filter((member) => member.role === "member");
   const options = others.map((member) => ({ value: member.user_id, label: fullName(member) }));
   if (vice) options.push({ value: NO_VICE, label: "Plus de vice-responsable" });
   return (
     <ChangeModal
-      title="Nommer le vice-responsable"
+      title="Vice-responsable"
       description="Choisi parmi l'équipe. Le vice-responsable n'a pas accès à l'Espace Bureau."
       submitLabel="Enregistrer"
       validate={() => {
@@ -296,7 +260,7 @@ export function ViceModal({ commission, onClose }: ModalProps) {
     >
       {vice && <p>Vice-responsable actuel : {fullName(vice)}. Cette personne redevient membre.</p>}
       {options.length === 0 ? (
-        <Banner tone="warning">L'équipe n'a pas d'autre membre que le responsable.</Banner>
+        <Banner tone="warning">L'équipe n'a pas d'autre membre. Ajoute d'abord la personne à la commission.</Banner>
       ) : (
         <Select
           label="Vice-responsable"
@@ -358,7 +322,7 @@ export function ArchiveModal({ commission, onClose }: ModalProps) {
   return (
     <ChangeModal
       title="Archiver la commission"
-      description="Elle quitte les listes et ne se modifie plus : cet écran ne permet pas de la réactiver. L'équipe et les candidatures restent lisibles, et le responsable perd son rôle dans l'Espace Bureau."
+      description="Elle quitte les listes et ne se modifie plus : cet écran ne permet pas de la réactiver. L'équipe et les candidatures restent lisibles, et les responsables perdent leur rôle dans l'Espace Bureau."
       submitLabel="Archiver"
       danger
       change={() => ({ method: "post", path: `/commissions/${commission.id}/archivage` })}

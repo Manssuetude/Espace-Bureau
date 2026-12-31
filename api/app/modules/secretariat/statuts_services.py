@@ -19,7 +19,13 @@ from app.modules.socle.scheduling import paris_day
 logger = logging.getLogger(__name__)
 
 CHANGE_STATUS = ("secretariat", "statut_membres")
-SEAT_LABELS = {"leader": "responsable", "vice": "vice-responsable"}
+
+
+def seat_label(seat: SeatRow) -> str:
+    """Les admins savent tout de suite si la commission garde un responsable."""
+    if seat.role == "vice":
+        return "vice-responsable"
+    return "responsable, il en reste un" if seat.leaders_left else "responsable, il n'en reste aucun"
 
 
 class StatusService:
@@ -85,7 +91,7 @@ class StatusService:
 
     def _notify_admins(self, person: PersonRow, seats: list[SeatRow]) -> list[UUID]:
         """La raison n'y est pas : elle se lit sur la fiche."""
-        places = ", ".join(f"« {seat.commission_name} » ({SEAT_LABELS[seat.role]})" for seat in seats)
+        places = ", ".join(f"« {seat.commission_name} » ({seat_label(seat)})" for seat in seats)
         notifications = NotificationRepository(self.db)
         admins = list({admin.user_id for admin in self.roles.list_admins(self.today)})
         for admin in admins:

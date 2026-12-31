@@ -33,7 +33,7 @@ class PendingRow:
     commission_id: UUID
     commission_name: str
     created_at: datetime
-    leader_id: UUID | None
+    leader_ids: list[UUID]
     vice_id: UUID | None
 
 
@@ -88,17 +88,20 @@ class ApplicationsRepository:
 
     # -- Rappels ------------------------------------------------------------------------------
     def list_pending(self) -> list[PendingRow]:
-        """Candidatures en attente des commissions actives, avec le responsable et le vice actifs."""
+        """Candidatures en attente des commissions actives, avec les responsables et le vice actifs."""
         rows = self.db.execute(
             text(
                 """
                 select p.id, p.commission_id, btrim(c.name) as commission_name,
-                       p.created_at at time zone 'utc' as created_at, l.id as leader_id, v.id as vice_id
+                       p.created_at at time zone 'utc' as created_at, v.id as vice_id,
+                       array(
+                         select l.id from public.commission_members lm
+                         join public.users l on l.id = lm.user_id and l.status = 'active'
+                         where lm.commission_id = c.id and lm.role = 'leader' and lm.left_at is null
+                         order by coalesce(lm.lead_seat, 1)
+                       ) as leader_ids
                 from public.commission_applications p
                 join public.commissions c on c.id = p.commission_id and c.kind = 'commission' and c.status <> 'archived'
-                left join public.commission_members lm
-                  on lm.commission_id = c.id and lm.role = 'leader' and lm.left_at is null
-                left join public.users l on l.id = coalesce(lm.user_id, c.leader_id) and l.status = 'active'
                 left join public.commission_members vm
                   on vm.commission_id = c.id and vm.role = 'vice' and vm.left_at is null
                 left join public.users v on v.id = vm.user_id and v.status = 'active'

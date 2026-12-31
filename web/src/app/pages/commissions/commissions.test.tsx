@@ -151,7 +151,7 @@ test("onglets et boutons de l'admin", async () => {
     "Réglages",
     "Capacités",
   ]);
-  // Le responsable se remplace, il ne se retire pas.
+  // Le seul responsable se remplace, il ne se retire pas.
   expect(screen.getAllByRole("button", { name: /^Retirer/ }).map((button) => button.textContent)).toEqual(["Retirer"]);
   expect(within(screen.getByRole("list", { name: "Historique" })).getByText("Fictif Ancien")).toBeInTheDocument();
 });
@@ -161,31 +161,19 @@ test("simple lecture : ni boutons, ni candidatures, ni réglages", async () => {
   open("/commissions/c1?onglet=reglages");
   await screen.findByRole("heading", { name: "Fictive" });
   expect(screen.getAllByRole("tab").map((tab) => tab.textContent)).toEqual(["Équipe et historique", "Vitrine"]);
-  expect(screen.queryByRole("button", { name: /Nommer|Retirer/ })).not.toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: /Nommer|Retirer|Remplacer|Ajouter/ })).not.toBeInTheDocument();
 });
 
 test("le secrétaire nomme le responsable, mais ni le vice ni un retrait", async () => {
   answers["/commissions/c1"] = { ...DETAIL, permissions: { ...NOTHING, edit: true, follow: true } };
   open("/commissions/c1");
-  expect(await screen.findByRole("button", { name: "Nommer le responsable" })).toBeInTheDocument();
+  expect(await screen.findByRole("button", { name: "Ajouter un responsable" })).toBeInTheDocument();
   expect(screen.queryByRole("button", { name: /vice|Retirer/ })).not.toBeInTheDocument();
-});
-
-test("nommer le responsable", async () => {
-  open("/commissions/c1");
-  await click("Nommer le responsable");
-  await pickMember();
-  await giveReason();
-  await submit("Nommer");
-  await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
-  expect(writes).toEqual([
-    { call: "post /commissions/c1/responsable", body: { user_id: "u9", reason: "Raison fictive" } },
-  ]);
 });
 
 test("nommer le vice parmi l'équipe, sans le responsable", async () => {
   open("/commissions/c1");
-  await click("Nommer le vice-responsable");
+  await click("Nommer un vice-responsable");
   const select = dialog().getByLabelText(/^Vice-responsable/);
   expect(
     within(select)
@@ -212,22 +200,6 @@ test("retirer un membre : raison obligatoire", async () => {
   await waitFor(() =>
     expect(writes).toEqual([{ call: "post /commissions/c1/membres/m2/retrait", body: { reason: "Raison fictive" } }]),
   );
-});
-
-test("responsable repris de l'Espace Membre, puis sans accès", async () => {
-  answers["/commissions/c1"] = { ...DETAIL, leader: { ...DETAIL.leader, confirmed: false } };
-  open("/commissions/c1");
-  expect(await screen.findByText("Responsable à confirmer")).toBeInTheDocument();
-  await click("Nommer le responsable");
-  // Déjà proposé : il suffit de confirmer.
-  expect(dialog().getByText("Fictif Responsable")).toBeInTheDocument();
-});
-
-test("responsable sans accès à l'Espace Bureau : l'écran prévient", async () => {
-  answers["/commissions/c1"] = { ...DETAIL, leader_has_access: false };
-  open("/commissions/c1");
-  expect(await screen.findByText("Responsable sans accès")).toBeInTheDocument();
-  expect(screen.getByRole("link", { name: "Voir ses accès" })).toHaveAttribute("href", "/roles/personnes/u-m1");
 });
 
 test("réglages : lien https exigé, tous les champs envoyés", async () => {
@@ -271,7 +243,7 @@ test("commission archivée : raison affichée, plus aucun changement", async () 
   };
   open("/commissions/c1");
   expect(await screen.findByText(/par Fictif Admin\. Raison : Fin fictive/)).toBeInTheDocument();
-  expect(screen.queryByRole("button", { name: /Nommer|Retirer/ })).not.toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: /Nommer|Retirer|Remplacer|Ajouter/ })).not.toBeInTheDocument();
   await openTab("Réglages");
   expect(screen.queryByRole("button", { name: /Modifier|Archiver/ })).not.toBeInTheDocument();
 });

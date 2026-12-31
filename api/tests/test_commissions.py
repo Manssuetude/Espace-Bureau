@@ -41,7 +41,11 @@ ROUTES = [
     ("POST", "/commissions", (READ_ALL, OWN_OTHER)),
     ("PATCH", ONE, (READ_ALL, Right("seances", "ma_commission", "write", UUID(ID)))),
     ("POST", f"{ONE}/archivage", (READ_ALL, Right("seances", "ma_commission", "write", UUID(ID)))),
-    ("POST", f"{ONE}/responsable", (READ_ALL, Right("seances", "ma_commission", "write", UUID(ID)))),
+    # Un responsable ne nomme pas le second : le Bureau seulement.
+    ("POST", f"{ONE}/responsables", (READ_ALL, Right("seances", "ma_commission", "write", UUID(ID)))),
+    ("POST", f"{ONE}/responsables/{ID}/confirmation", (READ_ALL, Right("seances", "ma_commission", "write", UUID(ID)))),
+    ("POST", f"{ONE}/responsables/{ID}/remplacement", (READ_ALL, Right("seances", "ma_commission", "write", UUID(ID)))),
+    ("POST", f"{ONE}/responsables/{ID}/retrait", (READ_ALL, Right("seances", "ma_commission", "write", UUID(ID)))),
     ("POST", f"{ONE}/vice", (WRITE_ALL, OWN_OTHER, READ_OWN)),
     ("POST", f"{ONE}/membres/{ID}/retrait", (WRITE_ALL, OWN_OTHER, READ_OWN)),
     ("POST", f"{ONE}/membres", (WRITE_ALL, OWN_OTHER, READ_OWN)),
@@ -69,6 +73,7 @@ def test_toutes_les_routes_sont_dans_la_liste():
         (
             method,
             path.replace(f"/membres/{ID}", "/membres/{member_id}")
+            .replace(f"/responsables/{ID}", "/responsables/{user_id}")
             .replace(f"/candidatures/{ID}", "/candidatures/{application_id}")
             .replace(f"/objectifs/{ID}", "/objectifs/{objective_id}")
             .replace("/manage_awards", "/{capability}")

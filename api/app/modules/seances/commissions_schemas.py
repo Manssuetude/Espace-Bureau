@@ -16,14 +16,17 @@ class PersonRead(BaseModel):
 
 
 class LeaderRead(PersonRead):
-    # Faux : nommé seulement dans l'ancien champ `leader_id` de l'Espace Membre.
-    confirmed: bool
+    # Faux : responsable repris de l'Espace Membre, à confirmer pour lui ouvrir l'EB.
+    has_role: bool
+    # Faux : ne peut pas ouvrir l'EB, par exemple sans adresse @manssuetude.com reliée.
+    has_access: bool
 
 
 class CommissionSummaryRead(BaseModel):
     id: UUID
     name: str
-    leader: LeaderRead | None
+    # Deux au plus.
+    leaders: list[LeaderRead]
     vice: PersonRead | None
     member_count: int
     pending_application_count: int
@@ -60,7 +63,6 @@ class CommissionRead(CommissionSummaryRead):
     applications_open: bool
     # Vide pour une personne qui ne gère ni les commissions ni celle-ci.
     settings: SettingsRead | None
-    leader_has_access: bool
     archived_at: datetime | None
     archived_by_name: str | None
     archive_reason: str | None

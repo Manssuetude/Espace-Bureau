@@ -16,8 +16,8 @@ garde la date ni la raison.
 - **La date, la raison et l'historique** vont dans `bureau.member_suspensions` : une ligne par
   suspension, fermée à la réactivation, jamais supprimée.
 - **Effets, dans une seule transaction** : statut changé, lignes de `public.commission_members`
-  fermées, `commissions.leader_id` vidé, rôle « Responsable de commission » terminé, sessions EB
-  fermées, admins prévenus si la personne était responsable ou vice.
+  fermées, rôle « Responsable de commission » terminé, sessions EB fermées, admins prévenus si la
+  personne était responsable ou vice. La notification dit s'il reste un responsable (EB-116).
 - **Réactivation** : l'accès et les autres rôles reviennent. Les commissions ne reviennent pas, la
   personne candidate de nouveau.
 - **Garde-fous** : personne ne se suspend soi-même, seul un admin suspend ou réactive un admin, il
