@@ -348,3 +348,58 @@ flowchart LR
 - **Aucun mail** : [README, « Mails suspendus »](../../README.md#mails-suspendus).
 
 **Erreurs** : `404 introuvable`, `409 questionnaire_clos`, `422` (`motif_obligatoire`, `donnees_invalides`).
+
+---
+
+## 8. QR de présence (EB-028)
+
+Écran à projeter (`/seances/{id}/qr` dans le web). Toutes les routes demandent `seances.seances` en
+modification, même la lecture : qui voit le code peut pointer.
+
+| Route                             | Effet                                             |
+| --------------------------------- | ------------------------------------------------- |
+| `GET /seances/{id}/qr`            | Code du moment et temps restant, ou `window` vide |
+| `POST /seances/{id}/qr`           | Ouvre, ou rouvre avec un nouveau code             |
+| `POST /seances/{id}/qr/fermeture` | Ferme avant la fin                                |
+
+- **Ouvrir** : le jour de la séance (heure de Paris), si elle n'est pas annulée. Une fenêtre déjà ouverte est
+  fermée d'abord.
+- **Durée** : paramètre `seances.duree_qr_minutes` (60 par défaut), fixée dans `closes_at` à l'ouverture.
+- **Code** : il change toutes les `rotation_seconds` secondes (15). Une photo envoyée à un absent ne sert plus
+  au bout de 30 secondes au plus.
+- **Trace** : `attendance_windows` garde qui a ouvert, quand, et la fermeture. Pas de trigger d'audit : il
+  copierait le secret dans le journal. Pas de raison demandée.
+
+**Erreurs** : `404 introuvable`, `409` (`pas_le_jour`, `seance_annulee`, `qr_deja_ferme`).
+
+### Le scan, côté Espace Membre (EM-017)
+
+Le QR ouvre `<Espace Membre>/presence?f=<id de la fenêtre>&c=<code>`. L'API EM lit
+`public.attendance_windows` (droit déjà donné à `em_api`) et n'envoie jamais `secret` au navigateur.
+
+```mermaid
+flowchart TD
+  S[Scan : f et c] --> C{Connecté ?}
+  C -->|non| L[Connexion, puis retour à la même adresse]
+  C -->|oui| O{Fenêtre ouverte, dans les temps, code juste ?}
+  O -->|non| F[QR fermé]
+  O -->|oui| P{Déjà présent ?}
+  P -->|oui| D[Présence déjà enregistrée]
+  P -->|non| I{Inscrit ?}
+  I -->|non| N[Message seances.message_scan_non_inscrit]
+  I -->|oui| E[Présence enregistrée]
+```
+
+À retenir : l'heure et le code se vérifient à chaque scan, dans l'API de l'EM, jamais sur le téléphone.
+
+- **Fenêtre valide** : `closed_at` vide, `now() < closes_at`, et la séance n'est pas annulée. Une fenêtre qui
+  arrive à sa fin garde `closed_at` vide : tester les deux colonnes.
+- **Code juste** : `numéro = heure Unix en secondes // rotation_seconds`, puis
+  `HMAC-SHA256(secret, "<id de la fenêtre>:<numéro>")` en hexadécimal, 32 premiers caractères. Accepter le
+  numéro en cours et le précédent. Comparer avec `hmac.compare_digest`.
+- **Exemple à reprendre en test** : secret `secret-fictif`, fenêtre `00000000-0000-4000-8000-0000000000f1`,
+  le 10/01/2027 à 18:30:14 UTC, 15 secondes : numéro `119973720`, code `ebd708807ab03b1f06eca9a63489e5ea`.
+- **Enregistrer** : `session_attendances` avec `method = 'qr'`, `window_id`, sans `recorded_by`. La contrainte
+  unique `(session_id, user_id)` évite les doublons.
+- **Connexion** : se connecter prend plus de 30 secondes, et le code ne vaut plus au retour. Vérifier le code avant de
+  demander la connexion, et garder un jeton court signé par l'EM, ou demander de scanner à nouveau.

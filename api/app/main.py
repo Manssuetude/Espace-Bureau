@@ -21,6 +21,7 @@ from app.modules.seances import (
     candidatures_routes,
     commissions_routes,
     lieux_routes,
+    presence_routes,
     questionnaires_routes,
     seances_routes,
     sondages_routes,
@@ -84,6 +85,7 @@ app.include_router(commissions_routes.router, prefix=f"{API_PREFIX}/v1")
 app.include_router(candidatures_routes.router, prefix=f"{API_PREFIX}/v1")
 app.include_router(seances_routes.router, prefix=f"{API_PREFIX}/v1")
 app.include_router(lieux_routes.router, prefix=f"{API_PREFIX}/v1")
+app.include_router(presence_routes.router, prefix=f"{API_PREFIX}/v1")
 app.include_router(sondages_routes.router, prefix=f"{API_PREFIX}/v1")
 app.include_router(themes_routes.router, prefix=f"{API_PREFIX}/v1")
 app.include_router(avis_routes.router, prefix=f"{API_PREFIX}/v1")

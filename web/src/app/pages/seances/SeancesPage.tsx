@@ -7,6 +7,7 @@ import { OpinionList } from "@/app/pages/seances/OpinionList";
 import { OpinionsPage } from "@/app/pages/seances/OpinionsPage";
 import { PollList } from "@/app/pages/seances/PollList";
 import { PollPage } from "@/app/pages/seances/PollPage";
+import { QrPage } from "@/app/pages/seances/QrPage";
 import { QuestionnaireList } from "@/app/pages/seances/QuestionnaireList";
 import { QuestionnairePage } from "@/app/pages/seances/QuestionnairePage";
 import { SECTIONS, type Section } from "@/app/pages/seances/sections";
@@ -90,6 +91,7 @@ export function SeancesPage({ rights }: { rights: MyRights }) {
         )}
       />
       <Route path="questionnaires/:questionnaireId" element={guarded("apres_seance", <QuestionnairePage />)} />
+      <Route path=":sessionId/qr" element={canWrite(rights, "seances", "seances") ? <QrPage /> : <ForbiddenPage />} />
       <Route path=":sessionId" element={guarded("seances", <SessionPage />)} />
       <Route path="*" element={<NotFoundPage />} />
     </Routes>
