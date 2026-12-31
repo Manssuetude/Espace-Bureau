@@ -23,22 +23,29 @@ const ANONYMITY = {
   anonymous: "Anonyme : le Bureau ne voit jamais les noms",
   named: "Nominatif : le Bureau voit qui a répondu quoi",
 };
-const EMPTY: Draft = { question: "", type: "single_choice", required: false, options: ["", ""] };
-const hasOptions = ({ type }: Draft) => type === "single_choice" || type === "multiple_choice";
-
-function Preview({
-  title,
-  description,
-  endDate,
-  anonymity,
-  questions,
-}: {
+interface Details {
   title: string;
   description: string;
   endDate: string;
   anonymity: keyof typeof ANONYMITY;
-  questions: Draft[];
-}) {
+}
+const EMPTY: Draft = { question: "", type: "single_choice", required: false, options: ["", ""] };
+const hasOptions = ({ type }: Draft) => type === "single_choice" || type === "multiple_choice";
+const validEnd = ({ endDate }: Details) => endDate >= todayInParis() && endDate <= inDays(MAX_DAYS);
+const isComplete = (details: Details, questions: Draft[]) =>
+  Boolean(details.title.trim()) &&
+  validEnd(details) &&
+  questions.every((item) => item.question.trim() && (!hasOptions(item) || validOptions(item.options)));
+const toBody = ({ title, description, endDate, anonymity }: Details, questions: Draft[]) => ({
+  title,
+  description,
+  end_date: endDate,
+  is_anonymous: anonymity === "anonymous",
+  questions: questions.map((item) => ({ ...item, options: hasOptions(item) ? item.options : [] })),
+});
+
+function Preview({ details, questions }: { details: Details; questions: Draft[] }) {
+  const { title, description, endDate, anonymity } = details;
   return (
     <section aria-label="Aperçu" className="space-y-3 rounded-ui border border-ui-border p-4 text-sm">
       <h3 className="text-lg font-semibold">{title}</h3>
@@ -66,6 +73,142 @@ function Preview({
   );
 }
 
+function DetailsFields({
+  details,
+  set,
+  showErrors,
+}: {
+  details: Details;
+  set: (change: Partial<Details>) => void;
+  showErrors: boolean;
+}) {
+  return (
+    <>
+      <TextField
+        label="Titre"
+        required
+        maxLength={255}
+        value={details.title}
+        onChange={(event) => set({ title: event.target.value })}
+        error={showErrors && !details.title.trim() ? "Le titre est obligatoire." : undefined}
+      />
+      <TextArea
+        label="Description"
+        rows={2}
+        maxLength={2000}
+        value={details.description}
+        onChange={(event) => set({ description: event.target.value })}
+      />
+      <TextField
+        type="date"
+        label="Dernier jour pour répondre"
+        required
+        min={todayInParis()}
+        max={inDays(MAX_DAYS)}
+        value={details.endDate}
+        onChange={(event) => set({ endDate: event.target.value })}
+        error={showErrors && !validEnd(details) ? "Choisis un jour entre aujourd'hui et dans un an." : undefined}
+      />
+      <Select
+        label="Réponses"
+        required
+        options={optionsOf(ANONYMITY)}
+        value={details.anonymity}
+        onChange={(event) => set({ anonymity: event.target.value as Details["anonymity"] })}
+      />
+    </>
+  );
+}
+
+function QuestionsField({
+  questions,
+  onChange,
+  showErrors,
+}: {
+  questions: Draft[];
+  onChange: (questions: Draft[]) => void;
+  showErrors: boolean;
+}) {
+  return (
+    <>
+      {questions.map((item, index) => (
+        <QuestionFields
+          key={index}
+          item={item}
+          index={index}
+          set={(change) =>
+            onChange(questions.map((question, at) => (at === index ? { ...question, ...change } : question)))
+          }
+          onRemove={questions.length > 1 ? () => onChange(questions.filter((_, at) => at !== index)) : undefined}
+          showErrors={showErrors}
+        />
+      ))}
+      {questions.length < MAX_QUESTIONS && (
+        <Button variant="secondary" onClick={() => onChange([...questions, EMPTY])}>
+          Ajouter une question
+        </Button>
+      )}
+    </>
+  );
+}
+
+function QuestionFields({
+  item,
+  index,
+  set,
+  onRemove,
+  showErrors,
+}: {
+  item: Draft;
+  index: number;
+  set: (change: Partial<Draft>) => void;
+  /** Absente : c'est la seule question. */
+  onRemove?: () => void;
+  showErrors: boolean;
+}) {
+  return (
+    <fieldset className="space-y-3 rounded-ui border border-ui-border p-4">
+      <legend className="px-1 text-sm font-semibold">Question {index + 1}</legend>
+      <TextField
+        label="Question"
+        aria-label={`Texte de la question ${index + 1}`}
+        required
+        maxLength={500}
+        value={item.question}
+        onChange={(event) => set({ question: event.target.value })}
+        error={showErrors && !item.question.trim() ? "La question est obligatoire." : undefined}
+      />
+      <Select
+        label="Type de réponse"
+        aria-label={`Type de la question ${index + 1}`}
+        required
+        options={optionsOf(QUESTION_TYPES)}
+        value={item.type}
+        onChange={(event) => set({ type: event.target.value as QuestionType })}
+      />
+      <Checkbox
+        label="Réponse obligatoire"
+        checked={item.required}
+        onChange={(event) => set({ required: event.target.checked })}
+      />
+      {hasOptions(item) && (
+        <OptionsField
+          of={`de la question ${index + 1}`}
+          options={item.options}
+          onChange={(options) => set({ options })}
+          max={MAX_OPTIONS}
+          showErrors={showErrors}
+        />
+      )}
+      {onRemove && (
+        <Button variant="ghost" size="sm" onClick={onRemove}>
+          Retirer la question {index + 1}
+        </Button>
+      )}
+    </fieldset>
+  );
+}
+
 /** Deux étapes : saisie, puis aperçu. Rien n'est enregistré avant « Publier ». */
 export function PublishQuestionnaireModal({
   onClose,
@@ -74,20 +217,17 @@ export function PublishQuestionnaireModal({
   onClose: () => void;
   onDone: (id: string | null) => void;
 }) {
-  const [title, setTitle] = useState("");
-  const [description, setDescription] = useState("");
-  const [endDate, setEndDate] = useState(inDays(DEFAULT_DAYS));
-  const [anonymity, setAnonymity] = useState<keyof typeof ANONYMITY>("anonymous");
+  const [details, setDetails] = useState<Details>({
+    title: "",
+    description: "",
+    endDate: inDays(DEFAULT_DAYS),
+    anonymity: "anonymous",
+  });
   const [questions, setQuestions] = useState([EMPTY]);
   const [checked, setChecked] = useState(false);
   const [preview, setPreview] = useState(false);
-  const set = (index: number, change: Partial<Draft>) =>
-    setQuestions(questions.map((question, at) => (at === index ? { ...question, ...change } : question)));
-  const validEnd = endDate >= todayInParis() && endDate <= inDays(MAX_DAYS);
-  const valid =
-    Boolean(title.trim()) &&
-    validEnd &&
-    questions.every((item) => item.question.trim() && (!hasOptions(item) || validOptions(item.options)));
+  const change = (next: Partial<Details>) => setDetails({ ...details, ...next });
+  const valid = isComplete(details, questions);
 
   return (
     <ChangeModal
@@ -102,13 +242,7 @@ export function PublishQuestionnaireModal({
       change={() => ({
         method: "post",
         path: "/questionnaires",
-        body: {
-          title,
-          description,
-          end_date: endDate,
-          is_anonymous: anonymity === "anonymous",
-          questions: questions.map((item) => ({ ...item, options: hasOptions(item) ? item.options : [] })),
-        },
+        body: toBody(details, questions),
       })}
       onClose={onClose}
       onDone={onDone}
@@ -119,101 +253,15 @@ export function PublishQuestionnaireModal({
             Une fois publié, il est visible par tous les membres et ne se modifie plus. Aucun mail n'est envoyé :
             préviens-les si besoin.
           </Banner>
-          <Preview
-            title={title}
-            description={description}
-            endDate={endDate}
-            anonymity={anonymity}
-            questions={questions}
-          />
+          <Preview details={details} questions={questions} />
           <Button variant="secondary" onClick={() => setPreview(false)}>
             Corriger
           </Button>
         </>
       ) : (
         <>
-          <TextField
-            label="Titre"
-            required
-            maxLength={255}
-            value={title}
-            onChange={(event) => setTitle(event.target.value)}
-            error={checked && !title.trim() ? "Le titre est obligatoire." : undefined}
-          />
-          <TextArea
-            label="Description"
-            rows={2}
-            maxLength={2000}
-            value={description}
-            onChange={(event) => setDescription(event.target.value)}
-          />
-          <TextField
-            type="date"
-            label="Dernier jour pour répondre"
-            required
-            min={todayInParis()}
-            max={inDays(MAX_DAYS)}
-            value={endDate}
-            onChange={(event) => setEndDate(event.target.value)}
-            error={checked && !validEnd ? "Choisis un jour entre aujourd'hui et dans un an." : undefined}
-          />
-          <Select
-            label="Réponses"
-            required
-            options={optionsOf(ANONYMITY)}
-            value={anonymity}
-            onChange={(event) => setAnonymity(event.target.value as keyof typeof ANONYMITY)}
-          />
-          {questions.map((item, index) => (
-            <fieldset key={index} className="space-y-3 rounded-ui border border-ui-border p-4">
-              <legend className="px-1 text-sm font-semibold">Question {index + 1}</legend>
-              <TextField
-                label="Question"
-                aria-label={`Texte de la question ${index + 1}`}
-                required
-                maxLength={500}
-                value={item.question}
-                onChange={(event) => set(index, { question: event.target.value })}
-                error={checked && !item.question.trim() ? "La question est obligatoire." : undefined}
-              />
-              <Select
-                label="Type de réponse"
-                aria-label={`Type de la question ${index + 1}`}
-                required
-                options={optionsOf(QUESTION_TYPES)}
-                value={item.type}
-                onChange={(event) => set(index, { type: event.target.value as QuestionType })}
-              />
-              <Checkbox
-                label="Réponse obligatoire"
-                checked={item.required}
-                onChange={(event) => set(index, { required: event.target.checked })}
-              />
-              {hasOptions(item) && (
-                <OptionsField
-                  of={`de la question ${index + 1}`}
-                  options={item.options}
-                  onChange={(options) => set(index, { options })}
-                  max={MAX_OPTIONS}
-                  showErrors={checked}
-                />
-              )}
-              {questions.length > 1 && (
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => setQuestions(questions.filter((_, at) => at !== index))}
-                >
-                  Retirer la question {index + 1}
-                </Button>
-              )}
-            </fieldset>
-          ))}
-          {questions.length < MAX_QUESTIONS && (
-            <Button variant="secondary" onClick={() => setQuestions([...questions, EMPTY])}>
-              Ajouter une question
-            </Button>
-          )}
+          <DetailsFields details={details} set={change} showErrors={checked} />
+          <QuestionsField questions={questions} onChange={setQuestions} showErrors={checked} />
         </>
       )}
     </ChangeModal>
