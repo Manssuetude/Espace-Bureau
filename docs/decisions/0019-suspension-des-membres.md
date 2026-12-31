@@ -1,7 +1,7 @@
 # 0019 · Suspension des membres
 
 - **Statut :** acceptée, choix à relire dans la PR EB-022
-- **Date :** 2026-12-30
+- **Date :** 2026-12-30, complétée le 2026-12-31 (mail à la personne, pas de retour à l'état d'invité)
 - **Décideurs :** Wilfried
 
 ## Contexte
@@ -20,6 +20,9 @@ garde la date ni la raison.
   personne était responsable ou vice. La notification dit s'il reste un responsable (EB-116).
 - **Réactivation** : l'accès et les autres rôles reviennent. Les commissions ne reviennent pas, la
   personne candidate de nouveau.
+- **Mail** : la personne est prévenue à la suspension et à la réactivation, par un mail individuel
+  envoyé tout de suite (priorité 2 du [plan COM-014](../plan-com-014.md)). La raison n'y est pas reprise.
+- **Un membre ne repasse jamais invité** : il n'y a pas d'action pour cela, on suspend son compte.
 - **Garde-fous** : personne ne se suspend soi-même, seul un admin suspend ou réactive un admin, il
   reste toujours un admin sans date de fin.
 
