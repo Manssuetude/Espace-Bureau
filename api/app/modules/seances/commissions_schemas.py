@@ -108,18 +108,16 @@ class CapabilityRead(BaseModel):
     granted_by_name: str | None
 
 
-class CommissionIn(ReasonIn):
+class CommissionCreateIn(ReasonIn):
     name: str = Field(max_length=100)
     description: str = Field(default="", max_length=5000)
-
-
-class CommissionCreateIn(CommissionIn):
     leader_id: UUID
 
 
-class CommissionUpdateIn(CommissionIn):
-    """Tous les champs des réglages : un lien vide est effacé."""
+class CommissionUpdateIn(ReasonIn):
+    """Tous les champs des réglages : un lien vide est effacé. La présentation est dans la vitrine (EB-024)."""
 
+    name: str = Field(max_length=100)
     applications_open: bool
     whatsapp_url: str = Field(max_length=500)
     drive_url: str = Field(max_length=500)

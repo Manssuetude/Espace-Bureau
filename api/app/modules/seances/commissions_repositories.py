@@ -216,7 +216,6 @@ class CommissionsRepository:
         self,
         commission_id: UUID,
         name: str,
-        description: str,
         applications_open: bool,
         whatsapp_url: str | None,
         drive_url: str | None,
@@ -225,14 +224,13 @@ class CommissionsRepository:
         self._write(
             """
             update public.commissions
-            set name = :name, description = :description, applications_open = :applications_open,
+            set name = :name, applications_open = :applications_open,
                 whatsapp_url = :whatsapp_url, drive_url = :drive_url, google_group_email = :google_group_email,
                 updated_at = timezone('utc', now())
             where id = :id
             """,
             id=commission_id,
             name=name,
-            description=description,
             applications_open=applications_open,
             whatsapp_url=whatsapp_url,
             drive_url=drive_url,
