@@ -55,6 +55,9 @@ def test_le_secretariat_retrouve_un_membre_et_exporte(world: World, tag: str):
     response = world.call("GET", f"/membres/export?q={tag}", by=by)
     sheet = load_workbook(BytesIO(response.content)).active
     assert [row[0].value for row in sheet.iter_rows(min_row=2)] == [f"{tag} Bruno", f"{tag} Chloé", f"{tag} Élodie"]
+    # Décision du 31/12/2026 : jamais de mail dans le fichier.
+    cells = [str(cell.value) for row in sheet.iter_rows() for cell in row]
+    assert not [cell for cell in cells if "@" in cell or "mail" in cell.lower()]
 
 
 def test_administrateurs_et_departs(world: World, tag: str):

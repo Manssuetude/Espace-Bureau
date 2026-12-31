@@ -1,6 +1,7 @@
 """Suspendre et réactiver un membre (EB-022, décision 0019). Rien n'est jamais supprimé."""
 
 import logging
+from dataclasses import dataclass
 from datetime import date, datetime
 from uuid import UUID
 
@@ -19,6 +20,15 @@ from app.modules.socle.scheduling import paris_day
 logger = logging.getLogger(__name__)
 
 CHANGE_STATUS = ("secretariat", "statut_membres")
+
+
+@dataclass(frozen=True)
+class StatusChange:
+    """De quoi écrire à la personne. La raison n'y est pas : le mail ne la reprend jamais."""
+
+    email: str
+    name: str
+    suspended: bool
 
 
 def seat_label(seat: SeatRow) -> str:
@@ -55,7 +65,7 @@ class StatusService:
         self.roles.set_audit(self.actor_id, reason)
         return person, reason
 
-    def suspend(self, user_id: UUID, starts_on: date, reason: str) -> None:
+    def suspend(self, user_id: UUID, starts_on: date, reason: str) -> StatusChange:
         person, reason = self._begin(user_id, reason)
         if user_id == self.actor_id:
             raise ApiError(409, "auto_suspension", "Tu ne peux pas te suspendre toi-même.")
@@ -79,8 +89,9 @@ class StatusService:
         self.roles.commit()
         if admins:
             self._push(admins)
+        return StatusChange(person.email, person.name, suspended=True)
 
-    def reactivate(self, user_id: UUID, reason: str) -> None:
+    def reactivate(self, user_id: UUID, reason: str) -> StatusChange:
         """La personne retrouve son accès et ses autres rôles, pas ses commissions."""
         person, reason = self._begin(user_id, reason)
         if person.status != "suspended":
@@ -88,6 +99,7 @@ class StatusService:
         self.repository.set_status(user_id, "active")
         self.repository.end_suspension(user_id, reason, self.actor_id)
         self.roles.commit()
+        return StatusChange(person.email, person.name, suspended=False)
 
     def _notify_admins(self, person: PersonRow, seats: list[SeatRow]) -> list[UUID]:
         """La raison n'y est pas : elle se lit sur la fiche."""
