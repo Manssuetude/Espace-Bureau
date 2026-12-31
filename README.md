@@ -607,4 +607,4 @@ depuis `develop` ; commits `type(ID): message`, sans `Co-Authored-By`.
 
 ## Documentation
 
-Point d'entrée pour toute IA de code et tout nouveau développeur : [`AGENTS.md`](AGENTS.md).
+Point d'entrée pour toute IA de code et tout nouveau développeur : [`CLAUDE.md`](CLAUDE.md).
