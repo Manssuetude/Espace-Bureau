@@ -1,11 +1,15 @@
 """Garde du jeu de données de test (COM-006) : la base de dev, et elle seule. Aucune connexion ici."""
 
+from contextlib import nullcontext
+from uuid import UUID
+
 import pytest
 
 from app.cli import seed_dev_data as cli
 from app.core import config
 from app.dev_data.people import people_rows
 from app.dev_data.seed import DEV_PROJECT_REF, SeedRefusedError, _moment, ensure_dev_database
+from app.modules.socle.services import TEST_ACCOUNTS, BootstrapResult
 
 SECRET = "motdepasse-jetable"  # noqa: S105
 DIRECT = f"postgresql://eb_api:{SECRET}@db.{DEV_PROJECT_REF}.supabase.co:5432/postgres"
@@ -47,6 +51,38 @@ def test_toute_autre_base_refusee_sans_citer_l_url(url: str):
     assert SECRET not in str(refused.value) and OTHER_REF not in str(refused.value)
 
 
+def test_les_comptes_puis_le_jeu_en_une_commande(monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]):
+    class FakeEngine:
+        def begin(self) -> nullcontext:
+            return nullcontext()
+
+    calls: list[str] = []
+    result = BootstrapResult(UUID(int=1), True, True, True, True, None)
+
+    def accounts(_: object) -> list:
+        calls.append("comptes")
+        return [(TEST_ACCOUNTS[0], result)]
+
+    def data(*_: object) -> dict[str, int]:
+        calls.append("jeu")
+        return {"personnes": 3}
+
+    monkeypatch.setattr("app.core.database.build_engine", lambda _: FakeEngine())
+    monkeypatch.setattr(cli, "seed_test_accounts", accounts)
+    monkeypatch.setattr(cli, "seed", data)
+    monkeypatch.setenv("ENVIRONMENT", "development")
+    monkeypatch.setenv("DATABASE_URL", POOLER)
+    monkeypatch.setenv("EM_DATABASE_URL", POOLER.replace("eb_api", "em_api"))
+    config.get_settings.cache_clear()
+    try:
+        assert cli.main() == 0
+    finally:
+        config.get_settings.cache_clear()
+    out = capsys.readouterr().out
+    assert calls == ["comptes", "jeu"]
+    assert TEST_ACCOUNTS[0].login_email in out and "personnes : 3 ajoutées" in out and SECRET not in out
+
+
 @pytest.mark.parametrize(
     ("environment", "database_url", "member_url"),
     [
@@ -69,6 +105,7 @@ def test_commande_refusee_avant_toute_connexion(
         raise AssertionError("aucune écriture attendue")
 
     monkeypatch.setattr(cli, "seed", never)
+    monkeypatch.setattr(cli, "seed_test_accounts", never)
     monkeypatch.setenv("ENVIRONMENT", environment)
     monkeypatch.setenv("DATABASE_URL", database_url)
     monkeypatch.setenv("EM_DATABASE_URL", member_url)

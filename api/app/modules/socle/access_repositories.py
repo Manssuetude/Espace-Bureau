@@ -57,7 +57,7 @@ class AccessRepository:
 
 
 class BootstrapRepository:
-    """Écritures des commandes de comptes de dev (app.cli.bootstrap_admin, app.cli.seed_test_accounts)."""
+    """Écritures des commandes de comptes de dev (app.cli.bootstrap_admin, app.cli.seed_dev_data)."""
 
     def __init__(self, db: Connection) -> None:
         self.db = db
