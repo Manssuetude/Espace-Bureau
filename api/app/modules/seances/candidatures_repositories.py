@@ -12,6 +12,8 @@ from sqlalchemy import text
 from sqlalchemy.engine import Connection
 from sqlalchemy.orm import Session
 
+from app.modules.socle.roles_repositories import list_writers
+
 
 @dataclass(frozen=True)
 class ApplicationRow:
@@ -114,16 +116,4 @@ class ApplicationsRepository:
 
     def list_bureau(self) -> list[UUID]:
         """Qui gère toutes les commissions dans l'EB : admin, ou modification sur `seances.commissions`."""
-        return list(
-            self.db.execute(
-                text(
-                    """
-                    select a.user_id from bureau.v_bureau_access a
-                    where a.has_access and (a.is_admin or exists (
-                      select 1 from bureau.v_effective_rights r
-                      where r.user_id = a.user_id and r.module = 'seances' and r.part = 'commissions'
-                        and r.level = 'write' and r.commission_id is null))
-                    """
-                )
-            ).scalars()
-        )
+        return list_writers(self.db, "seances", "commissions")
