@@ -257,8 +257,9 @@ python -m app.cli.seed_dev_data
 ```
 
 Elle lit `ENVIRONMENT=development`, `DATABASE_URL` et `EM_DATABASE_URL` dans `api/.env` : demande les valeurs à
-Wilfried. Elle refuse toute autre base que la dev, n'ajoute que ce qui manque, ne modifie et ne supprime rien. À relancer
-sans risque. La base est commune à toute l'équipe : préviens avant. Contenu et limites :
+Wilfried. Elle refuse toute autre base que la dev, ajoute ce qui manque et replace les séances fictives « à venir » dans
+le futur. Elle ne modifie rien d'autre et ne supprime rien : à relancer quand ces séances sont passées. La base est
+commune à toute l'équipe : préviens avant. Contenu et limites :
 [`api/docs/SOCLE_API.md`](api/docs/SOCLE_API.md#données-de-test-de-dev).
 
 ### Lancer les deux services en local comme sur Vercel

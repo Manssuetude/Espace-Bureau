@@ -8,7 +8,7 @@ import pytest
 from app.cli import seed_dev_data as cli
 from app.core import config
 from app.dev_data.people import people_rows
-from app.dev_data.seed import DEV_PROJECT_REF, SeedRefusedError, _moment, ensure_dev_database
+from app.dev_data.seed import DEV_PROJECT_REF, SeedRefusedError, SeedResult, _moment, ensure_dev_database
 from app.modules.socle.services import TEST_ACCOUNTS, BootstrapResult
 
 SECRET = "motdepasse-jetable"  # noqa: S105
@@ -63,9 +63,9 @@ def test_les_comptes_puis_le_jeu_en_une_commande(monkeypatch: pytest.MonkeyPatch
         calls.append("comptes")
         return [(TEST_ACCOUNTS[0], result)]
 
-    def data(*_: object) -> dict[str, int]:
+    def data(*_: object) -> SeedResult:
         calls.append("jeu")
-        return {"personnes": 3}
+        return SeedResult({"personnes": 3}, 4)
 
     monkeypatch.setattr("app.core.database.build_engine", lambda _: FakeEngine())
     monkeypatch.setattr(cli, "seed_test_accounts", accounts)
@@ -80,7 +80,12 @@ def test_les_comptes_puis_le_jeu_en_une_commande(monkeypatch: pytest.MonkeyPatch
         config.get_settings.cache_clear()
     out = capsys.readouterr().out
     assert calls == ["comptes", "jeu"]
-    assert TEST_ACCOUNTS[0].login_email in out and "personnes : 3 ajoutées" in out and SECRET not in out
+    assert (
+        TEST_ACCOUNTS[0].login_email in out
+        and "personnes : 3 ajoutées" in out
+        and "replacées dans le futur : 4" in out
+        and SECRET not in out
+    )
 
 
 @pytest.mark.parametrize(

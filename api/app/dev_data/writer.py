@@ -1,6 +1,7 @@
-"""Écriture du jeu de données : des ajouts seulement. Ni UPDATE ni DELETE, donc rien d'existant ne change."""
+"""Écriture du jeu de données : des ajouts, et la date des séances fictives à venir. Jamais de DELETE."""
 
 from collections.abc import Sequence
+from datetime import date
 from typing import Any
 from uuid import UUID, uuid5
 
@@ -37,3 +38,12 @@ class Writer:
         # Sans `preserve_rowcount`, SQLAlchemy rend -1 pour un INSERT.
         statement = statement.on_conflict_do_nothing(index_elements=list(unique))
         return self.db.execute(statement, execution_options={"preserve_rowcount": True}).rowcount
+
+    def move_session(self, session_id: UUID, day: date) -> int:
+        """Replace une séance à `day` et renvoie 1 si sa date a changé. Une séance annulée le reste."""
+        statement = text(
+            "update public.sessions set date = :day, updated_at = now() at time zone 'utc', "
+            "status = case when status = 'cancelled' then status else 'upcoming' end "
+            "where id = :id and date <> :day"
+        )
+        return self.db.execute(statement, {"id": session_id, "day": day}).rowcount
