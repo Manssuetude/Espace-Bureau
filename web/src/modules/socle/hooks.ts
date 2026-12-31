@@ -6,11 +6,14 @@ import {
   fetchMyRights,
   loginWithCode,
   logout,
+  markAllNotificationsRead,
+  markNotificationRead,
   requestLoginCode,
 } from "@/modules/socle/api";
 import { disablePush } from "@/pwa/push";
 
 export const MY_RIGHTS_KEY = ["me", "droits"] as const;
+const NOTIFICATIONS_KEY = ["me", "notifications"] as const;
 
 /**
  * Droits de la personne connectée. 401 ou 403 : pas de session, ou accès retiré. Relus chaque minute,
@@ -31,8 +34,19 @@ export function useMyRights() {
 
 /** Cloche : relue au retour sur l'onglet, au plus une fois par minute. */
 export function useMyNotifications() {
-  return useQuery({ queryKey: ["me", "notifications"], queryFn: fetchMyNotifications, staleTime: 60_000 });
+  return useQuery({ queryKey: NOTIFICATIONS_KEY, queryFn: fetchMyNotifications, staleTime: 60_000 });
 }
+
+function useNotificationChange(mutationFn: (value: string) => Promise<void>) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn,
+    onSettled: () => queryClient.invalidateQueries({ queryKey: NOTIFICATIONS_KEY }),
+  });
+}
+
+export const useMarkNotificationRead = () => useNotificationChange(markNotificationRead);
+export const useMarkAllNotificationsRead = () => useNotificationChange(markAllNotificationsRead);
 
 export function useRequestLoginCode() {
   return useMutation({ mutationFn: (email: string) => requestLoginCode(email) });

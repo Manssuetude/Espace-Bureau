@@ -19,7 +19,7 @@ from app.modules.seances.candidatures_repositories import ApplicationRow, Applic
 from app.modules.seances.commissions_repositories import CommissionsRepository
 from app.modules.seances.commissions_services import MY_COMMISSION, CommissionsService
 from app.modules.socle.appareils_repositories import DeviceRepository
-from app.modules.socle.notifications_repositories import NotificationRepository
+from app.modules.socle.notifications_repositories import NotificationRepository, to_eb, to_em
 from app.modules.socle.parametres_registry import RAPPEL_CANDIDATURE_BUREAU, RAPPEL_CANDIDATURE_RESPONSABLE
 from app.modules.socle.parametres_services import get_setting
 from app.modules.socle.push_service import PushMessage, PushSender, send_push
@@ -85,7 +85,7 @@ class ApplicationsService(CommissionsService):
             body = f"Commission « {person.commission_name} ». Raison : {rejection_reason}"
         link = f"/association/commissions/{commission_id}"
         notification_id = self.notifications.create(
-            application.user_id, DOMAIN, f"commission_application_{status}", title, body, link, "queued"
+            application.user_id, DOMAIN, f"commission_application_{status}", title, body, to_em(link), "queued"
         )
         self.roles.commit()
         return Decision(notification_id, person.email, person.name, person.commission_name, link, rejection_reason)
@@ -128,15 +128,21 @@ def _remind(
     recipients: Collection[UUID | None],
     days: int,
 ) -> list[UUID]:
-    """Un seul rappel par candidature et par niveau : le lien porte la candidature et sert de repère."""
-    link = f"/commissions/{application.commission_id}?onglet=candidatures&candidature={application.id}"
+    """Un seul rappel par candidature et par niveau : les liens portent la candidature et servent de repère.
+
+    Le vice-responsable le reçoit dans l'Espace Membre, les autres dans l'EB.
+    """
+    in_eb = to_eb(f"/commissions/{application.commission_id}?onglet=candidatures&candidature={application.id}")
+    in_em = to_em(f"/association/commissions/{application.commission_id}?candidature={application.id}")
     kind = f"commission_application_reminder_{level}"
     people = list({person for person in recipients if person is not None})
-    if not people or notifications.exists(kind, link):
+    if not people or notifications.exists(kind, [in_eb, in_em]):
         return []
     body = f"Une candidature à la commission « {application.commission_name} » attend une réponse depuis {days} jours."
     for person in people:
-        notifications.create(person, DOMAIN, kind, "Candidature en attente", body, link)
+        only_vice = level == "team" and person == application.vice_id and person != application.leader_id
+        target = in_em if only_vice else in_eb
+        notifications.create(person, DOMAIN, kind, "Candidature en attente", body, target)
     return people
 
 

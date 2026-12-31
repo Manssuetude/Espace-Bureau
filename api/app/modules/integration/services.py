@@ -17,7 +17,7 @@ from app.modules.integration.schemas import (
     GuestSummaryRead,
     InvitationRead,
 )
-from app.modules.socle.notifications_repositories import NotificationRepository
+from app.modules.socle.notifications_repositories import NotificationRepository, to_em
 from app.modules.socle.roles_repositories import RolesRepository
 from app.modules.socle.roles_services import not_found
 from app.modules.socle.scheduling import paris_day
@@ -88,7 +88,7 @@ class GuestsService:
             "guest_accepted",
             "Bienvenue parmi les membres",
             "Ton compte invité est devenu un compte membre.",
-            "/",
+            to_em("/"),
             "queued",
         )
         self.roles.commit()

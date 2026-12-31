@@ -42,23 +42,35 @@ export async function fetchMyRights(): Promise<MyRights> {
   return response.data;
 }
 
-/** Sans lien : rien ne dit encore s'il mène à l'EM ou à l'EB (COM-013). */
+export interface MyNotification {
+  id: string;
+  domain: string;
+  type: string;
+  title: string;
+  body: string | null;
+  /** Page de l'EB, ou null. */
+  link: string | null;
+  read_at: string | null;
+  created_at: string;
+}
+
 export interface MyNotifications {
-  items: {
-    id: string;
-    domain: string;
-    type: string;
-    title: string;
-    body: string | null;
-    read_at: string | null;
-    created_at: string;
-  }[];
+  items: MyNotification[];
   unread_count: number;
 }
 
 export async function fetchMyNotifications(): Promise<MyNotifications> {
   const response = await apiClient.get<MyNotifications>("/api/v1/me/notifications");
   return response.data;
+}
+
+export async function markNotificationRead(id: string): Promise<void> {
+  await apiClient.post(`/api/v1/me/notifications/${id}/lue`);
+}
+
+/** `until` : date de la plus récente affichée. Une notification arrivée depuis reste non lue. */
+export async function markAllNotificationsRead(until: string): Promise<void> {
+  await apiClient.post("/api/v1/me/notifications/lues", { until });
 }
 
 /** Code d'erreur stable de l'API (`{ code, message }`), ou null (réseau, réponse inattendue). */

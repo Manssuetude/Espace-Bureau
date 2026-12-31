@@ -10,7 +10,7 @@ from app.core.errors import ApiError
 from app.core.security import CurrentUser, right_missing
 from app.modules.secretariat.statuts_repositories import PersonRow, SeatRow, StatusRepository
 from app.modules.socle.appareils_repositories import DeviceRepository
-from app.modules.socle.notifications_repositories import NotificationRepository
+from app.modules.socle.notifications_repositories import NotificationRepository, to_eb
 from app.modules.socle.push_service import PushMessage, PushSender, send_push
 from app.modules.socle.roles_repositories import RolesRepository
 from app.modules.socle.roles_services import invalid, not_found
@@ -95,7 +95,7 @@ class StatusService:
                 "commission_lead_suspended",
                 "Responsable ou vice suspendu",
                 f"{person.name} est suspendu(e) et quitte : {places}. Pense à nommer quelqu'un.",
-                "/commissions",
+                to_eb("/commissions"),
             )
         return admins
 

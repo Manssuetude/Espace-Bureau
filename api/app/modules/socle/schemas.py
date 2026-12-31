@@ -4,7 +4,7 @@ from datetime import date, datetime
 from typing import Literal
 from uuid import UUID
 
-from pydantic import BaseModel, Field
+from pydantic import AwareDatetime, BaseModel, Field
 
 
 class RightRead(BaseModel):
@@ -67,13 +67,13 @@ class RunRead(BaseModel):
 
 
 class NotificationRead(BaseModel):
-    """Sans le champ `link` : rien ne dit encore s'il mène à l'EM ou à l'EB (à régler avec COM-013)."""
-
     id: UUID
     domain: str
     type: str
     title: str
     body: str | None
+    # Page de l'EB, ou rien.
+    link: str | None
     read_at: datetime | None
     created_at: datetime
 
@@ -81,3 +81,8 @@ class NotificationRead(BaseModel):
 class MyNotificationsRead(BaseModel):
     items: list[NotificationRead]
     unread_count: int
+
+
+class MarkAllReadIn(BaseModel):
+    # `created_at` de la plus récente affichée.
+    until: AwareDatetime

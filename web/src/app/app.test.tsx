@@ -177,28 +177,6 @@ test("cloche vide, puis avec une notification non lue", async () => {
   expect(screen.queryByText("Aucune notification")).not.toBeInTheDocument();
 });
 
-test("cloche : nombre de non lues et titre, sans lien", async () => {
-  answers["/api/v1/me/notifications"] = {
-    items: [
-      {
-        id: "n1",
-        domain: "system",
-        type: "test",
-        title: "Titre fictif",
-        body: null,
-        read_at: null,
-        created_at: "2026-12-30T09:00:00Z",
-      },
-    ],
-    unread_count: 1,
-  } satisfies MyNotifications;
-  open("/", TREASURER);
-  await userEvent.click(await screen.findByRole("button", { name: "Notifications, 1 non lue" }));
-  const panel = within(screen.getByRole("region", { name: "Notifications" }));
-  expect(panel.getByText("Titre fictif")).toBeInTheDocument();
-  expect(panel.queryByRole("link")).not.toBeInTheDocument();
-});
-
 test("recherche : un seul appel après la frappe, nom et commissions affichés", async () => {
   answers["/api/v1/membres/recherche"] = {
     items: [

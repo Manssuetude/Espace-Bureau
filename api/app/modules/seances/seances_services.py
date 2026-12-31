@@ -25,7 +25,7 @@ from app.modules.seances.seances_schemas import (
 )
 from app.modules.seances.themes_repositories import ThemesRepository
 from app.modules.seances.themes_services import read_vote
-from app.modules.socle.notifications_repositories import NotificationRepository
+from app.modules.socle.notifications_repositories import NotificationRepository, to_em
 from app.modules.socle.parametres_registry import PLACES_PAR_DEFAUT, TYPES_SEANCE, session_type_label
 from app.modules.socle.parametres_services import get_setting
 from app.modules.socle.roles_services import invalid, not_found
@@ -231,7 +231,7 @@ class SeancesService:
                     CANCELLED_TYPE,
                     "Séance annulée",
                     body,
-                    member_link(session_id),
+                    to_em(member_link(session_id)),
                     "queued",
                 ),
                 person.email,

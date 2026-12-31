@@ -12,8 +12,9 @@ from sqlalchemy import text
 from app.core.config import get_settings
 from app.main import app
 from app.modules.seances.candidatures_mails import decision_mail, get_decision_mailer
-from app.modules.seances.candidatures_services import Decision, remind_pending
-from app.modules.socle.notifications_repositories import NotificationRepository
+from app.modules.seances.candidatures_repositories import PendingRow
+from app.modules.seances.candidatures_services import Decision, _remind, remind_pending
+from app.modules.socle.notifications_repositories import NotificationRepository, to_em
 from app.modules.socle.push_service import Delivery
 from tests.commissions_world import create, get, roles_of, secretary
 from tests.db_world import World, needs_database
@@ -58,7 +59,10 @@ def row(world: World, application: str):
 def notices(world: World, person: UUID) -> list:
     with world.engine.connect() as db:
         rows = db.execute(
-            text("select type, title, body, link, email_status from public.notifications where recipient_id = :u"),
+            text(
+                "select type, title, body, link, email_status, target_app, link_eb "
+                "from public.notifications where recipient_id = :u"
+            ),
             {"u": person},
         )
         return list(rows)
@@ -99,7 +103,7 @@ def test_refus_sans_raison_refuse_puis_raison_transmise_et_nouvelle_candidature(
     line = row(world, application)
     assert (line.status, line.reviewed_by_id, line.rejection_reason) == ("rejected", leader, "Équipe complète")
     assert line.reviewed_at is not None
-    ((kind, _, body, link, _),) = notices(world, person)
+    ((kind, _, body, link, *_),) = notices(world, person)
     assert (kind, link) == ("commission_application_rejected", f"/association/commissions/{commission}")
     assert "Équipe complète" in body
     assert [(mail.rejection_reason, mail.link) for mail in mails] == [("Équipe complète", link)]
@@ -200,19 +204,35 @@ def test_rappels_a_7_puis_14_jours_une_seule_fois(world: World):
     late = apply(world, commission, world.person("en attente"), days_ago=8)
 
     assert run_reminders(world) == {"responsables": 1, "bureau": 0}
-    for person in (leader, vice):
-        ((kind, title, _, link, _),) = notices(world, person)
-        assert (kind, title) == ("commission_application_reminder_team", "Candidature en attente")
-        assert late in link
+    (to_leader,), (to_vice,) = notices(world, leader), notices(world, vice)
+    for notice in (to_leader, to_vice):
+        assert (notice.type, notice.title) == ("commission_application_reminder_team", "Candidature en attente")
+    # Le responsable traite dans l'EB, le vice dans l'Espace Membre.
+    assert (to_leader.target_app, to_leader.link) == ("eb", None) and late in to_leader.link_eb
+    assert (to_vice.target_app, to_vice.link_eb) == ("em", None)
+    assert to_vice.link == f"/association/commissions/{commission}?candidature={late}"
     assert notices(world, by) == []
     assert run_reminders(world) == {"responsables": 0, "bureau": 0}
 
     # Une semaine plus tard : la première passe au Bureau, la seconde au responsable.
     later = datetime.now(UTC) + timedelta(days=7)
     assert run_reminders(world, now=later) == {"responsables": 1, "bureau": 1}
-    assert [item.type for item in notices(world, by)] == ["commission_application_reminder_bureau"]
+    ((kind, *_, target, link_eb),) = notices(world, by)
+    assert (kind, target) == ("commission_application_reminder_bureau", "eb") and late in link_eb
     assert "commission_application_reminder_bureau" in {item.type for item in notices(world, world.admin)}
     assert "commission_application_reminder_bureau" not in {item.type for item in notices(world, vice)}
+
+
+def test_rappel_unique_meme_sans_responsable(world: World):
+    """Seul le vice est prévenu, dans l'EM : son lien suffit à ne pas le rappeler deux fois."""
+    with world.engine.begin() as db:
+        db.execute(text("update public.commission_applications set status = 'rejected' where status = 'pending'"))
+    application = PendingRow(uuid4(), uuid4(), "Fictive", datetime.now(UTC), None, world.person("vice seul"))
+    with world.engine.begin() as db:
+        repository = NotificationRepository(db)
+        people = [application.leader_id, application.vice_id]
+        assert _remind(repository, application, "team", people, 8) == [application.vice_id]
+        assert _remind(repository, application, "team", people, 9) == []
 
 
 # -- Mails --------------------------------------------------------------------------------------
@@ -247,6 +267,6 @@ def test_statut_du_mail_enregistre(world: World):
     person = world.person("destinataire")
     with world.engine.begin() as db:
         repository = NotificationRepository(db)
-        notification = repository.create(person, "commissions", "essai", "Titre", "Texte", None, "queued")
+        notification = repository.create(person, "commissions", "essai", "Titre", "Texte", to_em(None), "queued")
         repository.set_email_status(notification, "failed")
     assert notices(world, person)[0].email_status == "failed"
