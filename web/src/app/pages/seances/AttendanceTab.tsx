@@ -103,7 +103,72 @@ function RecordModal({
   );
 }
 
-function Present({ people }: { people: Attendee[] }) {
+function RemoveModal({ sessionId, person, onClose }: { sessionId: string; person: Attendee; onClose: () => void }) {
+  return (
+    <ChangeModal
+      title={`Retirer la présence de ${nameOf(person)}`}
+      description="Cette personne reste inscrite, mais n'est plus notée présente. Tu pourras la cocher de nouveau."
+      submitLabel="Retirer"
+      danger
+      change={() => ({
+        method: "post",
+        path: `/seances/${sessionId}/presences/retrait`,
+        body: { user_id: person.user_id },
+      })}
+      onClose={onClose}
+    />
+  );
+}
+
+/** `onChoose` absent : lecture seule. */
+function Missing({
+  people,
+  chosen,
+  onChoose,
+}: {
+  people: Attendee[];
+  chosen: string[];
+  onChoose?: (ids: string[]) => void;
+}) {
+  const allChosen = people.every((person) => chosen.includes(person.user_id));
+  return (
+    <>
+      {onChoose && people.length > 1 && (
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={() => onChoose(allChosen ? [] : people.map((person) => person.user_id))}
+        >
+          {allChosen ? "Tout décocher" : "Tout cocher"}
+        </Button>
+      )}
+      {people.length > 0 && (
+        <ul aria-label="Pas encore présents" className={LIST}>
+          {people.map((person) => (
+            <li key={person.user_id} className="px-4 py-2 text-sm">
+              {onChoose ? (
+                <Checkbox
+                  label={nameOf(person)}
+                  checked={chosen.includes(person.user_id)}
+                  onChange={(event) =>
+                    onChoose(
+                      event.target.checked ? [...chosen, person.user_id] : chosen.filter((id) => id !== person.user_id),
+                    )
+                  }
+                />
+              ) : (
+                nameOf(person)
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+    </>
+  );
+}
+
+/** `onRemove` absent : lecture seule. Un scan ne se retire pas. */
+function Present({ people, onRemove }: { people: Attendee[]; onRemove?: (person: Attendee) => void }) {
   if (people.length === 0) return <p className="text-sm text-ui-text-muted">Personne pour l'instant.</p>;
   return (
     <ul aria-label="Présents" className={LIST}>
@@ -115,17 +180,28 @@ function Present({ people }: { people: Attendee[] }) {
             {person.recorded_at && formatMoment(person.recorded_at)}
             {person.recorded_by_name && ` par ${person.recorded_by_name}`}
           </span>
+          {onRemove && person.method !== "qr" && (
+            <Button
+              variant="ghost"
+              size="sm"
+              aria-label={`Retirer la présence de ${nameOf(person)}`}
+              onClick={() => onRemove(person)}
+            >
+              Retirer la présence
+            </Button>
+          )}
         </li>
       ))}
     </ul>
   );
 }
 
-/** Présences d'une séance (EB-029) : cocher les oublis d'un coup, ajouter une personne sur place. */
+/** Présences d'une séance (EB-029) : cocher les oublis d'un coup, ajouter une personne sur place, retirer une erreur. */
 export function AttendanceTab({ sessionId }: { sessionId: string }) {
   const { data, isPending, isError, error, refetch } = useAttendance(sessionId);
   const [chosen, setChosen] = useState<string[]>([]);
   const [modal, setModal] = useState<"record" | "on_site" | null>(null);
+  const [removed, setRemoved] = useState<Attendee | null>(null);
   if (isPending) return <LoadingState />;
   if (isError) {
     return (
@@ -154,38 +230,10 @@ export function AttendanceTab({ sessionId }: { sessionId: string }) {
       )}
       <h2 className={heading}>Pas encore présents ({missing.length})</h2>
       {data.people.length === 0 && <EmptyState title="Aucun inscrit" />}
-      {data.can_record && missing.length > 1 && (
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={() => setChosen(picked.length === missing.length ? [] : missing.map((person) => person.user_id))}
-        >
-          {picked.length === missing.length ? "Tout décocher" : "Tout cocher"}
-        </Button>
-      )}
-      {missing.length > 0 && (
-        <ul aria-label="Pas encore présents" className={LIST}>
-          {missing.map((person) => (
-            <li key={person.user_id} className="px-4 py-2 text-sm">
-              {data.can_record ? (
-                <Checkbox
-                  label={nameOf(person)}
-                  checked={chosen.includes(person.user_id)}
-                  onChange={(event) =>
-                    setChosen(
-                      event.target.checked ? [...chosen, person.user_id] : chosen.filter((id) => id !== person.user_id),
-                    )
-                  }
-                />
-              ) : (
-                nameOf(person)
-              )}
-            </li>
-          ))}
-        </ul>
-      )}
+      <Missing people={missing} chosen={chosen} onChoose={data.can_record ? setChosen : undefined} />
       <h2 className={heading}>Présents ({present.length})</h2>
-      <Present people={present} />
+      <Present people={present} onRemove={data.can_record ? setRemoved : undefined} />
+      {removed && <RemoveModal sessionId={sessionId} person={removed} onClose={() => setRemoved(null)} />}
       {modal === "record" && (
         <RecordModal
           sessionId={sessionId}

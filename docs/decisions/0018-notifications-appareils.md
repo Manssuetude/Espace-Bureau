@@ -36,7 +36,7 @@ les deux apps.
 - Se déconnecter retire l'appareil. Si une autre personne se connecte sur le même navigateur,
   l'abonnement de la précédente est annulé.
 
-**Suppression** : `eb_api` reçoit DELETE sur `public.push_subscriptions`, sa seule suppression
+**Suppression** : `eb_api` reçoit DELETE sur `public.push_subscriptions`, sa première suppression
 autorisée ([décision 0012](0012-role-eb-api.md)). Ces lignes sont des adresses techniques, sans
 historique à garder.
 

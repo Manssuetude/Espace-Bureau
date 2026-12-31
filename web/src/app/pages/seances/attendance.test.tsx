@@ -87,10 +87,29 @@ test("ajouter une personne venue sans inscription", async () => {
   );
 });
 
+test("retirer une présence cochée par erreur, avec une raison, mais pas un scan", async () => {
+  const checked = person("u4", "Delta", { method: "manual", recorded_at: "2027-01-10T19:00:00Z" });
+  api.answers["/seances/s1/presences"] = { can_record: true, people: [...PEOPLE, checked] };
+  open(URL);
+  await click("Retirer la présence de Fictif Delta");
+  expect(screen.queryByRole("button", { name: "Retirer la présence de Fictif Gamma" })).not.toBeInTheDocument();
+  await submit("Retirer");
+  expect(dialog().getByText("Indique la raison de ce changement.")).toBeInTheDocument();
+  expect(api.writes).toEqual([]);
+  await fill(/^Raison/, "Erreur fictive");
+  await submit("Retirer");
+  await waitFor(() =>
+    expect(api.writes).toEqual([
+      { call: "post /seances/s1/presences/retrait", body: { user_id: "u4", reason: "Erreur fictive" } },
+    ]),
+  );
+});
+
 test("lecture seule : la liste, sans case ni bouton", async () => {
-  api.answers["/seances/s1/presences"] = { can_record: false, people: PEOPLE };
+  const checked = person("u4", "Delta", { method: "manual" });
+  api.answers["/seances/s1/presences"] = { can_record: false, people: [...PEOPLE, checked] };
   open(URL);
   expect(await screen.findByText("Fictif Alpha")).toBeInTheDocument();
   expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
-  expect(screen.queryByRole("button", { name: /Noter|Ajouter/ })).not.toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: /Noter|Ajouter|Retirer/ })).not.toBeInTheDocument();
 });

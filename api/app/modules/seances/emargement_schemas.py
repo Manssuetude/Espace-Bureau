@@ -40,3 +40,7 @@ class AttendanceIn(ReasonIn):
 
 class OnSiteIn(ReasonIn):
     user_id: UUID
+
+
+class RemovalIn(ReasonIn):
+    user_id: UUID

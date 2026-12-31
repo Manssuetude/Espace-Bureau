@@ -83,6 +83,49 @@ def test_ajout_sur_place_meme_si_la_seance_est_complete(world: World):
     assert (traced.registrations, traced.attendances) == (0, 1)
 
 
+def test_retirer_une_presence_la_garde_au_journal(world: World):
+    checked, guest = world.person("coché"), world.person("invité", role="guest")
+    path = session_with(world, checked, days=-3)
+    by = world.person_with("seances", "seances", "write")
+    world.ok("POST", path, {"user_ids": [str(checked)]})
+    world.ok("POST", f"{path}/sur-place", {"user_id": str(guest)})
+
+    world.refused(422, "motif_obligatoire", "POST", f"{path}/retrait", {"user_id": str(checked), "reason": " "}, by=by)
+    world.ok("POST", f"{path}/retrait", {"user_id": str(checked), "reason": "Erreur fictive"}, by=by)
+    world.ok("POST", f"{path}/retrait", {"user_id": str(guest), "reason": "Erreur fictive"}, by=by)
+    # Les inscriptions restent.
+    assert methods(world, path) == {str(checked): ("app", None), str(guest): ("on_site", None)}
+    lines = world.ok("GET", f"/journal?table=public.session_attendances&author={by}&limit=100")["items"]
+    assert [(line["title"], line["reason"]) for line in lines] == [("Présence retirée", "Erreur fictive")] * 2
+    kept = world.one(
+        "select before ->> 'method' as method from bureau.audit_log where table_name = 'session_attendances' "
+        "and action = 'delete' and before ->> 'user_id' = :u",
+        u=str(checked),
+    )
+    assert kept.method == "manual"
+
+    world.refused(409, "pas_present", "POST", f"{path}/retrait", {"user_id": str(checked)})
+    # L'erreur corrigée, la personne peut être notée présente de nouveau.
+    world.ok("POST", path, {"user_ids": [str(checked)]})
+
+
+def test_retrait_refuse(world: World):
+    scanned = world.person("scan")
+    path = session_with(world, scanned)
+    with world.as_member(scanned) as db:
+        db.execute(
+            text("insert into public.session_attendances (session_id, user_id, method) values (:s, :u, 'qr')"),
+            {"s": path.split("/")[2], "u": scanned},
+        )
+    body = {"user_id": str(scanned)}
+    world.refused(409, "presence_scannee", "POST", f"{path}/retrait", body)
+    reader = world.person_with("seances", "seances", "read")
+    world.refused(403, "droit_insuffisant", "POST", f"{path}/retrait", body, by=reader)
+    world.refused(409, "seance_annulee", "POST", f"{session_with(world, status='cancelled')}/retrait", body)
+    world.refused(404, "introuvable", "POST", f"/seances/{uuid4()}/presences/retrait", body)
+    assert methods(world, path) == {str(scanned): ("app", "qr")}
+
+
 def test_recherche_des_personnes_non_inscrites(world: World):
     name = f"Zoé{uuid4().hex[:8]}"
     guest, registered = world.person(name, role="guest"), world.person(name)
