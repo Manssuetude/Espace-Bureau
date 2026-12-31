@@ -100,6 +100,7 @@ export const useGuest = (id: string) => useGuestsQuery<GuestDetail>(`/${id}`);
 export const useAcceptedGuests = () => useGuestsQuery<AcceptedGuest[]>("/valides");
 
 const INVITATIONS = "/api/v1/invitations";
+const REQUESTS = "/api/v1/demandes-invitation";
 
 function useInvitationsQuery<T>(path: string) {
   return useQuery({
@@ -109,38 +110,56 @@ function useInvitationsQuery<T>(path: string) {
 }
 
 export const useUnansweredInvitations = () => useInvitationsQuery<UnansweredInvitation[]>("");
-export const useOpenSessions = () => useInvitationsQuery<OpenSession[]>("/seances");
 
-/** Nouvelle invitation, ou renvoi du même lien. La réponse dit si le mail est parti. */
+/** Le droit de répondre aux demandes ne donne pas celui d'inviter : chacun a sa route. */
+export const useOpenSessions = (forRequest: boolean) =>
+  useQuery({
+    queryKey: ["invitations", "seances", forRequest],
+    queryFn: async () => (await apiClient.get<OpenSession[]>(`${forRequest ? REQUESTS : INVITATIONS}/seances`)).data,
+  });
+
+type InvitationTarget =
+  { email: string; session_id: string } | { siteRequest: string; session_id: string } | { resend: string };
+
+/** Nouvelle invitation, réponse à une demande du site, ou renvoi du même lien. La réponse dit si le mail est parti. */
 export function useSendInvitation() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (target: { email: string; session_id: string } | { resend: string }) =>
-      "resend" in target
-        ? (await apiClient.post<SentInvitation>(`${INVITATIONS}/${target.resend}/renvoi`, {})).data
-        : (await apiClient.post<SentInvitation>(INVITATIONS, target)).data,
+    mutationFn: async (target: InvitationTarget) => {
+      if ("resend" in target) {
+        return (await apiClient.post<SentInvitation>(`${INVITATIONS}/${target.resend}/renvoi`, {})).data;
+      }
+      if ("siteRequest" in target) {
+        const { siteRequest, session_id } = target;
+        return (await apiClient.post<SentInvitation>(`${REQUESTS}/site/${siteRequest}/acceptation`, { session_id }))
+          .data;
+      }
+      return (await apiClient.post<SentInvitation>(INVITATIONS, target)).data;
+    },
     onSuccess: () => void queryClient.invalidateQueries(),
   });
 }
 
-/** Demande faite par un membre dans l'Espace Membre (EB-112). */
+/** Demande faite par un membre dans l'Espace Membre (EB-112), ou venue du formulaire du site (EB-044). */
 export interface InvitationRequest {
   id: string;
   email: string;
   full_name: string;
-  reason: string;
+  origin: "member" | "site";
+  phone: string | null;
+  participation_reason: string | null;
+  reason: string | null;
   status: "pending" | "approved" | "rejected";
-  session_title: string;
+  /** Site : vide jusqu'à l'invitation. */
+  session_title: string | null;
   session_date: string | null;
-  is_session_open: boolean;
-  requested_by_name: string;
+  is_session_open: boolean | null;
+  requested_by_name: string | null;
   created_at: string | null;
   reviewed_at: string | null;
   reviewed_by_name: string | null;
   refusal_reason: string | null;
 }
-
-const REQUESTS = "/api/v1/demandes-invitation";
 
 export const useInvitationRequests = () =>
   useQuery({

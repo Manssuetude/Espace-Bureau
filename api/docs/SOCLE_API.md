@@ -224,12 +224,13 @@ dans sa transaction et une fois par jour (Europe/Paris).
 
 **Tâches du socle**
 
-| Tâche                  | Ordre | Effet                                                                                                        |
-| ---------------------- | ----- | ------------------------------------------------------------------------------------------------------------ |
-| `test_journal`         | 10    | Une ligne de log ; sa ligne de suivi, auditée, est la trace du passage                                       |
-| `rappels_candidatures` | 50    | Rappelle les candidatures sans réponse, une fois au responsable et au vice, puis une fois au Bureau (EB-023) |
-| `rappel_invites`       | 60    | Rappelle à l'Intégration les invités sans décision, en une notification groupée (EB-039)                     |
-| `sessions_expirees`    | 100   | Révoque (`revoked_at`) les sessions expirées ou inactives depuis 24 h                                        |
+| Tâche                      | Ordre | Effet                                                                                                        |
+| -------------------------- | ----- | ------------------------------------------------------------------------------------------------------------ |
+| `test_journal`             | 10    | Une ligne de log ; sa ligne de suivi, auditée, est la trace du passage                                       |
+| `rappels_candidatures`     | 50    | Rappelle les candidatures sans réponse, une fois au responsable et au vice, puis une fois au Bureau (EB-023) |
+| `rappel_invites`           | 60    | Rappelle à l'Intégration les invités sans décision, en une notification groupée (EB-039)                     |
+| `sessions_expirees`        | 100   | Révoque (`revoked_at`) les sessions expirées ou inactives depuis 24 h                                        |
+| `effacement_demandes_site` | 110   | Efface les données des demandes du site, 3 ans après le dernier contact (EB-044)                             |
 
 Ajouter une tâche : dans `app/modules/<module>/tasks.py`, une fonction décorée par
 `@daily_task("nom", order=…)` qui reçoit `(db, now)` et renvoie des compteurs, puis importer ce

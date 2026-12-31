@@ -49,7 +49,10 @@ const LINK = {
 const REQUEST = {
   id: "d1",
   email: "amie@example.test",
+  origin: "member",
   full_name: "Fictive Amie",
+  phone: null,
+  participation_reason: null,
   reason: "Raison du membre",
   status: "pending",
   session_title: "Séance pleine",
@@ -163,6 +166,39 @@ test("refuser une demande exige une raison, montrée au membre", async () => {
   await waitFor(() =>
     expect(api.writes).toEqual([{ call: "post /demandes-invitation/d1/refus", body: { reason: "Raison fictive" } }]),
   );
+});
+
+test("demande du site : marquée, séance à choisir pour accepter, refus sans prévenir", async () => {
+  api.answers["/me/droits"] = me("demandes");
+  api.answers["/demandes-invitation/seances"] = api.answers["/invitations/seances"];
+  api.answers["/demandes-invitation"] = [
+    {
+      ...REQUEST,
+      origin: "site",
+      phone: "0600000000",
+      participation_reason: "Découvrir l'association",
+      session_title: null,
+      session_date: null,
+      is_session_open: null,
+      requested_by_name: null,
+    },
+  ];
+  api.reply = { id: "i9", email_status: "sent", remaining: 2 };
+  open("/integration/demandes");
+  expect((await screen.findAllByText("Découvrir l'association")).length).toBeGreaterThan(0);
+  expect(screen.getAllByText("À choisir").length).toBeGreaterThan(0);
+  await userEvent.click(screen.getAllByRole("button", { name: /^Accepter la demande/ })[0]);
+  expect(api.writes).toEqual([]);
+  await userEvent.selectOptions(dialog().getByLabelText(/^Séance/), await dialog().findByText(/complète$/));
+  await submit("Envoyer l'invitation");
+  expect(await screen.findByText("Invitation envoyée à amie@example.test")).toBeInTheDocument();
+  expect(api.writes).toEqual([{ call: "post /demandes-invitation/site/d1/acceptation", body: { session_id: "s1" } }]);
+  expect(api.reads).not.toContain("/invitations/seances");
+  await userEvent.click(screen.getAllByRole("button", { name: /^Refuser la demande/ })[0]);
+  expect(dialog().getByText(/La personne n'est pas prévenue/)).toBeInTheDocument();
+  await fill(/^Raison/, "Raison fictive");
+  await submit("Refuser la demande");
+  await waitFor(() => expect(api.writes[1]?.call).toBe("post /demandes-invitation/site/d1/refus"));
 });
 
 test("annuler un lien, même expiré, exige une raison", async () => {

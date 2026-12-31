@@ -18,6 +18,10 @@ REQUESTS = ("integration", "demandes")
 APPROVED_REASON = "Demande d'invitation acceptée"
 
 
+def already_answered() -> ApiError:
+    return ApiError(409, "demande_deja_traitee", "Cette demande a déjà reçu une réponse.")
+
+
 @dataclass(frozen=True)
 class RequestAnswer:
     """De quoi prévenir le membre, une fois la réponse enregistrée."""
@@ -43,7 +47,7 @@ class RequestsService:
         if request is None:
             raise not_found()
         if request.status != "pending":
-            raise ApiError(409, "demande_deja_traitee", "Cette demande a déjà reçu une réponse.")
+            raise already_answered()
         return request
 
     def _answer(self, request: RequestRow, refusal_reason: str | None) -> RequestAnswer:

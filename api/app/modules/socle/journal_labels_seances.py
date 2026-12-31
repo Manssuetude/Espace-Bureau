@@ -310,6 +310,33 @@ SEANCES_TABLES: Mapping[str, Table] = {
         },
         created="Raison d'un refus enregistrée",
     ),
+    "bureau.website_guest_requests": Table(
+        "integration",
+        "Demandes du site",
+        {
+            "submission_id": HIDDEN,
+            "first_name": masked("Prénom"),
+            "last_name": masked("Nom"),
+            "email": masked("Adresse mail"),
+            "phone": masked("Téléphone"),
+            "participation_reason": masked("Motif"),
+            "motivation": masked("Motivation"),
+            "consent_version": Field("Version du consentement"),
+            "submitted_at": Field("Envoyée le", "moment"),
+            "status": Field(
+                "Réponse", "choice", {"pending": "En attente", "approved": "Acceptée", "rejected": "Refusée"}
+            ),
+            "reviewed_by": Field("Réponse de", "person"),
+            "reviewed_at": Field("Réponse le", "moment"),
+            "refusal_reason": Field("Raison du refus"),
+            "invite_id": HIDDEN,
+            "erased_at": Field("Données effacées le", "moment"),
+        },
+        subject=("status",),
+        created="Demande reçue du site",
+        updated="Demande du site modifiée",
+        filled={"reviewed_at": "Réponse à une demande du site", "erased_at": "Demande du site effacée"},
+    ),
     "bureau.session_cancellations": Table(
         "seances",
         "Annulations de séances",

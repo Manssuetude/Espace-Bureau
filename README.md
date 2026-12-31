@@ -156,6 +156,7 @@ projets EM) :
    | `EM_BASE_URL`           | `https://espace-membre-dev.vercel.app` (liens des mails aux membres)            | non       |
    | `TIMEZONE`              | `Europe/Paris`                                                                  | non       |
    | `CRON_SECRET`           | générée comme à l'étape 2, rangée dans Bitwarden                                | **oui**   |
+   | `WEBSITE_API_SECRET`    | générée comme à l'étape 2, la même que `WORKSPACE_API_SECRET` du site           | **oui**   |
    | `AUTH_SECRET`           | générée comme à l'étape 2, **propre à la dev**                                  | **oui**   |
    | `RESEND_API_KEY`        | clé du compte Resend de dev (Bitwarden)                                         | **oui**   |
    | `RESEND_FROM_EMAIL`     | adresse d'envoi vérifiée dans le compte Resend de dev                           | non       |
@@ -576,7 +577,7 @@ from pg_class c join pg_namespace n on n.oid = c.relnamespace
 where n.nspname in ('bureau', 'tresorerie') group by n.nspname;
 ```
 
-Après EB-112 (demandes d'invitation), les comptes attendus sont `bureau : 25 tables, 12 vues` et
+Après EB-044 (demandes du site), les comptes attendus sont `bureau : 26 tables, 12 vues` et
 `tresorerie : 21 tables, 9 vues`. Une migration qui ajoute des tables ou des vues met ces chiffres à
 jour dans la même PR.
 
