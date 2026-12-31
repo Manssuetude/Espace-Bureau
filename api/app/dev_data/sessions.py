@@ -163,6 +163,11 @@ def add_sessions(writer: Writer, moment: Moment) -> dict[str, int]:
     return count
 
 
+def move_upcoming_sessions(writer: Writer, moment: Moment) -> int:
+    """Remet les séances fictives « à venir » à leur distance d'aujourd'hui. Les séances passées ne bougent pas."""
+    return sum(writer.move_session(session.id, moment.day(session.day)) for session in SESSIONS if not session.is_past)
+
+
 def add_registrations(writer: Writer, moment: Moment) -> dict[str, int]:
     """Ce que fait un membre dans l'EM : s'inscrire, puis donner son avis s'il est venu."""
     rows: list[Row] = []
