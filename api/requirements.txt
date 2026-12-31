@@ -7,3 +7,5 @@ psycopg[binary]==3.2.3
 pyjwt[crypto]==2.10.1
 stripe==11.4.1
 httpx==0.28.1
+# Notifications des appareils (EB-016) : chiffrement Web Push et signature VAPID.
+pywebpush==2.5.0

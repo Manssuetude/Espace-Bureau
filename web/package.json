@@ -10,7 +10,7 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "lint": "eslint src tests vite.config.ts --max-warnings=0",
+    "lint": "eslint src tests vite.config.ts serviceWorkerPlugin.ts --max-warnings=0",
     "format": "prettier --write \"{src,tests}/**/*.{ts,tsx,mjs,css}\" \"*.{json,mjs,ts}\" --ignore-path ../.gitignore",
     "format:check": "prettier --check \"{src,tests}/**/*.{ts,tsx,mjs,css}\" \"*.{json,mjs,ts}\" --ignore-path ../.gitignore",
     "test": "vitest run",

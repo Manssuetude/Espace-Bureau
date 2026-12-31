@@ -11,7 +11,7 @@ export default tseslint.config(
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {
-    files: ["src/**/*.{ts,tsx}", "vite.config.ts"],
+    files: ["src/**/*.{ts,tsx}", "vite.config.ts", "serviceWorkerPlugin.ts"],
     languageOptions: {
       globals: {
         ...globals.browser,
@@ -36,6 +36,10 @@ export default tseslint.config(
       ],
       "no-console": ["warn", { allow: ["info", "warn", "error"] }],
     },
+  },
+  {
+    files: ["src/pwa/sw.mjs"],
+    languageOptions: { globals: { ...globals.serviceworker, VERSION: "readonly", PRECACHE: "readonly" } },
   },
   {
     // Composants communs (EB-013), copiés tels quels de l'EM : rien de l'app. Même règle dans l'EM.

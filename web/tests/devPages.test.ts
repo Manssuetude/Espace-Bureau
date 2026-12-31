@@ -10,7 +10,7 @@ import { expect, test } from "vitest";
 
 const web = fileURLToPath(new URL("..", import.meta.url));
 const run = promisify(execFile);
-const MARKERS = ["Outils de dev", "/dev/outils", "/cron/run", "/dev/composants"];
+const MARKERS = ["Outils de dev", "/dev/outils", "/cron/run", "/dev/composants", "/essai"];
 
 async function markersInBuild(env: Record<string, string>): Promise<string[]> {
   const outDir = mkdtempSync(join(tmpdir(), "eb-build-"));

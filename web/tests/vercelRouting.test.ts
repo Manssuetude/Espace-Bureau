@@ -40,7 +40,14 @@ describe("vercel.json, repli SPA du service web", () => {
   });
 
   it("ne touche pas aux fichiers : un fichier absent reste un vrai 404", () => {
-    for (const path of ["/assets/inexistant.js", "/logo.png", "/favicon.ico"]) {
+    for (const path of [
+      "/assets/inexistant.js",
+      "/logo.png",
+      "/favicon.ico",
+      "/sw.js",
+      "/manifest.webmanifest",
+      "/icons/icon-192.png",
+    ]) {
       expect(match(config.services.web.rewrites, path)).toBeUndefined();
     }
   });

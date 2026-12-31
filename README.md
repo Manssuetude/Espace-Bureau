@@ -149,18 +149,20 @@ projets EM) :
    ci-dessous. Pour chacune : environnement **Preview** seulement, champ **branche** = `develop`.
    Si le projet est déjà créé : Settings > Environment Variables.
 
-   | Variable                | Valeur                                                | Sensitive |
-   | ----------------------- | ----------------------------------------------------- | --------- |
-   | `ENVIRONMENT`           | `development`                                         | non       |
-   | `DATABASE_URL`          | l'URL rangée dans Bitwarden (étape 2)                 | **oui**   |
-   | `WEB_BASE_URL`          | `https://dev.bureau.manssuetude.com`                  | non       |
-   | `TIMEZONE`              | `Europe/Paris`                                        | non       |
-   | `CRON_SECRET`           | générée comme à l'étape 2, rangée dans Bitwarden      | **oui**   |
-   | `AUTH_SECRET`           | générée comme à l'étape 2, **propre à la dev**        | **oui**   |
-   | `RESEND_API_KEY`        | clé du compte Resend de dev (Bitwarden)               | **oui**   |
-   | `RESEND_FROM_EMAIL`     | adresse d'envoi vérifiée dans le compte Resend de dev | non       |
-   | `GOOGLE_ALLOWED_DOMAIN` | `manssuetude.com`                                     | non       |
-   | `ALERT_EMAIL`           | `dev@manssuetude.com`                                 | non       |
+   | Variable                | Valeur                                                                          | Sensitive |
+   | ----------------------- | ------------------------------------------------------------------------------- | --------- |
+   | `ENVIRONMENT`           | `development`                                                                   | non       |
+   | `DATABASE_URL`          | l'URL rangée dans Bitwarden (étape 2)                                           | **oui**   |
+   | `WEB_BASE_URL`          | `https://dev.bureau.manssuetude.com`                                            | non       |
+   | `TIMEZONE`              | `Europe/Paris`                                                                  | non       |
+   | `CRON_SECRET`           | générée comme à l'étape 2, rangée dans Bitwarden                                | **oui**   |
+   | `AUTH_SECRET`           | générée comme à l'étape 2, **propre à la dev**                                  | **oui**   |
+   | `RESEND_API_KEY`        | clé du compte Resend de dev (Bitwarden)                                         | **oui**   |
+   | `RESEND_FROM_EMAIL`     | adresse d'envoi vérifiée dans le compte Resend de dev                           | non       |
+   | `GOOGLE_ALLOWED_DOMAIN` | `manssuetude.com`                                                               | non       |
+   | `ALERT_EMAIL`           | `dev@manssuetude.com`                                                           | non       |
+   | `VAPID_PRIVATE_KEY`     | affichée par la commande de la section « App installable », **propre à la dev** | **oui**   |
+   | `VAPID_SUBJECT`         | `mailto:dev@manssuetude.com`                                                    | non       |
 
    Facultative : `VITE_SHOW_DEV_PAGES` = `true` affiche la démonstration des composants communs
    (`/dev/composants`) et, pour l'admin, les outils de dev (`/dev/outils`). **Preview seulement.**
@@ -365,6 +367,34 @@ cd .. && vercel dev --local      # http://localhost:3000 et http://localhost:300
 
 `vercel dev --local` lit `api/.env` et `web/.env.local` ; laisser `VITE_API_BASE_URL` vide, les
 appels restent sur la même adresse. Il ne demande ni compte ni lien au projet Vercel.
+
+## App installable et notifications
+
+L'EB s'installe comme une app et envoie des notifications aux appareils (EB-016,
+[décision 0018](docs/decisions/0018-notifications-appareils.md)).
+
+**Clé d'envoi**, une par environnement. Depuis `api/`, environnement virtuel activé :
+
+```bash
+python -m app.cli.generate_vapid_key
+```
+
+La commande affiche les deux clés dans le terminal et n'écrit aucun fichier. Ranger la clé privée dans
+Bitwarden, puis dans Vercel sous `VAPID_PRIVATE_KEY`, avec `VAPID_SUBJECT`. Redéployer. La clé publique
+n'est à saisir nulle part.
+
+**Installer et tester en dev**, avec le compte `dev@manssuetude.com` :
+
+1. Android (Chrome) : menu, « Ajouter à l'écran d'accueil » ou « Installer ». iPhone (iOS 16.4 au
+   moins) : bouton Partager, « Sur l'écran d'accueil », puis ouvrir l'app depuis son icône et s'y
+   connecter. Ordinateur (Chrome, Edge) : icône d'installation de la barre d'adresse.
+2. Cloche, « Activer les notifications », accepter.
+3. « Outils de dev », « M'envoyer une notification » (page visible avec `VITE_SHOW_DEV_PAGES`).
+
+**En local**, le service worker n'existe que dans un build : `npm run build` puis `npm run preview`
+dans `web/`, avec l'API lancée à côté.
+
+**Icônes** : toutes tirées de `web/public/logo-M-1024.png` par `python3 web/scripts/icones.py` (Pillow).
 
 ## Migrations
 

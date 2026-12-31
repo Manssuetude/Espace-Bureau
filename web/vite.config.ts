@@ -3,6 +3,8 @@ import { fileURLToPath } from "node:url";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vitest/config";
 
+import { serviceWorker } from "./serviceWorkerPlugin";
+
 // Build de Production sur Vercel : jamais de pages de développement, même si la variable y était
 // posée par erreur (EB-019).
 if (process.env.VERCEL_ENV === "production") {
@@ -10,7 +12,7 @@ if (process.env.VERCEL_ENV === "production") {
 }
 
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), serviceWorker()],
   resolve: {
     alias: {
       "@": fileURLToPath(new URL("./src", import.meta.url)),

@@ -21,5 +21,6 @@
 | 0015 | [Connexion par code mail et session de l'Espace Bureau](0015-connexion-par-code.md)   | Acceptée                             | 2026-12-28 |
 | 0016 | [Tâches planifiées de l'Espace Bureau](0016-taches-planifiees.md)                     | Acceptée                             | 2026-12-29 |
 | 0017 | [L'Espace Membre lit 5 vues de l'EB avec em_api](0017-vues-em-api.md)                 | Acceptée, complète 0011              | 2026-12-29 |
+| 0018 | [App installable et notifications des appareils](0018-notifications-appareils.md)     | Acceptée                             | 2026-12-30 |
 
 Nouvelle décision : copier [`_GABARIT.md`](_GABARIT.md), numéro suivant, une PR dédiée.

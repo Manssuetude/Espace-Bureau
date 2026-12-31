@@ -1,6 +1,7 @@
 import { Icon } from "@/app/shell/Icon";
 import { Badge, Banner, Button, EmptyState, LoadingState, type Tone } from "@/components/common";
-import { apiErrorCode } from "@/modules/socle/api";
+import { apiErrorCode, apiErrorMessage } from "@/modules/socle/api";
+import { type PushReport, useSendTestPush } from "@/modules/socle/appareils";
 import { type TaskOutcome, type TimedRun, useRunScheduledTasks } from "@/modules/socle/scheduledTasks";
 
 const STATUS: Record<TaskOutcome["status"], { label: string; tone: Tone }> = {
@@ -61,7 +62,49 @@ function RunResult({ run }: { run: TimedRun }) {
   );
 }
 
-/** Outils de dev (EB-019) : admin seulement, jamais dans le build de production (src/app/devPages.ts). */
+function PushResult({ report }: { report: PushReport }) {
+  const total = report.sent + report.failed + report.removed;
+  if (total === 0) {
+    return (
+      <Banner tone="warning" title="Aucun appareil">
+        Active d'abord les notifications dans la cloche, sur l'appareil à tester.
+      </Banner>
+    );
+  }
+  return (
+    <Banner
+      tone={report.sent > 0 ? "success" : "danger"}
+      title={report.sent > 0 ? "Envoi réussi" : "Aucun envoi réussi"}
+    >
+      Appareils prévenus : {report.sent}. En échec : {report.failed}. Expirés et retirés : {report.removed}.
+    </Banner>
+  );
+}
+
+function PushTest() {
+  const test = useSendTestPush();
+  return (
+    <>
+      <h2 className="mt-10 text-lg font-semibold">Notifications</h2>
+      <p className="mb-4 mt-1 text-sm text-ui-text-muted">
+        Envoie une notification de test à tous tes appareils où tu les as activées, et à personne d'autre.
+      </p>
+      <Button loading={test.isPending} leftIcon={<Icon name="bell" />} onClick={() => test.mutate()}>
+        M'envoyer une notification
+      </Button>
+      <div className="mt-6">
+        {test.isError && (
+          <Banner tone="danger" title="La notification n'est pas partie">
+            {apiErrorMessage(test.error, "L'API n'a pas répondu. Réessaie.")}
+          </Banner>
+        )}
+        {test.isSuccess && <PushResult report={test.data} />}
+      </div>
+    </>
+  );
+}
+
+/** Outils de dev (EB-019, EB-016) : admin seulement, jamais dans le build de production (src/app/devPages.ts). */
 export default function DevToolsPage() {
   const run = useRunScheduledTasks();
   return (
@@ -84,6 +127,7 @@ export default function DevToolsPage() {
         )}
         {run.isSuccess && <RunResult run={run.data} />}
       </div>
+      <PushTest />
     </section>
   );
 }

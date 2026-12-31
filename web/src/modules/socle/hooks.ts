@@ -8,6 +8,7 @@ import {
   logout,
   requestLoginCode,
 } from "@/modules/socle/api";
+import { disablePush } from "@/pwa/push";
 
 export const MY_RIGHTS_KEY = ["me", "droits"] as const;
 
@@ -49,7 +50,11 @@ export function useLoginWithCode() {
 export function useLogout() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: logout,
+    // L'appareil d'abord, tant que la session existe : la personne suivante ne reçoit rien (EB-016).
+    mutationFn: async () => {
+      await disablePush().catch(() => undefined);
+      await logout();
+    },
     onSettled: () => queryClient.removeQueries(),
   });
 }

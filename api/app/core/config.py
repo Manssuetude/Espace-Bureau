@@ -37,6 +37,9 @@ class Settings(BaseSettings):
     session_cookie_secure: bool = True
     # Adresse qui reçoit l'alerte quand une tâche planifiée échoue (COM-015). Vide : aucune alerte.
     alert_email: str = ""
+    # Notifications des appareils (EB-016). Vides : l'activation et l'envoi répondent 503.
+    vapid_private_key: str = ""
+    vapid_subject: str = ""
     web_base_url: str = "http://localhost:5173"
     # Vide sur Vercel (même adresse pour le front et l'API). En local seulement : http://localhost:5173.
     cors_origins: str = ""

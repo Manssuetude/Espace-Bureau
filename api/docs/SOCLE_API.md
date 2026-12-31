@@ -85,6 +85,7 @@ Parties et droits spéciaux : `bureau.rights_catalog` (liste complète dans la d
 8. [Rôles et droits](#8-rôles-et-droits-eb-009)
 9. [Journal d'audit](#9-journal-daudit-eb-012)
 10. [Paramètres par module](#10-paramètres-par-module-eb-015)
+11. [Notifications des appareils](#11-notifications-des-appareils-eb-016)
 
 ---
 
@@ -483,6 +484,41 @@ libellés du journal en découlent.
    qu'il est là.
 
 Jamais de secret ni de donnée personnelle dans un paramètre.
+
+---
+
+## 11. Notifications des appareils (EB-016)
+
+Règles et choix : [décision 0018](../../docs/decisions/0018-notifications-appareils.md).
+
+| Route                               | Droit                                                           |
+| ----------------------------------- | --------------------------------------------------------------- |
+| `GET /api/v1/me/appareils/cle`      | Personne connectée : `{ "public_key": "…" }`                    |
+| `PUT /api/v1/me/appareils`          | Personne connectée, pour elle-même. Rejouable                   |
+| `POST /api/v1/me/appareils/retrait` | Personne connectée, pour ses appareils. `204` dans tous les cas |
+| `POST /api/v1/me/appareils/essai`   | Admin, à ses propres appareils. **404 hors dev**                |
+
+- `PUT` reçoit l'abonnement du navigateur : `endpoint` et `keys` (`p256dh`, `auth`). `retrait` reçoit
+  `endpoint`.
+- `PUT` renvoie `{ "already_known": true }`. Faux à l'ouverture de l'app : l'appareil avait expiré, elle
+  prend un abonnement neuf.
+- Un appareil n'a qu'une personne : la dernière qui y active les notifications.
+- `essai` renvoie `{ "sent": 1, "failed": 0, "removed": 0 }`, en nombre d'appareils. `removed` compte les
+  appareils expirés, retirés de la liste.
+
+| Statut | `code`                        | Quand                                                          |
+| ------ | ----------------------------- | -------------------------------------------------------------- |
+| 422    | `donnees_invalides`           | Clés mal formées, ou adresse hors des services des navigateurs |
+| 503    | `notifications_indisponibles` | `VAPID_PRIVATE_KEY` ou `VAPID_SUBJECT` absente ou illisible    |
+
+### Envoyer depuis un autre module
+
+```python
+send_push(DeviceRepository(db), get_push_sender(), [user_id], PushMessage("Titre", "Texte", "/seances"), now)
+```
+
+À appeler après avoir enregistré le reste : l'envoi valide la transaction. Titre de 80 caractères au
+plus, texte de 200, adresse d'une page de l'EB. Un appareil en échec n'arrête pas les autres.
 
 ---
 

@@ -11,6 +11,7 @@ import { ForbiddenPage, NotFoundPage } from "@/app/pages/MessagePages";
 import { ParametresPage } from "@/app/pages/parametres/ParametresPage";
 import { PlusPage } from "@/app/pages/PlusPage";
 import { RolesPage } from "@/app/pages/roles/RolesPage";
+import { usePwa } from "@/app/usePwa";
 import { AppLayout } from "@/app/shell/AppLayout";
 import { LoadingState } from "@/components/common";
 import type { MyRights } from "@/modules/socle/api";
@@ -42,6 +43,7 @@ function pageOf(entry: NavigationEntry, rights: MyRights): ReactNode {
 
 /** Écrans connectés. Chaque page de module est refusée sans le droit de son entrée. */
 export function ConnectedApp({ rights }: { rights: MyRights }) {
+  usePwa(rights.user_id);
   return (
     <AppLayout rights={rights}>
       <Routes>
