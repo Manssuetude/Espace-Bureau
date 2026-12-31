@@ -38,12 +38,12 @@ Les deux appartiennent à l'EM (Alembic) et sont exécutables par `em_api` et `e
 
 Une priorité s'arrête quand le total du jour ou du mois, toutes priorités confondues, atteint son plafond.
 
-| Priorité | Mails                                                         | Par jour | Par mois |
-| -------- | ------------------------------------------------------------- | -------- | -------- |
-| 1        | Codes de connexion, invitations                               | 100      | 3 000    |
-| 2        | Annonces importantes, séance annulée, décisions individuelles | 80       | 2 800    |
-| 3        | Relances et rappels                                           | 65       | 2 600    |
-| 4        | Tout le reste                                                 | 50       | 2 400    |
+| Priorité | Mails                                                                     | Par jour | Par mois |
+| -------- | ------------------------------------------------------------------------- | -------- | -------- |
+| 1        | Codes de connexion, invitations                                           | 100      | 3 000    |
+| 2        | Annonces importantes, séance annulée, décisions individuelles, suspension | 80       | 2 800    |
+| 3        | Relances et rappels                                                       | 65       | 2 600    |
+| 4        | Tout le reste                                                             | 50       | 2 400    |
 
 Un mail à 110 membres prend donc 3 jours en priorité 4 et 2 jours en priorité 2. Seule l'offre payante
 de Resend supprime la limite du jour.

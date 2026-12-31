@@ -72,6 +72,7 @@ Recherche rapide d'un membre par son nom, depuis l'en-tête de l'app. Lecture se
 - **Champs** : identité, photo, statut, date d'entrée, commissions en cours et rôle dans chacune.
   Aucune coordonnée, ni à l'écran ni dans le fichier : la requête ne les lit pas.
 - **Administrateur** : rôle admin de l'EB en cours. Les anciens rôles admin de l'EM ne comptent pas.
+- **Pas de mail dans le fichier** : décision du 31/12/2026, vérifiée par un test.
 - **Excel** : chaque texte reste du texte. Un nom qui commence par `=` ne devient pas une formule.
 
 ---
@@ -99,6 +100,10 @@ Les champs de la liste, plus `former_commissions` (lignes fermées) et `contact`
 
 Réponse `204`. La date et la raison sont obligatoires. Effets et choix :
 [décision 0019](../../docs/decisions/0019-suspension-des-membres.md).
+
+- **Mail** : la personne en reçoit un à chaque changement, tout de suite et sans la raison. Un échec
+  d'envoi n'annule rien. Priorité 2 du [plan COM-014](../../docs/plan-com-014.md).
+- **Pas de retour à l'état d'invité** : aucune route ne le permet. Un membre qui part est suspendu.
 
 | Refus                   | Quand                                                       |
 | ----------------------- | ----------------------------------------------------------- |

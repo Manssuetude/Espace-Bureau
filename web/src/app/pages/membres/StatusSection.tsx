@@ -18,7 +18,7 @@ function SuspendModal({ member, onClose }: { member: MemberDetail; onClose: () =
   return (
     <ChangeModal
       title={`Suspendre ${fullName(member)}`}
-      description="Effet immédiat : cette personne perd son accès, disparaît de l'annuaire et quitte toutes ses commissions."
+      description="Effet immédiat : cette personne perd son accès, disparaît de l'annuaire et quitte toutes ses commissions. Elle reçoit un mail, sans la raison."
       submitLabel="Suspendre"
       danger
       validate={() => {
@@ -45,7 +45,7 @@ function ReactivateModal({ member, onClose }: { member: MemberDetail; onClose: (
   return (
     <ChangeModal
       title={`Réactiver ${fullName(member)}`}
-      description="Cette personne retrouve son accès et ses rôles. Elle ne retrouve pas ses commissions : elle peut de nouveau y candidater."
+      description="Cette personne retrouve son accès et ses rôles. Elle ne retrouve pas ses commissions : elle peut de nouveau y candidater. Elle reçoit un mail, sans la raison."
       submitLabel="Réactiver"
       change={() => ({ method: "post", path: `/membres/${member.id}/reactivation` })}
       onClose={onClose}

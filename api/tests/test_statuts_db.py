@@ -6,7 +6,9 @@ from uuid import UUID, uuid4
 import pytest
 from sqlalchemy import text
 
+from app.main import app
 from app.modules.secretariat import statuts_services
+from app.modules.secretariat.statuts_mails import get_status_mailer, status_mail
 from app.modules.socle.scheduling import paris_day
 from tests.commissions_world import add_member, create, get, open_assignments, roles_of, secretary
 from tests.db_world import World, needs_database
@@ -57,6 +59,28 @@ def test_suspension_dans_le_journal_avec_auteur_et_raison(world: World):
     world.ok("POST", f"/membres/{person}/reactivation", {"reason": "Retour fictif"}, by=by)
     found = {(line["title"], line["reason"]) for line in lines(world, f"person={person}&author={by}")}
     assert ("Membre réactivé", "Retour fictif") in found
+
+
+# -- Mail à la personne (décision du 31/12/2026) ------------------------------------------------
+
+
+def test_un_mail_a_la_suspension_et_a_la_reactivation_sans_la_raison(world: World):
+    sent: list = []
+    app.dependency_overrides[get_status_mailer] = lambda: sent.append
+    person = world.person("mail")
+    suspend(world, person)
+    # Un refus n'envoie rien.
+    world.refused(409, "deja_suspendu", "POST", f"/membres/{person}/suspension", SUSPENSION)
+    world.ok("POST", f"/membres/{person}/reactivation", {"reason": "Retour fictif"})
+    world.refused(409, "deja_actif", "POST", f"/membres/{person}/reactivation")
+    assert [(change.email, change.suspended) for change in sent] == [
+        (f"{person.hex}@example.test", True),
+        (f"{person.hex}@example.test", False),
+    ]
+    mails = [status_mail(change) for change in sent]
+    assert ["suspendu" in mail.subject for mail in mails] == [True, False]
+    for mail, reason in zip(mails, ("Absence fictive", "Retour fictif"), strict=True):
+        assert reason not in mail.text + mail.html
 
 
 # -- Effets -------------------------------------------------------------------------------------
