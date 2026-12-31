@@ -51,10 +51,14 @@ begin
   end if;
   raise notice 'OK président, vice-président et secrétaire lisent tout';
 
-  if exists (select 1 from v_grille where code = 'tresorier' and part not like 'tresorerie.%') then
-    raise exception 'ECHEC le trésorier voit autre chose que la Trésorerie';
+  -- Le pilotage s'y ajoute avec 202612312350, qui a son propre test.
+  if exists (
+    select 1 from v_grille
+    where code = 'tresorier' and part not like 'tresorerie.%' and part not like 'pilotage.%' and part <> 'engagement.indicateurs'
+  ) then
+    raise exception 'ECHEC le trésorier voit autre chose que la Trésorerie et le pilotage';
   end if;
-  raise notice 'OK trésorier : Trésorerie seulement';
+  raise notice 'OK trésorier : ni les membres ni les séances';
 
   if exists (select 1 from v_grille where part in ('socle.roles', 'pilotage.parametres')) then
     raise exception 'ECHEC droits réservés à l''admin';

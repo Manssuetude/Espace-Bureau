@@ -47,13 +47,29 @@ def test_le_pilotage_cree_une_commission_mais_ne_touche_pas_a_son_travail(world:
     world.ok("POST", f"{path}/archivage", by=by)
 
 
-def test_un_tresorier_ne_voit_que_la_tresorerie(world: World):
+PILOTING = {"pilotage.sante_em", "pilotage.bilan_mensuel", "engagement.indicateurs"}
+
+
+def test_un_tresorier_voit_la_sante_de_l_em_mais_pas_les_membres(world: World):
     by = holder(world, "tresorier")
     mine = world.ok("GET", "/me/droits", by=by)
     assert mine["navigation"] == ["accueil", "tresorerie", "plus"]
-    assert {part.split(".")[0] for part in rights(world, by)} == {"tresorerie"}
+    seen = rights(world, by)
+    assert {part for part in seen if not part.startswith("tresorerie.")} == PILOTING
+    assert {seen[part] for part in PILOTING} == {"read"}
     for path in ("/membres", f"/membres/{world.admin}", "/membres/recherche?q=fic", "/commissions", "/seances"):
         world.refused(403, "droit_insuffisant", "GET", path, by=by)
+
+
+@pytest.mark.parametrize("name", ["commission", "integration", "vie_asso", "projet", "communication"])
+def test_chaque_responsable_lit_le_pilotage_sans_le_modifier(world: World, name: str):
+    by = world.person("responsable")
+    if name == "commission":
+        create(world, by)
+    else:
+        world.assign(by, world.role_id(f"responsable_{name}"))
+    seen = rights(world, by)
+    assert {seen.get(part) for part in PILOTING} == {"read"}
 
 
 def test_un_vice_president_voit_la_tresorerie_sans_la_modifier(world: World):
