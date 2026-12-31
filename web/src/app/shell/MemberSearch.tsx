@@ -5,7 +5,41 @@ import { Avatar } from "@/app/shell/Avatar";
 import { Icon } from "@/app/shell/Icon";
 import { useDismiss } from "@/app/shell/useDismiss";
 import { ErrorState, LoadingState } from "@/components/common";
+import type { MemberSearchItem } from "@/modules/secretariat/api";
 import { SEARCH_MIN_LENGTH, useMemberSearch } from "@/modules/secretariat/hooks";
+
+function Results({ members, onOpen }: { members: MemberSearchItem[]; onOpen: () => void }) {
+  return (
+    <>
+      <p role="status" className="px-4 pt-3 text-xs text-ui-text-muted">
+        {members.length === 0
+          ? "Aucun membre actif trouvé"
+          : `${members.length} résultat${members.length > 1 ? "s" : ""}`}
+      </p>
+      <ul className="py-1">
+        {members.map((member) => (
+          <li key={member.id}>
+            <Link
+              to={`/membres/${member.id}`}
+              className="flex items-center gap-3 px-4 py-2 hover:bg-ui-surface-muted focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ui-primary/40"
+              onClick={onOpen}
+            >
+              <Avatar member={member} />
+              <span className="min-w-0">
+                <span className="block truncate text-sm font-semibold">
+                  {member.first_name} {member.last_name}
+                </span>
+                {member.commissions.length > 0 && (
+                  <span className="block truncate text-xs text-ui-text-muted">{member.commissions.join(", ")}</span>
+                )}
+              </span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </>
+  );
+}
 
 /** Recherche rapide d'un membre actif (EB-014). Un résultat ouvre sa fiche (EB-021). */
 export function MemberSearch() {
@@ -47,39 +81,13 @@ export function MemberSearch() {
           ) : data === undefined ? (
             <LoadingState label="Recherche…" />
           ) : (
-            <>
-              <p role="status" className="px-4 pt-3 text-xs text-ui-text-muted">
-                {data.items.length === 0
-                  ? "Aucun membre actif trouvé"
-                  : `${data.items.length} résultat${data.items.length > 1 ? "s" : ""}`}
-              </p>
-              <ul className="py-1">
-                {data.items.map((member) => (
-                  <li key={member.id}>
-                    <Link
-                      to={`/membres/${member.id}`}
-                      className="flex items-center gap-3 px-4 py-2 hover:bg-ui-surface-muted focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ui-primary/40"
-                      onClick={() => {
-                        setText("");
-                        close();
-                      }}
-                    >
-                      <Avatar member={member} />
-                      <span className="min-w-0">
-                        <span className="block truncate text-sm font-semibold">
-                          {member.first_name} {member.last_name}
-                        </span>
-                        {member.commissions.length > 0 && (
-                          <span className="block truncate text-xs text-ui-text-muted">
-                            {member.commissions.join(", ")}
-                          </span>
-                        )}
-                      </span>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </>
+            <Results
+              members={data.items}
+              onOpen={() => {
+                setText("");
+                close();
+              }}
+            />
           )}
         </section>
       )}
