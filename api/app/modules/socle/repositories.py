@@ -364,9 +364,13 @@ class LoginRepository:
             {"u": user_id, "now": now},
         )
 
-    def emails_sent_today(self) -> int:
+    def emails_used_today(self) -> int:
+        """Envoyés et reçus : Resend compte les deux dans son quota (décision 0010)."""
         return self.db.execute(
-            text("select coalesce((select sent from public.email_daily_counters where day = bureau.today_paris()), 0)")
+            text(
+                "select coalesce("
+                "(select sent + received from public.email_daily_counters where day = bureau.today_paris()), 0)"
+            )
         ).scalar_one()
 
     def count_sent_email(self, count: int = 1) -> None:
