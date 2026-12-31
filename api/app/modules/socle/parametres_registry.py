@@ -48,6 +48,29 @@ class Integer:
         return str(value)
 
 
+def show_euros(cents: int) -> str:
+    """12345 devient « 123,45 € », avec des entiers seulement."""
+    units, rest = divmod(cents, 100)
+    return f"{units:,}".replace(",", " ") + f",{rest:02} €"
+
+
+@dataclass(frozen=True)
+class Amount:
+    """Montant en centimes entiers. Pour un calcul : `from_stripe_cents` donne le Decimal en euros."""
+
+    min: int
+    max: int
+    type: str = field(default="amount", init=False)
+
+    def check(self, value: Any) -> int:
+        if isinstance(value, bool) or not isinstance(value, int) or not self.min <= value <= self.max:
+            raise InvalidValueError(f"un montant de {show_euros(self.min)} à {show_euros(self.max)} est attendu.")
+        return value
+
+    def show(self, value: Any) -> str:
+        return show_euros(value) if isinstance(value, int) else str(value)
+
+
 @dataclass(frozen=True)
 class Text:
     max_length: int
@@ -95,7 +118,7 @@ class Choice:
         return self.options.get(str(value), str(value))
 
 
-Kind = Integer | Text | Flag | Choice
+Kind = Integer | Amount | Text | Flag | Choice
 
 
 @dataclass(frozen=True)
@@ -121,6 +144,27 @@ PLACES_PAR_DEFAUT = Setting(
     30,
     part="seances",
     help="Proposé à la création d'une séance, et modifiable pour chacune.",
+)
+
+LOYER_HABITUEL = Setting(
+    "seances",
+    "loyer_habituel_centimes",
+    "Loyer habituel d'une salle",
+    Amount(min=0, max=100_000),
+    12_000,
+    part="seances",
+    help="Montant proposé pour le loyer d'une séance.",
+    pending="Sans effet pour l'instant : servira au suivi des loyers dans la Trésorerie.",
+)
+DUREE_QR = Setting(
+    "seances",
+    "duree_qr_minutes",
+    "Durée du QR code de présence (minutes)",
+    Integer(min=5, max=240),
+    60,
+    part="seances",
+    help="Temps pendant lequel les personnes inscrites peuvent scanner le code.",
+    pending="Sans effet pour l'instant : servira à l'enregistrement des présences.",
 )
 
 RAPPEL_CANDIDATURE_RESPONSABLE = Setting(
@@ -154,6 +198,8 @@ TEXTE_REFUS_CANDIDATURE = Setting(
 
 SETTINGS_LIST = (
     PLACES_PAR_DEFAUT,
+    LOYER_HABITUEL,
+    DUREE_QR,
     RAPPEL_CANDIDATURE_RESPONSABLE,
     RAPPEL_CANDIDATURE_BUREAU,
     TEXTE_REFUS_CANDIDATURE,

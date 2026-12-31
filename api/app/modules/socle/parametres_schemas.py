@@ -18,8 +18,8 @@ class SettingRead(BaseModel):
     label: str
     help: str
     pending: str | None
-    type: Literal["integer", "text", "flag", "choice"]
-    # Bornes, selon le type.
+    type: Literal["integer", "amount", "text", "flag", "choice"]
+    # Bornes, selon le type. `amount` : valeur et bornes en centimes entiers.
     min: int | None = None
     max: int | None = None
     max_length: int | None = None

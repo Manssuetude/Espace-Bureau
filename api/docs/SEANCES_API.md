@@ -164,3 +164,34 @@ générale, il ne renvoie que la commission du droit. La ligne « Bureau » n'y 
 - L'EM garde sa liste en cache : un changement peut y mettre 5 minutes à apparaître.
 - Le programme (`session_objectives`) s'écrit dans l'EM.
 - Un loyer impayé ne bloque pas la création d'une séance.
+
+---
+
+## 3. Salles (EB-030)
+
+Dans l'écran Paramètres, onglet Séances (`/parametres?onglet=seances`). Les événements s'en servent aussi.
+
+| Route               | Droit                          |
+| ------------------- | ------------------------------ |
+| `GET /lieux`        | `seances.seances` lecture      |
+| `POST /lieux`       | `seances.seances` modification |
+| `PATCH /lieux/{id}` | `seances.seances` modification |
+
+```json
+{
+  "name": "Salle fictive",
+  "address": "1 rue Fictive",
+  "instructions": "",
+  "reason": "Nom corrigé"
+}
+```
+
+- **Nom et adresse** obligatoires, nom unique. `reason` sert à `PATCH` seulement.
+- **Nouvelle adresse** : la position (`latitude`, `longitude`, `google_place_id`) est effacée, sinon l'EM
+  montrerait l'ancien point.
+- **Ni suppression ni archivage** : aucune colonne pour archiver, et d'anciennes séances y sont liées.
+
+**Erreurs** : `404 introuvable`, `409 nom_deja_pris`, `422` (`motif_obligatoire`, `donnees_invalides`).
+
+Les autres paramètres des séances (loyer habituel, durée du QR, places, messages) sont dans le registre :
+[`SOCLE_API.md`](SOCLE_API.md), section 10.

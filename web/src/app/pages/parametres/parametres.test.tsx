@@ -8,6 +8,7 @@ import { afterEach, beforeEach, expect, test } from "vitest";
 import { parseDraft } from "@/app/pages/parametres/values";
 import { Router } from "@/app/router";
 import { apiClient } from "@/lib/apiClient";
+import type { Location } from "@/modules/seances/seances";
 import type { MyRights } from "@/modules/socle/api";
 import type { Setting, SettingsTab } from "@/modules/socle/parametres";
 
@@ -55,6 +56,7 @@ const FLAG: Setting = { ...PLACES, key: "essai", label: "Essai", type: "flag", v
 const realAdapter = apiClient.defaults.adapter;
 let rights: MyRights;
 let tabs: SettingsTab[];
+let locations: Location[];
 let sent: { url?: string; body: unknown }[];
 let refusal: { status: number; code: string; message: string } | null;
 
@@ -63,6 +65,7 @@ beforeEach(() => {
   tabs = [{ module: "seances", label: "Séances", settings: [PLACES, MESSAGE] }];
   sent = [];
   refusal = null;
+  locations = [{ id: "l1", name: "Salle fictive", address: "1 rue Fictive", instructions: null }];
   apiClient.defaults.adapter = async (config: InternalAxiosRequestConfig) => {
     const reply = (status: number, data: unknown): AxiosResponse => ({
       data,
@@ -71,6 +74,10 @@ beforeEach(() => {
       headers: {},
       config,
     });
+    if (config.url?.startsWith("/api/v1/lieux") && config.method !== "get") {
+      sent.push({ url: `${config.method} ${config.url}`, body: JSON.parse(config.data as string) });
+      return config.method === "post" ? reply(201, { id: "l2" }) : reply(204, "");
+    }
     if (config.method === "patch") {
       const body = JSON.parse(config.data as string) as { values: Record<string, Setting["value"]> };
       sent.push({ url: config.url, body });
@@ -87,6 +94,7 @@ beforeEach(() => {
       "/api/v1/me/droits": rights,
       "/api/v1/me/notifications": { items: [], unread_count: 0 },
       "/api/v1/parametres": tabs,
+      "/api/v1/lieux": locations,
     };
     return reply(200, answers[config.url ?? ""]);
   };
@@ -218,4 +226,84 @@ test("contrôle des saisies", () => {
   expect(parseDraft(MESSAGE, "😀".repeat(500))).toHaveProperty("value");
   expect(parseDraft(MESSAGE, "a".repeat(501))).toHaveProperty("error");
   expect(parseDraft(MESSAGE, "  ")).toHaveProperty("error");
+});
+
+const RENT: Setting = {
+  ...PLACES,
+  key: "loyer_habituel_centimes",
+  label: "Loyer habituel d'une salle",
+  type: "amount",
+  min: 0,
+  max: 100_000,
+  value: 12_000,
+  default: 12_000,
+};
+
+test("montant : saisi en euros, envoyé en centimes", async () => {
+  const user = userEvent.setup();
+  tabs = [{ ...tabs[0], settings: [RENT] }];
+  open();
+  const rent = await screen.findByLabelText("Loyer habituel d'une salle (€)");
+  expect(rent).toHaveValue("120,00");
+  await user.clear(rent);
+  await user.type(rent, "135,5");
+  await user.click(screen.getByRole("button", { name: "Enregistrer" }));
+  const dialog = within(await screen.findByRole("dialog"));
+  expect(dialog.getByText(/^Après : 135,50/)).toBeInTheDocument();
+  await user.type(dialog.getByLabelText(/^Raison/), "Nouveau tarif");
+  await user.click(dialog.getByRole("button", { name: "Enregistrer" }));
+  await waitFor(() =>
+    expect(sent[0]?.body).toEqual({ values: { loyer_habituel_centimes: 13_550 }, reason: "Nouveau tarif" }),
+  );
+});
+
+test("montant refusé : texte, trois décimales, négatif ou hors bornes", () => {
+  for (const text of ["", "abc", "12,345", "-1", "1000,01"]) expect(parseDraft(RENT, text)).toHaveProperty("error");
+  expect(parseDraft(RENT, "1 000 €")).toEqual({ value: 100_000 });
+});
+
+test("salles : ajouter sans raison, modifier avec une raison", async () => {
+  const user = userEvent.setup();
+  open();
+  await user.click(await screen.findByRole("button", { name: "Ajouter une salle" }));
+  let dialog = within(await screen.findByRole("dialog"));
+  await user.click(dialog.getByRole("button", { name: "Ajouter la salle" }));
+  expect(dialog.getByText("L'adresse est obligatoire.")).toBeInTheDocument();
+  await user.type(dialog.getByLabelText(/^Nom/), "Nouvelle salle");
+  await user.type(dialog.getByLabelText(/^Adresse/), "2 rue Fictive");
+  await user.click(dialog.getByRole("button", { name: "Ajouter la salle" }));
+  await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+
+  await user.click(screen.getByRole("button", { name: "Modifier Salle fictive" }));
+  dialog = within(await screen.findByRole("dialog"));
+  await user.click(dialog.getByRole("button", { name: "Enregistrer" }));
+  expect(dialog.getByText("Indique la raison de ce changement.")).toBeInTheDocument();
+  await user.type(dialog.getByLabelText(/^Raison/), "Raison fictive");
+  await user.click(dialog.getByRole("button", { name: "Enregistrer" }));
+  await waitFor(() =>
+    expect(sent).toEqual([
+      {
+        url: "post /api/v1/lieux",
+        body: { name: "Nouvelle salle", address: "2 rue Fictive", instructions: "" },
+      },
+      {
+        url: "patch /api/v1/lieux/l1",
+        body: { name: "Salle fictive", address: "1 rue Fictive", instructions: "", reason: "Raison fictive" },
+      },
+    ]),
+  );
+});
+
+test("salles : lecture sans bouton, et rien sans droit sur les séances", async () => {
+  rights = { ...RIGHTS, rights: [{ ...RIGHTS.rights[0], level: "read" }] };
+  open();
+  expect(await screen.findByText("Salle fictive")).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: /salle/i })).not.toBeInTheDocument();
+});
+
+test("un droit sur les commissions seulement ne montre pas les salles", async () => {
+  rights = { ...RIGHTS, rights: [{ ...RIGHTS.rights[0], part: "commissions" }] };
+  open();
+  await screen.findByLabelText("Nombre de places par défaut");
+  expect(screen.queryByRole("heading", { name: "Salles" })).not.toBeInTheDocument();
 });
