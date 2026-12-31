@@ -1,4 +1,4 @@
-"""Règles des présences (EB-029) : cocher des inscrits, ajouter une personne sur place."""
+"""Règles des présences (EB-029) : cocher des inscrits, ajouter une personne sur place, retirer une erreur."""
 
 import unicodedata
 from datetime import date, datetime
@@ -77,4 +77,12 @@ class AttendanceService(SeancesWriter):
             raise ApiError(409, "deja_inscrit", "Cette personne est déjà inscrite : coche-la dans la liste.")
         self.repository.register_on_site(session_id, user_id)
         self.repository.record(session_id, [user_id], "on_site", self.actor_id)
+        self.commit()
+
+    def remove(self, session_id: UUID, user_id: UUID, reason: str) -> None:
+        """Présence saisie par erreur, ou scan d'une photo du code par un absent. L'inscription reste, et le journal
+        garde la ligne supprimée."""
+        self._begin_on(session_id, reason)
+        if not self.repository.remove(session_id, user_id):
+            raise ApiError(409, "pas_present", "Cette personne n'est pas notée présente. Recharge la page.")
         self.commit()

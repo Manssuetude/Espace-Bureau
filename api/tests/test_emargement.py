@@ -19,6 +19,7 @@ ROUTES = [
     ("GET", f"{ONE}/recherche", (READ, ELSEWHERE)),
     ("POST", ONE, (READ, ELSEWHERE)),
     ("POST", f"{ONE}/sur-place", (READ, ELSEWHERE)),
+    ("POST", f"{ONE}/retrait", (READ, ELSEWHERE)),
 ]
 
 

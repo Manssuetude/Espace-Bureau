@@ -227,7 +227,7 @@ SEANCES_TABLES: Mapping[str, Table] = {
         },
         created="Présence enregistrée",
         updated="Présence modifiée",
-        deleted="Présence supprimée",
+        deleted="Présence retirée",
     ),
     "public.guest_decisions": Table(
         "integration",

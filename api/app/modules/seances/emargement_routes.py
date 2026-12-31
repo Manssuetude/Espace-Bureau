@@ -8,7 +8,13 @@ from sqlalchemy.orm import Session
 
 from app.core.database import get_db
 from app.core.security import CurrentUser, get_current_user, get_now, require_right
-from app.modules.seances.emargement_schemas import AttendanceIn, AttendanceRead, OnSiteIn, PeopleFoundRead
+from app.modules.seances.emargement_schemas import (
+    AttendanceIn,
+    AttendanceRead,
+    OnSiteIn,
+    PeopleFoundRead,
+    RemovalIn,
+)
 from app.modules.seances.emargement_services import PART, AttendanceService, read_attendance, search_people
 
 router = APIRouter(prefix="/seances/{session_id}/presences", tags=["seances"])
@@ -49,3 +55,11 @@ def record_attendance(
 @router.post("/sur-place", status_code=204, dependencies=[Depends(can_write)])
 def add_on_site(session_id: UUID, body: OnSiteIn, service: AttendanceService = Depends(get_attendance_service)) -> None:
     service.add_on_site(session_id, body.user_id, body.reason)
+
+
+@router.post("/retrait", status_code=204, dependencies=[Depends(can_write)])
+def remove_attendance(
+    session_id: UUID, body: RemovalIn, service: AttendanceService = Depends(get_attendance_service)
+) -> None:
+    """Quelle que soit la saisie : à la main, sur place ou par QR code."""
+    service.remove(session_id, body.user_id, body.reason)

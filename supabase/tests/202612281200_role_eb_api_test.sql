@@ -37,11 +37,11 @@ begin
     and not has_table_privilege('eb_api', c.oid, 'select');
   if v is not null then raise exception 'ECHEC sans SELECT : %', v; end if;
 
-  -- Aucun TRUNCATE nulle part ; DELETE seulement sur les appareils abonnés (EB-016, décision 0018).
+  -- Aucun TRUNCATE nulle part ; DELETE seulement sur les appareils abonnés (EB-016) et les présences (EB-029).
   select string_agg(n.nspname || '.' || c.relname, ', ') into v
   from pg_class c join pg_namespace n on n.oid = c.relnamespace
   where n.nspname in ('bureau', 'tresorerie', 'public') and c.relkind = 'r'
-    and ((has_table_privilege('eb_api', c.oid, 'delete') and c.oid <> 'public.push_subscriptions'::regclass) or has_table_privilege('eb_api', c.oid, 'truncate'));
+    and ((has_table_privilege('eb_api', c.oid, 'delete') and c.oid not in ('public.push_subscriptions'::regclass, 'public.session_attendances'::regclass)) or has_table_privilege('eb_api', c.oid, 'truncate'));
   if v is not null then raise exception 'ECHEC DELETE ou TRUNCATE accordé : %', v; end if;
 
   -- Rien sur les tables propres à l'EM.
@@ -57,7 +57,7 @@ begin
   if has_table_privilege('eb_api', 'bureau.audit_log', 'insert, update') then
     raise exception 'ECHEC eb_api peut écrire dans bureau.audit_log';
   end if;
-  raise notice 'OK droits : tout bureau et tresorerie lisible, DELETE sur les appareils seulement, rien sur les tables EM, audit en lecture';
+  raise notice 'OK droits : tout bureau et tresorerie lisible, DELETE sur les appareils et les présences seulement, rien sur les tables EM, audit en lecture';
 end
 $$;
 
