@@ -1,11 +1,12 @@
 """Capacités des commissions (EB-034), sur une vraie base jetable et avec le rôle eb_api. Données fictives."""
 
+from typing import get_args
 from uuid import UUID
 
 import pytest
 from sqlalchemy import text
 
-from app.modules.socle.journal_labels import CAPABILITIES
+from app.modules.seances.commissions_schemas import Capability
 from tests.db_world import World, needs_database
 
 pytestmark = needs_database
@@ -27,7 +28,7 @@ def allowed_in_em(world: World, person: UUID, capability: str) -> bool:
         return db.execute(text(EM_CHECK), {"user": person, "capability": capability}).scalar_one()
 
 
-@pytest.mark.parametrize("capability", CAPABILITIES)
+@pytest.mark.parametrize("capability", get_args(Capability))
 def test_donner_puis_retirer_change_ce_que_verifie_l_em(world: World, capability: str):
     leader, outsider = world.person("responsable"), world.person("autre")
     commission = world.commission(leader)
