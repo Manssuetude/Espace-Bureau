@@ -14,6 +14,8 @@ from sqlalchemy.engine import make_url
 
 # Référence du projet Supabase de production (espace-membre). Ce n'est pas un secret.
 PRODUCTION_PROJECT_REF = "rbfjefhqlmujqxcogufu"
+# Espace Membre en production, quand EM_BASE_URL est vide.
+EM_PRODUCTION_URL = "https://membres.manssuetude.com"
 
 
 class Settings(BaseSettings):
@@ -27,6 +29,8 @@ class Settings(BaseSettings):
     google_service_account_json: str = ""
     resend_api_key: str = ""
     resend_from_email: str = ""
+    # Hors production : seuls domaines qui reçoivent des mails (EB-018). Vide : manssuetude.com, resend.dev.
+    email_allowed_domains: str = ""
     stripe_secret_key: str = ""
     stripe_webhook_secret: str = ""
     cron_secret: str = ""
@@ -71,3 +75,8 @@ class Settings(BaseSettings):
 @lru_cache
 def get_settings() -> Settings:
     return Settings()
+
+
+def member_url(path: str = "") -> str:
+    """Adresse d'une page de l'Espace Membre."""
+    return f"{(get_settings().em_base_url or EM_PRODUCTION_URL).rstrip('/')}{path}"

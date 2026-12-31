@@ -1,11 +1,11 @@
 """Invités (EB-035), sans base : accès de chaque route et mail de bienvenue. Données fictives."""
 
-from types import SimpleNamespace
 from uuid import UUID
 
 import pytest
 from fastapi.testclient import TestClient
 
+from app.core.config import get_settings
 from app.core.database import get_db
 from app.core.security import CurrentUser, Right, get_current_user
 from app.main import app
@@ -54,7 +54,7 @@ def test_acces(method: str, path: str, rights: tuple[Right, ...]):
 
 
 def test_mail_de_bienvenue_echappe_le_nom(monkeypatch):
-    monkeypatch.setattr(mails, "get_settings", lambda: SimpleNamespace(em_base_url="https://em.example.test/"))
-    _, text, html = mails.welcome_mail(Welcome(UUID(int=1), "fictif@example.test", "Fictif <b>"))
-    assert "https://em.example.test\n" in text
-    assert "Fictif &lt;b&gt;" in html and "<b>" not in html
+    monkeypatch.setattr(get_settings(), "em_base_url", "https://em.example.test/")
+    mail = mails.welcome_mail(Welcome(UUID(int=1), "fictif@example.test", "Fictif <b>"))
+    assert "https://em.example.test\n" in mail.text
+    assert "Fictif &lt;b&gt;" in mail.html and "<b>" not in mail.html

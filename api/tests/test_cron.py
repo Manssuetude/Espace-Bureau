@@ -17,7 +17,10 @@ from app.core.config import get_settings
 from app.core.scheduler import DailyTask, registered_tasks
 from app.core.security import CurrentUser, get_current_user, get_now
 from app.main import app
+from app.modules.socle import scheduling
 from app.modules.socle import tasks as socle_tasks
+from app.modules.socle.email_service import MailStatus
+from app.modules.socle.email_template import Mail
 from app.modules.socle.routes import get_alert_sender, get_run_store, get_task_executor, get_tasks
 from app.modules.socle.scheduling import paris_day
 
@@ -320,24 +323,14 @@ def test_tache_de_test():
     assert socle_tasks.write_test_line(None, NOW) == {"lignes": 1}
 
 
-def test_send_alert_passe_par_resend(monkeypatch: pytest.MonkeyPatch):
-    from app.modules.socle import scheduling
-    from app.modules.socle.email_service import DeliveryMode
-
-    calls: list[tuple] = []
-    monkeypatch.setattr(scheduling, "delivery_mode", lambda: DeliveryMode.RESEND)
-    monkeypatch.setattr(scheduling, "send_email", lambda *args: calls.append(args) or True)
-    monkeypatch.setattr(scheduling, "count_sent_email", lambda: None)
-    assert scheduling.send_alert("fictif.alerte@manssuetude.com", "Sujet", "Texte")
-    assert calls == [("fictif.alerte@manssuetude.com", "Sujet", "Texte", None, "de l'alerte des tâches planifiées")]
-
-
-def test_send_alert_sans_resend_hors_local(monkeypatch: pytest.MonkeyPatch):
-    from app.modules.socle import scheduling
-    from app.modules.socle.email_service import DeliveryMode
-
-    monkeypatch.setattr(scheduling, "delivery_mode", lambda: DeliveryMode.UNAVAILABLE)
-    assert not scheduling.send_alert("fictif.alerte@manssuetude.com", "Sujet", "Texte")
+@pytest.mark.parametrize(("status", "sent"), [(MailStatus.SENT, True), (MailStatus.FAILED, False)])
+def test_send_alert_passe_par_le_service_de_mails(monkeypatch: pytest.MonkeyPatch, status: MailStatus, sent: bool):
+    calls: list[Mail] = []
+    monkeypatch.setattr(scheduling, "send_mail", lambda mail, _: calls.append(mail) or status)
+    assert scheduling.send_alert("fictif.alerte@manssuetude.com", "Sujet", "Un\n\nDeux") is sent
+    (mail,) = calls
+    assert (mail.to, mail.subject) == ("fictif.alerte@manssuetude.com", "Sujet")
+    assert mail.text.startswith("Un\n\nDeux")
 
 
 # -- Horodatage ------------------------------------------------------------------------------------

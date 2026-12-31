@@ -24,10 +24,8 @@ from app.core.security import (
 )
 from app.modules.socle.email_service import (
     DeliveryMode,
-    count_sent_email,
     delivery_mode,
-    print_to_console,
-    send_with_resend,
+    send_mail,
     sending_unavailable,
 )
 from app.modules.socle.login import (
@@ -36,12 +34,12 @@ from app.modules.socle.login import (
     SESSION_MAX_AGE,
     close_session,
     issue_code,
-    mask_email,
     normalize_email,
     open_session,
     verify_code,
 )
 from app.modules.socle.login_repositories import LoginRepository
+from app.modules.socle.mails import login_code_mail
 from app.modules.socle.notifications_repositories import NotificationRepository
 from app.modules.socle.parametres_registry import visible_tabs
 from app.modules.socle.schedule_repositories import ScheduleRepository
@@ -199,13 +197,8 @@ CodeSender = Callable[[str, str], None]
 
 
 def deliver_code(email: str, code: str) -> None:
-    """Tâche de fond, après la réponse : Resend (et compteur du jour), ou la console en local."""
-    mode = delivery_mode()
-    if mode is DeliveryMode.CONSOLE:
-        print_to_console(mask_email(email), code)
-        return
-    if mode is DeliveryMode.RESEND and send_with_resend(email, code):
-        count_sent_email()
+    """Tâche de fond, après la réponse : Resend, ou la console en local."""
+    send_mail(login_code_mail(email, code), "du code de connexion")
 
 
 def get_code_sender() -> CodeSender:

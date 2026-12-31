@@ -14,6 +14,7 @@ from app.main import app
 from app.modules.seances import seances_mails
 from app.modules.seances.seances_mails import get_cancellation_mailer, mail_cancellation
 from app.modules.seances.seances_services import Cancellation
+from app.modules.socle.email_service import MailStatus
 from app.modules.socle.scheduling import paris_day
 from tests.db_world import World, needs_database
 
@@ -325,12 +326,13 @@ def test_seance_rouverte_puis_annulee_garde_la_derniere_raison(world: World, can
     assert world.one(seen, s=session).n == 1
 
 
-@pytest.mark.parametrize(("left", "expected"), [(10, ["sent", "failed"]), (0, ["failed", "failed"])])
+@pytest.mark.parametrize(("left", "expected"), [(10, ["none", "sent"]), (1, ["none", "failed"]), (0, ["failed"] * 2)])
 def test_statut_de_chaque_mail_et_quota(world: World, engine, monkeypatch, left: int, expected: list[str]):
-    """Le premier mail part, le second est refusé. Sans quota, aucun."""
+    """Premier : domaine de test non autorisé, écarté. Second : parti, ou en échec sans quota."""
     monkeypatch.setattr(database, "engine", engine)
     monkeypatch.setattr(seances_mails, "emails_left_today", lambda: left)
-    monkeypatch.setattr(seances_mails, "deliver_batch", lambda mails, _: [index == 0 for index in range(len(mails))])
+    results = [MailStatus.SKIPPED, MailStatus.SENT]
+    monkeypatch.setattr(seances_mails, "send_mails", lambda mails, _: results[: len(mails)])
     app.dependency_overrides[get_cancellation_mailer] = lambda: mail_cancellation
     session = create(world)
     people = [world.person("premier"), world.person("second")]
@@ -345,7 +347,7 @@ def test_statut_de_chaque_mail_et_quota(world: World, engine, monkeypatch, left:
 
 
 def test_quota_du_jour_garde_une_reserve_de_connexion(world: World, engine, monkeypatch):
-    from app.modules.socle.email_service import count_sent_email, emails_left_today
+    from app.modules.socle.email_service import count_sent_emails, emails_left_today
 
     monkeypatch.setattr(database, "engine", engine)
     with engine.begin() as db:
@@ -356,12 +358,12 @@ def test_quota_du_jour_garde_une_reserve_de_connexion(world: World, engine, monk
             )
         )
     assert emails_left_today() == 80
-    count_sent_email(70)
+    count_sent_emails(70)
     # Les mails reçus comptent aussi dans le quota de Resend.
     with engine.begin() as db:
         db.execute(text("update public.email_daily_counters set received = 5 where day = bureau.today_paris()"))
     assert emails_left_today() == 5
-    count_sent_email(10)
+    count_sent_emails(10)
     assert emails_left_today() == 0
 
 

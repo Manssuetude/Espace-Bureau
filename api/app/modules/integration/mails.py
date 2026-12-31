@@ -2,39 +2,34 @@
 viendra avec EB-040. Un seul destinataire : ce n'est pas un mail de masse."""
 
 from collections.abc import Callable
-from html import escape
 
-from app.core.config import get_settings
+from app.core.config import member_url
 from app.modules.integration.services import Welcome
-from app.modules.seances.candidatures_mails import EM_PRODUCTION_URL, SENDER, record_status
-from app.modules.socle.email_service import count_sent_email, deliver_email
+from app.modules.socle.email_service import record_statuses, send_mail
+from app.modules.socle.email_template import SENDER, Button, Mail, Paragraph, compose, greeting
 
 WelcomeMailer = Callable[[Welcome], None]
 
 
-def welcome_mail(welcome: Welcome) -> tuple[str, str, str]:
-    """Sujet, texte et HTML. Le nom est saisi par la personne : échappé."""
-    link = (get_settings().em_base_url or EM_PRODUCTION_URL).rstrip("/")
-    greeting = f"Bonjour {welcome.name}," if welcome.name else "Bonjour,"
-    message = (
-        "Votre compte invité a été promu en compte membre. Bienvenue officiellement dans la communauté ! "
-        "Connectez-vous avec la même adresse."
+def welcome_mail(welcome: Welcome) -> Mail:
+    return compose(
+        welcome.email,
+        f"Félicitations ! Vous êtes maintenant membre - {SENDER}",
+        "Félicitations, vous êtes membre !",
+        [
+            greeting(welcome.name),
+            Paragraph(
+                "Votre compte invité a été promu en compte membre. Bienvenue officiellement dans la communauté ! "
+                "Connectez-vous avec la même adresse."
+            ),
+            Button("Accéder à la plateforme", member_url()),
+        ],
     )
-    text = f"{greeting}\n\n{message}\n\nAccéder à la plateforme : {link}\n"
-    html = (
-        f"<h1>Félicitations, vous êtes membre !</h1><p>{escape(greeting)}</p><p>{escape(message)}</p>"
-        f'<p><a href="{escape(link)}">Accéder à la plateforme</a></p>'
-    )
-    return f"Félicitations ! Vous êtes maintenant membre - {SENDER}", text, html
 
 
 def mail_welcome(welcome: Welcome) -> None:
     """Après la réponse : un mail en échec n'annule jamais la validation, la notification reste."""
-    subject, text, html = welcome_mail(welcome)
-    sent = deliver_email(welcome.email, subject, text, html, "de bienvenue d'un membre")
-    if sent:
-        count_sent_email()
-    record_status(welcome.notification_id, "sent" if sent else "failed")
+    record_statuses([(welcome.notification_id, send_mail(welcome_mail(welcome), "de bienvenue d'un membre"))])
 
 
 def get_welcome_mailer() -> WelcomeMailer:

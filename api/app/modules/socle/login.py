@@ -93,11 +93,6 @@ def generate_code() -> str:
     return f"{secrets.randbelow(10**CODE_LENGTH):0{CODE_LENGTH}d}"
 
 
-def mask_email(email: str) -> str:
-    local, _, domain = normalize_email(email).partition("@")
-    return f"{local[:1]}***@{domain}"
-
-
 # -----------------------------------------------------------------------------
 # Codes
 # -----------------------------------------------------------------------------

@@ -22,7 +22,7 @@ from app.modules.socle.access_repositories import AccessRow
 from app.modules.socle.email_service import DeliveryMode, delivery_mode
 from app.modules.socle.login import code_hash, email_hash, token_hash
 from app.modules.socle.login_repositories import LoginCodeRow, SessionRow
-from app.modules.socle.routes import get_code_sender
+from app.modules.socle.routes import deliver_code, get_code_sender
 
 EMAIL = "fictif.bureau@manssuetude.com"
 NO_ROLE = "fictif.sansrole@manssuetude.com"
@@ -459,7 +459,8 @@ def test_resend_quand_la_cle_est_la(monkeypatch: pytest.MonkeyPatch):
     assert delivery_mode() is DeliveryMode.RESEND
 
 
-def test_console_masque_l_adresse(capsys: pytest.CaptureFixture[str]):
-    email_service.print_to_console("f***@manssuetude.com", "123456")
+def test_console_affiche_le_code_sans_l_adresse(monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]):
+    monkeypatch.setattr(email_service, "delivery_mode", lambda: DeliveryMode.CONSOLE)
+    deliver_code(EMAIL, "123456")
     out = capsys.readouterr().out
     assert "123456" in out and EMAIL not in out

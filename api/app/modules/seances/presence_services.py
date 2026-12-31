@@ -7,10 +7,9 @@ from uuid import UUID
 
 from sqlalchemy.orm import Session
 
-from app.core.config import get_settings
+from app.core.config import member_url
 from app.core.errors import ApiError
 from app.core.security import CurrentUser
-from app.modules.seances.candidatures_mails import EM_PRODUCTION_URL
 from app.modules.seances.ecriture import SeancesWriter
 from app.modules.seances.presence_qr import qr_code, qr_step
 from app.modules.seances.presence_repositories import PresenceRepository, WindowRow
@@ -27,9 +26,8 @@ CLOSE_REASON = "Fermeture du QR de présence"
 
 def scan_url(window: WindowRow, now: datetime) -> str:
     """Page de scan de l'Espace Membre (EM-017)."""
-    base = (get_settings().em_base_url or EM_PRODUCTION_URL).rstrip("/")
     code = qr_code(window.secret, window.id, qr_step(now, window.rotation_seconds))
-    return f"{base}/presence?f={window.id}&c={code}"
+    return member_url(f"/presence?f={window.id}&c={code}")
 
 
 def read_window(window: WindowRow, now: datetime) -> QrWindowRead:
