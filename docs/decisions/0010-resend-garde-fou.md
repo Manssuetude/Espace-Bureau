@@ -17,6 +17,8 @@ construire avant tout envoi en masse (relances, rapports) : compter les mails d�
 journée, refuser ou mettre en attente au-delà d'un seuil, alerter la Trésorerie ou le Bureau quand
 le seuil approche.
 
+Le plan détaillé, validé le 31/12/2026, est dans [`docs/plan-com-014.md`](../plan-com-014.md).
+
 ## Options écartées
 
 - Partir directement sur une offre payante : pas de besoin démontré au lancement de l'EB.

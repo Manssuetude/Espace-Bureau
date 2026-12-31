@@ -416,14 +416,16 @@ dans `web/`, avec l'API lancée à côté.
 **À rebrancher avant la mise en production.** L'offre gratuite de Resend s'arrête à 100 mails par jour,
 codes de connexion compris. Tant que le garde-fou de quota n'existe pas (COM-014,
 [décision 0010](docs/decisions/0010-resend-garde-fou.md)), l'EB n'envoie aucun mail de masse. Ces envois,
-que l'ancien admin de l'EM faisait, sont donc suspendus :
+que l'ancien admin de l'EM faisait, sont donc suspendus. Le plan validé, avec l'ordre de rebranchement, est
+dans [`docs/plan-com-014.md`](docs/plan-com-014.md). D'ici là, toute nouvelle fonction qui envoie des mails
+(annonces, relances) se code avec l'envoi coupé et s'ajoute à cette liste :
 
 | Quand                                | À qui                              | Tâche  |
 | ------------------------------------ | ---------------------------------- | ------ |
 | Ouverture d'un sondage               | Membres actifs                     | EB-032 |
 | Rappel avant la fin d'un sondage     | Membres sans réponse               | EB-032 |
 | Ouverture des propositions de thèmes | Membres actifs                     | EB-031 |
-| Fermeture des propositions de thèmes | Membres actifs                     | EB-031 |
+| Fermeture des propositions de thèmes | Membres qui l'ont demandé (EM-053) | EB-031 |
 | Lancement du vote des thèmes         | Membres actifs                     | EB-031 |
 | Publication d'un questionnaire       | Membres actifs                     | EB-033 |
 | Awards : annonce de l'édition        | Membres actifs                     | EB-036 |
