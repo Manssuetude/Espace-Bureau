@@ -5,7 +5,7 @@ session_registrations. Les anciens compteurs de `sessions` ne sont ni lus ni éc
 """
 
 from dataclasses import dataclass
-from datetime import date, time
+from datetime import date, datetime, time
 from typing import Any
 from uuid import UUID
 
@@ -75,19 +75,15 @@ class SeancesRepository:
         return rows[0] if rows else None
 
     def find_cancellation(self, session_id: UUID) -> Row | None:
-        """Dernière annulation, dans le journal d'audit."""
         rows = self._rows(
             """
-            select a.at as cancelled_at, a.reason,
+            select c.cancelled_at, c.reason,
                    nullif(btrim(concat_ws(' ', u.first_name, u.last_name)), '') as cancelled_by_name
-            from bureau.audit_log a
-            left join public.users u on u.id = a.actor_user_id
-            where a.schema_name = 'public' and a.table_name = 'sessions' and a.row_id = cast(:id as text)
-              and a.action = 'update' and a.after ->> 'status' = 'cancelled'
-              and a.before ->> 'status' <> 'cancelled'
-            order by a.id desc limit 1
+            from bureau.session_cancellations c
+            join public.users u on u.id = c.cancelled_by
+            where c.session_id = :id
             """,
-            id=str(session_id),
+            id=session_id,
         )
         return rows[0] if rows else None
 
@@ -194,10 +190,20 @@ class SeancesRepository:
             {"id": session_id},
         )
 
-    def cancel_session(self, session_id: UUID) -> None:
+    def cancel_session(self, session_id: UUID, reason: str, actor_id: UUID, now: datetime) -> None:
+        """La raison est lue par l'Espace Membre (bureau.v_annulations_seances), sans l'auteur."""
         self.db.execute(
             text("update public.sessions set status = 'cancelled', updated_at = timezone('utc', now()) where id = :id"),
             {"id": session_id},
+        )
+        self.db.execute(
+            text(
+                "insert into bureau.session_cancellations (session_id, reason, cancelled_by, cancelled_at) "
+                "values (:id, :reason, :actor, :now) on conflict (session_id) do update "
+                "set reason = excluded.reason, cancelled_by = excluded.cancelled_by, "
+                "cancelled_at = excluded.cancelled_at"
+            ),
+            {"id": session_id, "reason": reason, "actor": actor_id, "now": now},
         )
 
     def list_registrants(self, session_id: UUID) -> list[RegistrantRow]:

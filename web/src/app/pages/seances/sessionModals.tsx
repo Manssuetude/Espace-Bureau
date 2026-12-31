@@ -195,8 +195,8 @@ export function CancelSessionModal({ session, onClose }: { session: SessionDetai
       reasonField={{
         hint:
           count > 0
-            ? "Envoyée telle quelle aux personnes inscrites, par mail et dans leurs notifications."
-            : "Gardée dans le journal, avec ton nom et la date.",
+            ? "Visible par les membres dans l'Espace Membre, et envoyée telle quelle aux personnes inscrites."
+            : "Visible par les membres dans l'Espace Membre.",
       }}
       change={() => ({ method: "post", path: `/seances/${session.id}/annulation` })}
       onClose={onClose}

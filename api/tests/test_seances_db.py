@@ -243,6 +243,10 @@ def test_annulation_previent_les_inscrits(world: World, cancellations):
     assert (found["status"], found["registered_count"], found["permissions"]["edit"]) == ("cancelled", 1, False)
     assert found["cancellation"]["reason"] == "Salle indisponible"
     assert found["cancellation"]["cancelled_by_name"] == "Fictif admin"
+    # L'Espace Membre lit la raison et la date, jamais l'auteur.
+    seen = world.one("select * from bureau.v_annulations_seances where session_id = :s", s=session)
+    assert set(seen._fields) == {"session_id", "reason", "cancelled_at"}
+    assert (seen.reason, seen.cancelled_at is not None) == ("Salle indisponible", True)
     # Mail pas encore parti : la personne reste à prévenir.
     assert found["cancellation"]["not_mailed"] == ["Fictif inscrit"]
     notice = world.one("select * from public.notifications where recipient_id = :u", u=person)
@@ -261,6 +265,21 @@ def test_annulation_dans_l_ancien_admin_sans_raison_connue(world: World):
         db.execute(text("select set_config('app.name', 'em', true)"))
         db.execute(text("update public.sessions set status = 'cancelled' where id = :id"), {"id": session})
     assert get(world, session)["cancellation"]["reason"] is None
+
+
+def test_seance_rouverte_puis_annulee_garde_la_derniere_raison(world: World, cancellations):
+    session = create(world)
+    path = f"/seances/{session}/annulation"
+    world.ok("POST", path, {"reason": "Première raison"})
+    with world.engine.begin() as db:
+        db.execute(text("select set_config('app.name', 'em', true)"))
+        db.execute(text("update public.sessions set status = 'upcoming' where id = :id"), {"id": session})
+    # Rouverte : la raison n'est plus montrée à l'Espace Membre.
+    seen = "select count(*) as n from bureau.v_annulations_seances where session_id = :s"
+    assert world.one(seen, s=session).n == 0
+    world.ok("POST", path, {"reason": "Seconde raison"})
+    assert get(world, session)["cancellation"]["reason"] == "Seconde raison"
+    assert world.one(seen, s=session).n == 1
 
 
 @pytest.mark.parametrize(("left", "expected"), [(10, ["sent", "failed"]), (0, ["failed", "failed"])])

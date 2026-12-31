@@ -73,7 +73,7 @@ def read_session(repository: SeancesRepository, user: CurrentUser, session_id: U
         raise not_found()
     cancellation = None
     if row["status"] == "cancelled":
-        # Annulée depuis l'ancien admin de l'Espace Membre : rien au journal.
+        # Annulée depuis l'ancien admin de l'Espace Membre : raison inconnue.
         found = repository.find_cancellation(session_id) or dict.fromkeys(
             ("cancelled_at", "cancelled_by_name", "reason")
         )
@@ -168,10 +168,10 @@ class SeancesService:
         self.writer.commit()
 
     def cancel(self, session_id: UUID, reason: str) -> Cancellation:
-        """La raison est montrée aux personnes inscrites. Leurs inscriptions restent."""
+        """La raison est montrée aux membres. Les inscriptions restent."""
         reason = self.writer.begin(PART, reason)
         session = self._open_session(session_id)
-        self.repository.cancel_session(session_id)
+        self.repository.cancel_session(session_id, reason, self.writer.actor_id, self.now)
         body = f"La séance « {session.title} » est annulée. Raison : {reason}"
         recipients = [
             Recipient(

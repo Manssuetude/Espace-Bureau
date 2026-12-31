@@ -25,6 +25,9 @@ reconnaissait à son titre.
 - **Votes de thèmes** : `bureau.theme_votes` relie le sondage à sa période de propositions, et
   `bureau.theme_vote_options` relie chaque choix à son thème. Écrits dans la même transaction que le
   sondage.
+- **Annulation** : `bureau.session_cancellations` garde la raison, l'auteur et la date, écrits avec le statut.
+  L'EM lit la raison et la date par `bureau.v_annulations_seances`
+  ([décision 0017](0017-vues-em-api.md)), jamais l'auteur.
 - **Mails** : aucun mail de masse avant le garde-fou de quota (COM-014,
   [décision 0010](0010-resend-garde-fou.md)). Seule exception : une séance annulée prévient ses inscrits.
 
@@ -46,8 +49,8 @@ flowchart LR
 
 - Reconnaître un vote de thèmes à son titre : trois titres en double en dev, et cassé par un renommage.
 - Journaliser aussi les inscriptions : la même ligne porte la note et le commentaire de l'avis.
-- Une colonne pour la raison d'annulation dans `public.sessions` : migration à faire dans l'EM. Elle est
-  relue dans le journal.
+- Une colonne pour la raison d'annulation dans `public.sessions` : la table appartient à l'EM.
+- Relire la raison dans le journal : l'EM n'y a pas accès, et ne doit pas l'avoir.
 
 ## Conséquences
 
