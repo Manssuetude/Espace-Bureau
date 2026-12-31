@@ -21,6 +21,7 @@ La référence du schéma est [`docs/schema-workspace/`](../docs/schema-workspac
 | [`202612302330_suspensions_membres.sql`](migrations/202612302330_suspensions_membres.sql)               | Suspensions des membres avec date, raison et réactivation (`bureau.member_suspensions`) (EB-022, [décision 0019](../docs/decisions/0019-suspension-des-membres.md)) ; test : `tests/202612302330_suspensions_membres_test.sql`                                                                                                                     |
 | [`202612311200_audit_seances.sql`](migrations/202612311200_audit_seances.sql)                           | Domaine Séances (EB-025 à EB-033) : trigger d'audit sur 10 tables de `public`, vue `bureau.v_sessions`, tables `bureau.theme_votes` et `bureau.theme_vote_options` ([décision 0020](../docs/decisions/0020-domaine-seances.md)) ; test : `tests/202612311200_audit_seances_test.sql`                                                               |
 | [`202612311500_annulations_seances.sql`](migrations/202612311500_annulations_seances.sql)               | Raison, auteur et date d'annulation d'une séance (`bureau.session_cancellations`) ; `em_api` lit la raison et la date par `bureau.v_annulations_seances` (EB-025, [décision 0017](../docs/decisions/0017-vues-em-api.md) et [décision 0020](../docs/decisions/0020-domaine-seances.md)) ; test : `tests/202612311500_annulations_seances_test.sql` |
+| [`202612312000_vitrine_commissions.sql`](migrations/202612312000_vitrine_commissions.sql)               | Vitrine d'une commission (`bureau.commission_showcases`) ; `em_api` lit la vitrine et les objectifs par `bureau.v_vitrines_commissions` et `bureau.v_objectifs_commissions` (EB-024, [décision 0017](../docs/decisions/0017-vues-em-api.md)) ; test : `tests/202612312000_vitrine_commissions_test.sql`                                            |
 
 La migration des schémas crée, dans une seule transaction et dans cet ordre :
 
@@ -50,13 +51,13 @@ Erreurs levées par la base (`sqlerrm`) : `motif_obligatoire`, `suppression_inte
 
 ```mermaid
 flowchart LR
-  EM[API EM] -->|rôle em_api, filtre user_id| V[6 vues : v_situation_membre, v_mois_dus, v_historique_cotisations, v_public_bureau, v_parametres_em, v_annulations_seances]
+  EM[API EM] -->|rôle em_api, filtre user_id| V[8 vues : 3 de tresorerie, 5 de bureau]
   EB[API EB] -->|rôle eb_api| T[tables bureau et tresorerie]
   T -->|trigger| A[bureau.audit_log]
   X[anon, authenticated] -. aucun droit, RLS sans règle .-> T
 ```
 
-À retenir : seules les deux API touchent `bureau` et `tresorerie`. L'EM ne lit que 6 vues et filtre elle-même sur le membre connecté. Tout ce qui s'écrit passe par le trigger d'audit.
+À retenir : seules les deux API touchent `bureau` et `tresorerie`. L'EM ne lit que 8 vues ([liste](../docs/decisions/0017-vues-em-api.md)) et filtre elle-même sur le membre connecté. Tout ce qui s'écrit passe par le trigger d'audit.
 
 ## Règles
 
@@ -66,7 +67,7 @@ flowchart LR
 - Un fichier fusionné n'est **jamais modifié** : une correction est une nouvelle migration.
 - Chaque nouvelle table : RLS activée, trigger `updated_at`, trigger d'audit, `created_at`, `updated_at`. Les règles RLS par droit du module viendront avec EB-007 ; d'ici là, la RLS est activée sans règle (tout accès direct est refusé).
 - Chaque nouvelle table utilisée par l'EB (dans `bureau`, `tresorerie` ou `public`) reçoit ses droits pour `eb_api` dans la même migration, d'après `qui_ecrit_quoi.csv` : SELECT, et INSERT, UPDATE si l'EB l'écrit. Jamais DELETE sans décision (seule exception : `public.push_subscriptions`, [décision 0018](../docs/decisions/0018-notifications-appareils.md)).
-- Chaque nouvelle vue est en `security_invoker = true`. Seules exceptions : les 6 vues lues par l'EM ([décision 0017](../docs/decisions/0017-vues-em-api.md)).
+- Chaque nouvelle vue est en `security_invoker = true`. Seules exceptions : les 8 vues lues par l'EM ([décision 0017](../docs/decisions/0017-vues-em-api.md)).
 - Chaque nouvelle fonction : `revoke execute ... from public` dans la même migration (Postgres l'ouvre à tous par défaut).
 - Chaque nouvelle table `tresorerie` reçoit aussi les triggers `refuse_delete`, `refuse_truncate` et `require_reason`.
 - Une suppression ou un renommage de colonne se fait en **deux pull requests** : la première ajoute la nouvelle colonne et migre les données, la seconde retire l'ancienne une fois le code qui la lisait fusionné et déployé.

@@ -22,6 +22,12 @@ Toutes les routes exigent une session (`eb_session`), voir [`SOCLE_API.md`](SOCL
 | `GET /commissions/{id}/objectifs`                      | `seances.commissions` modification, ou `ma_commission`      |
 | `GET /commissions/{id}/actions`                        | `projets.actions` lecture, pour cette commission            |
 | `GET /commissions/{id}/capacites`                      | Admin                                                       |
+| `GET /commissions/{id}/vitrine`                        | Comme la fiche                                              |
+| `PUT /commissions/{id}/vitrine`                        | `seances.ma_commission` modification pour elle, ou admin    |
+| `POST /commissions/{id}/objectifs`                     | `seances.ma_commission` modification pour elle, ou admin    |
+| `PATCH /commissions/{id}/objectifs/{id}`               | `seances.ma_commission` modification pour elle, ou admin    |
+| `POST /commissions/{id}/capacites/{capacite}`          | Admin                                                       |
+| `POST /commissions/{id}/capacites/{capacite}/retrait`  | Admin                                                       |
 | `POST /commissions`                                    | `seances.commissions` modification                          |
 | `PATCH /commissions/{id}`                              | `seances.commissions` modification                          |
 | `POST /commissions/{id}/archivage`                     | `seances.commissions` modification                          |
@@ -46,7 +52,7 @@ générale, il ne renvoie que la commission du droit. La ligne « Bureau » n'y 
 }
 ```
 
-`PATCH` attend tous les champs : `name`, `description`, `applications_open`, `whatsapp_url`,
+`PATCH` attend tous les champs : `name`, `applications_open`, `whatsapp_url`,
 `drive_url`, `google_group_email`. Un lien vide est effacé.
 
 **Règles**
@@ -85,15 +91,35 @@ générale, il ne renvoie que la commission du droit. La ligne « Bureau » n'y 
 - **EM-069** : le vice traitera les mêmes candidatures dans l'EM, avec les règles de
   `candidatures_services.py`.
 
-**Erreurs** : `404 introuvable`, `409` (`nom_deja_pris`, `commission_archivee`, `membre_inactif`,
+**Vitrine et objectifs (EB-024)**
+
+- **Vitrine** : `description` (la présentation, obligatoire, dans `public.commissions`), `activities`
+  et `media` (dans `bureau.commission_showcases`). `PUT` attend les trois.
+- **Médias** : 20 au plus, chacun avec un titre et un lien `drive.google.com` ou `docs.google.com`. Le
+  partage du fichier se règle dans Drive : l'API ne le vérifie pas.
+- **Présentation** : elle ne se modifie plus dans les réglages, sauf à la création de la commission.
+- **Objectifs** : année en cours ou suivante, état `open`, `reached`, `missed` ou `dropped`. Un objectif
+  ne se supprime pas, il s'abandonne. Le bilan viendra avec EB-105.
+- **EM** : lit `bureau.v_vitrines_commissions` et `bureau.v_objectifs_commissions`, commissions actives
+  seulement.
+
+**Capacités (EB-034)**
+
+- **Quatre valeurs** : `manage_session_plan` (Activités), `publish_session_resources` (Ressources),
+  `publish_minutes` (Restitution ou Production), `manage_awards` (Gestion des Awards). Le nom de la
+  commission ne compte jamais, et plusieurs commissions peuvent avoir la même capacité.
+- **Donner** : ouvre une ligne de `commission_permissions`. **Retirer** : date `revoked_at`, sans
+  suppression. Redonner ouvre une nouvelle ligne. Qui a retiré et pourquoi : dans le journal.
+- **Effet** : l'EM relit la table à chaque appel, donc un retrait coupe aussitôt.
+
+**Erreurs** : `404 introuvable`, `409` (`capacite_deja_donnee`, `capacite_non_donnee`, `nom_deja_pris`, `commission_archivee`, `membre_inactif`,
 `deja_responsable`, `deja_vice`, `pas_de_vice`, `pas_dans_l_equipe`, `responsable_a_remplacer`,
 `candidature_deja_traitee`, `candidature_en_attente`, `deja_membre`, `commission_complete`),
 `422` (`motif_obligatoire`, `donnees_invalides`).
 
 **Limites connues**
 
-- **Objectifs et vitrine** : EB-024.
-  **Capacités** : EB-034. **Synchronisation du groupe Google** : EB-011.
+- **Synchronisation du groupe Google** : EB-011.
 - **`applications_open`** : l'EM n'en tient pas compte avant EM-015.
 - **Admin actuel de l'EM** : il supprime encore un membre pour de bon et change `leader_id` sans
   toucher à l'équipe. Gérer les commissions dans l'EB.
@@ -165,6 +191,31 @@ générale, il ne renvoie que la commission du droit. La ligne « Bureau » n'y 
 - L'EM garde sa liste en cache : un changement peut y mettre 5 minutes à apparaître.
 - Le programme (`session_objectives`) s'écrit dans l'EM.
 - Un loyer impayé ne bloque pas la création d'une séance.
+
+### Présences (EB-029)
+
+Onglet « Présences » de la fiche. Écrit dans `public.session_attendances`.
+
+| Route                                    | Droit                          |
+| ---------------------------------------- | ------------------------------ |
+| `GET /seances/{id}/presences`            | `seances.seances` lecture      |
+| `GET /seances/{id}/presences/recherche`  | `seances.seances` modification |
+| `POST /seances/{id}/presences`           | `seances.seances` modification |
+| `POST /seances/{id}/presences/sur-place` | `seances.seances` modification |
+
+- **Cocher** : `user_ids` (1 à 200) et `reason`. Tout ou rien, inscrits seulement, `method = 'manual'`. Une
+  personne déjà présente est ignorée : son scan reste.
+- **Sur place** : `user_id` (membre ou invité actif, pas encore inscrit) et `reason`. Crée l'inscription
+  (`source = 'on_site'`) et la présence (`method = 'on_site'`), même si la séance est complète.
+- **Quand** : à partir du jour de la séance, sans limite ensuite. Jamais pour une séance annulée.
+- **Journal** : chaque présence y est, avec l'auteur et la raison. L'inscription n'y est pas
+  ([décision 0020](../../docs/decisions/0020-domaine-seances.md)).
+- **Retirer une présence** : impossible. `eb_api` n'a pas DELETE sur `session_attendances`, et la table n'a
+  pas de colonne d'annulation. Décision à prendre.
+- **`attended`** : l'ancien champ de `session_registrations` n'est ni lu ni écrit.
+
+**Erreurs** : `404 introuvable`, `409` (`trop_tot`, `seance_annulee`, `pas_inscrit`, `deja_inscrit`,
+`membre_inactif`), `422` (`motif_obligatoire`, `donnees_invalides`).
 
 ---
 
@@ -348,3 +399,58 @@ flowchart LR
 - **Aucun mail** : [README, « Mails suspendus »](../../README.md#mails-suspendus).
 
 **Erreurs** : `404 introuvable`, `409 questionnaire_clos`, `422` (`motif_obligatoire`, `donnees_invalides`).
+
+---
+
+## 8. QR de présence (EB-028)
+
+Écran à projeter (`/seances/{id}/qr` dans le web). Toutes les routes demandent `seances.seances` en
+modification, même la lecture : qui voit le code peut pointer.
+
+| Route                             | Effet                                             |
+| --------------------------------- | ------------------------------------------------- |
+| `GET /seances/{id}/qr`            | Code du moment et temps restant, ou `window` vide |
+| `POST /seances/{id}/qr`           | Ouvre, ou rouvre avec un nouveau code             |
+| `POST /seances/{id}/qr/fermeture` | Ferme avant la fin                                |
+
+- **Ouvrir** : le jour de la séance (heure de Paris), si elle n'est pas annulée. Une fenêtre déjà ouverte est
+  fermée d'abord.
+- **Durée** : paramètre `seances.duree_qr_minutes` (60 par défaut), fixée dans `closes_at` à l'ouverture.
+- **Code** : il change toutes les `rotation_seconds` secondes (15). Une photo envoyée à un absent ne sert plus
+  au bout de 30 secondes au plus.
+- **Trace** : `attendance_windows` garde qui a ouvert, quand, et la fermeture. Pas de trigger d'audit : il
+  copierait le secret dans le journal. Pas de raison demandée.
+
+**Erreurs** : `404 introuvable`, `409` (`pas_le_jour`, `seance_annulee`, `qr_deja_ferme`).
+
+### Le scan, côté Espace Membre (EM-017)
+
+Le QR ouvre `<Espace Membre>/presence?f=<id de la fenêtre>&c=<code>`. L'API EM lit
+`public.attendance_windows` (droit déjà donné à `em_api`) et n'envoie jamais `secret` au navigateur.
+
+```mermaid
+flowchart TD
+  S[Scan : f et c] --> C{Connecté ?}
+  C -->|non| L[Connexion, puis retour à la même adresse]
+  C -->|oui| O{Fenêtre ouverte, dans les temps, code juste ?}
+  O -->|non| F[QR fermé]
+  O -->|oui| P{Déjà présent ?}
+  P -->|oui| D[Présence déjà enregistrée]
+  P -->|non| I{Inscrit ?}
+  I -->|non| N[Message seances.message_scan_non_inscrit]
+  I -->|oui| E[Présence enregistrée]
+```
+
+À retenir : l'heure et le code se vérifient à chaque scan, dans l'API de l'EM, jamais sur le téléphone.
+
+- **Fenêtre valide** : `closed_at` vide, `now() < closes_at`, et la séance n'est pas annulée. Une fenêtre qui
+  arrive à sa fin garde `closed_at` vide : tester les deux colonnes.
+- **Code juste** : `numéro = heure Unix en secondes // rotation_seconds`, puis
+  `HMAC-SHA256(secret, "<id de la fenêtre>:<numéro>")` en hexadécimal, 32 premiers caractères. Accepter le
+  numéro en cours et le précédent. Comparer avec `hmac.compare_digest`.
+- **Exemple à reprendre en test** : secret `secret-fictif`, fenêtre `00000000-0000-4000-8000-0000000000f1`,
+  le 10/01/2027 à 18:30:14 UTC, 15 secondes : numéro `119973720`, code `ebd708807ab03b1f06eca9a63489e5ea`.
+- **Enregistrer** : `session_attendances` avec `method = 'qr'`, `window_id`, sans `recorded_by`. La contrainte
+  unique `(session_id, user_id)` évite les doublons.
+- **Connexion** : se connecter prend plus de 30 secondes, et le code ne vaut plus au retour. Vérifier le code avant de
+  demander la connexion, et garder un jeton court signé par l'EM, ou demander de scanner à nouveau.

@@ -163,8 +163,7 @@ DUREE_QR = Setting(
     Integer(min=5, max=240),
     60,
     part="seances",
-    help="Temps pendant lequel les personnes inscrites peuvent scanner le code.",
-    pending="Sans effet pour l'instant : servira à l'enregistrement des présences.",
+    help="Temps pendant lequel les personnes inscrites peuvent scanner le code. Vaut pour les prochaines ouvertures.",
 )
 
 RAPPEL_CANDIDATURE_RESPONSABLE = Setting(

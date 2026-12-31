@@ -8,10 +8,12 @@ from sqlalchemy.orm import Session
 
 from app.core.database import get_db
 from app.core.security import CurrentUser, get_current_user, get_now, require_admin, require_right, right_missing
+from app.modules.seances.capacites_services import CapabilitiesService
 from app.modules.seances.commissions_repositories import CommissionsRepository
 from app.modules.seances.commissions_schemas import (
     ActionRead,
     ApplicationRead,
+    Capability,
     CapabilityRead,
     CommissionCreateIn,
     CommissionRead,
@@ -75,6 +77,14 @@ def get_commissions_service(
     return CommissionsService(CommissionsRepository(db), RolesRepository(db), user, now)
 
 
+def get_capabilities_service(
+    user: CurrentUser = Depends(get_current_user),
+    db: Session = Depends(get_db),
+    now: datetime = Depends(get_now),
+) -> CapabilitiesService:
+    return CapabilitiesService(CommissionsRepository(db), RolesRepository(db), user, now)
+
+
 def existing(
     commission_id: UUID, repository: CommissionsRepository = Depends(get_commissions_repository)
 ) -> CommissionsRepository:
@@ -130,7 +140,7 @@ def list_actions(commission_id: UUID, repository: CommissionsRepository = Depend
 def list_capabilities(
     commission_id: UUID, repository: CommissionsRepository = Depends(existing)
 ) -> list[CapabilityRead]:
-    """Les capacités possibles, avec celles que la commission a. Lecture seule jusqu'à EB-034."""
+    """Les capacités possibles, avec celles que la commission a."""
     active = {row["capability"]: row for row in repository.list_capabilities(commission_id)}
     return [
         CapabilityRead(
@@ -188,3 +198,23 @@ def remove_member(
     service: CommissionsService = Depends(get_commissions_service),
 ) -> None:
     service.remove_member(commission_id, member_id, body.reason)
+
+
+@router.post("/{commission_id}/capacites/{capability}", status_code=204, dependencies=[Depends(require_admin)])
+def grant_capability(
+    commission_id: UUID,
+    capability: Capability,
+    body: ReasonIn,
+    service: CapabilitiesService = Depends(get_capabilities_service),
+) -> None:
+    service.grant(commission_id, capability, body.reason)
+
+
+@router.post("/{commission_id}/capacites/{capability}/retrait", status_code=204, dependencies=[Depends(require_admin)])
+def revoke_capability(
+    commission_id: UUID,
+    capability: Capability,
+    body: ReasonIn,
+    service: CapabilitiesService = Depends(get_capabilities_service),
+) -> None:
+    service.revoke(commission_id, capability, body.reason)

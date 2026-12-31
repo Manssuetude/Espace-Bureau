@@ -12,7 +12,7 @@ from app.core.database import get_db
 from app.core.errors import ApiError
 from app.core.security import CurrentUser, Right, get_current_user
 from app.main import app
-from app.modules.seances import candidatures_routes, commissions_routes
+from app.modules.seances import candidatures_routes, commissions_routes, vitrine_routes
 from app.modules.seances.commissions_services import clean_group, clean_link
 
 ID = "00000000-0000-4000-8000-0000000000f1"
@@ -31,7 +31,13 @@ ROUTES = [
     ("GET", f"{ONE}/candidatures", (READ_ALL, OWN_OTHER)),
     ("GET", f"{ONE}/objectifs", (READ_ALL, OWN_OTHER)),
     ("GET", f"{ONE}/actions", (WRITE_ALL, ACTIONS_OTHER)),
+    ("GET", f"{ONE}/vitrine", (OWN_OTHER,)),
+    ("PUT", f"{ONE}/vitrine", (WRITE_ALL, OWN_OTHER, READ_OWN)),
+    ("POST", f"{ONE}/objectifs", (WRITE_ALL, OWN_OTHER, READ_OWN)),
+    ("PATCH", f"{ONE}/objectifs/{ID}", (WRITE_ALL, OWN_OTHER, READ_OWN)),
     ("GET", f"{ONE}/capacites", (WRITE_ALL, Right("seances", "capacites_commissions", "write"))),
+    ("POST", f"{ONE}/capacites/manage_awards", (WRITE_ALL, Right("seances", "capacites_commissions", "write"))),
+    ("POST", f"{ONE}/capacites/manage_awards/retrait", (WRITE_ALL, Right("seances", "capacites_commissions", "write"))),
     ("POST", "/commissions", (READ_ALL, OWN_OTHER)),
     ("PATCH", ONE, (READ_ALL, Right("seances", "ma_commission", "write", UUID(ID)))),
     ("POST", f"{ONE}/archivage", (READ_ALL, Right("seances", "ma_commission", "write", UUID(ID)))),
@@ -55,7 +61,7 @@ def no_database():
 def test_toutes_les_routes_sont_dans_la_liste():
     declared = {
         (method, route.path)
-        for module in (commissions_routes, candidatures_routes)
+        for module in (commissions_routes, candidatures_routes, vitrine_routes)
         for route in module.router.routes
         for method in route.methods
     }
@@ -64,6 +70,8 @@ def test_toutes_les_routes_sont_dans_la_liste():
             method,
             path.replace(f"/membres/{ID}", "/membres/{member_id}")
             .replace(f"/candidatures/{ID}", "/candidatures/{application_id}")
+            .replace(f"/objectifs/{ID}", "/objectifs/{objective_id}")
+            .replace("/manage_awards", "/{capability}")
             .replace(ID, "{commission_id}"),
         )
         for method, path, _ in ROUTES
