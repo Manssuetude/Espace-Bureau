@@ -264,7 +264,6 @@ SETTINGS_LIST = (
         "Pense à t'inscrire avant de venir.",
         part="seances",
         help="Affiché dans l'Espace Membre à la personne qui scanne le QR code sans être inscrite.",
-        pending="Sans effet pour l'instant : l'Espace Membre ne l'affiche pas encore.",
         read_by_em=True,
     ),
 )

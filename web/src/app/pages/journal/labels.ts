@@ -1,6 +1,6 @@
 import type { JournalLine } from "@/modules/socle/journal";
 
-export const NO_AUTHOR = "Auteur non renseigné";
+const NO_AUTHOR = "Auteur non renseigné";
 
 export const APPS: Record<string, string> = {
   em: "Espace Membre",

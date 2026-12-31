@@ -1,4 +1,4 @@
-<!-- Vers develop uniquement. Conventions : CONTRIBUTING.md -->
+<!-- PR de tâche : vers serie/<nom>. PR de fin de série : vers develop, avec [deploy] dans le titre. Règles : CONTRIBUTING.md -->
 
 ## Tâche
 
@@ -6,17 +6,21 @@ Identifiant du backlog (EM-xxx, EB-xxx ou COM-xxx) :
 
 ## Ce qui change
 
-<!-- Quoi et pourquoi, en quelques lignes. Application(s) concernée(s) : web, api, base (supabase/), ou plusieurs. -->
-
-## Comment c'est testé
-
-<!-- Tests automatiques ajoutés ou lancés (npm test, pytest, test SQL de supabase/tests/...), vérifications manuelles faites. -->
+<!-- Quoi et pourquoi, en quelques lignes. Partie concernée : web, api, base (supabase/). -->
 
 ## Migration
 
-- [ ] Oui : nouvelle migration SQL dans `supabase/migrations/` ; `docs/schema-workspace/` mis à jour si une table partagée change ; à appliquer en dev par l'auteur après fusion (README, section « Migrations »)
 - [ ] Non
+- [ ] Oui : `supabase/migrations/…`. **Ne pas fusionner avant que Wilfried l'ait appliquée en dev.** `docs/schema-workspace/` est à jour.
 
-## Captures
+## Tests
 
-<!-- Si un écran change : avant / après. Sans donnée réelle de membre. Sinon, supprimer cette section. -->
+<!-- Tests automatiques ajoutés, commandes lancées, vérifications faites à la main. -->
+
+## Captures d'écran
+
+<!-- Si un écran change : avant et après, sans donnée réelle de membre. Sinon, écrire « aucune ». -->
+
+## À relire
+
+<!-- Choix faits sans consigne précise, ce qui n'est pas fait, ce que l'autre dépôt doit faire. Sinon, écrire « rien ». -->

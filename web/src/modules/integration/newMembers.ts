@@ -18,7 +18,7 @@ export interface NewMember {
   is_stalled: boolean;
 }
 
-export interface NewMembers {
+interface NewMembers {
   months: number;
   alert_days: number;
   items: NewMember[];

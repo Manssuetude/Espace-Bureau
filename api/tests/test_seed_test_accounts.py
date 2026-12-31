@@ -1,14 +1,10 @@
-"""Comptes de test (EB-014) : rôles différents, rejouable, refusé hors dev. Données fictives."""
+"""Comptes de test (EB-014) : rôles différents, rejouable. Refus hors dev : test_seed_dev_data.py."""
 
 from uuid import UUID
 
-import pytest
-
-from app.cli import seed_test_accounts as cli
-from app.core import config
 from app.modules.socle.access_repositories import AccessRow
 from app.modules.socle.services import TEST_ACCOUNTS, seed_test_accounts
-from tests.test_bootstrap_admin import DEV_URL, FakeBase
+from tests.test_bootstrap_admin import FakeBase
 
 ROLES = {"tresorier": UUID(int=1), "responsable_integration": UUID(int=2), "secretaire": UUID(int=3)}
 
@@ -41,21 +37,3 @@ def test_rejouable_sans_doublon():
     seed_test_accounts(base)
     seed_test_accounts(base)
     assert len(base.users) == len(base.accounts) == len(base.assignments) == len(TEST_ACCOUNTS)
-
-
-@pytest.mark.parametrize(
-    ("environment", "database_url"),
-    [("production", DEV_URL), ("development", DEV_URL.replace("jntenxczjjdrvcbwpylh", config.PRODUCTION_PROJECT_REF))],
-)
-def test_refusee_hors_dev_ou_sur_la_prod(
-    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], environment: str, database_url: str
-):
-    monkeypatch.setenv("ENVIRONMENT", environment)
-    monkeypatch.setenv("DATABASE_URL", database_url)
-    config.get_settings.cache_clear()
-    try:
-        assert cli.main() == 2
-    finally:
-        config.get_settings.cache_clear()
-    err = capsys.readouterr().err
-    assert "Refusé" in err and "secret-de-test" not in err

@@ -515,12 +515,12 @@ libellés du journal en découlent.
 | `seances.places_par_defaut` (30)                   | 1 à 200                        | `seances.seances`              | Non         | Création d'une séance     |
 | `seances.types_seance` (3 types)                   | 1 à 20 éléments                | `seances.seances`              | Non         | Création d'une séance     |
 | `seances.loyer_habituel_centimes` (12000)          | 0 à 100000 centimes            | `seances.seances`              | Non         | Avec EB-086               |
-| `seances.duree_qr_minutes` (60)                    | 5 à 240                        | `seances.seances`              | Non         | Avec EB-028               |
+| `seances.duree_qr_minutes` (60)                    | 5 à 240                        | `seances.seances`              | Non         | QR de présence            |
 | `seances.rappel_candidature_responsable_jours` (7) | 1 à 90                         | `seances.commissions`          | Non         | Rappel d'EB-023           |
 | `seances.rappel_candidature_bureau_jours` (14)     | 1 à 90                         | `seances.commissions`          | Non         | Rappel d'EB-023           |
 | `seances.texte_refus_candidature`                  | 1 à 500 caractères             | `seances.commissions`          | Non         | Proposé au refus          |
 | `seances.message_seance_complete`                  | 1 à 500 caractères             | `seances.seances`              | Oui         | Inscription dans l'EM     |
-| `seances.message_scan_non_inscrit`                 | 1 à 500 caractères             | `seances.seances`              | Oui         | Avec EM-017               |
+| `seances.message_scan_non_inscrit`                 | 1 à 500 caractères             | `seances.seances`              | Oui         | Scan dans l'EM            |
 | `integration.rappel_invites_jours` (30)            | 1 à 180                        | `integration.invitations`      | Non         | Rappel d'EB-039           |
 | `integration.suivi_nouveaux_membres_mois` (3)      | 1 à 12                         | `integration.nouveaux_membres` | Non         | Suivi d'EB-042            |
 | `integration.alerte_nouveaux_membres_jours` (30)   | 1 à 180                        | `integration.nouveaux_membres` | Non         | Alerte d'EB-042           |
@@ -623,15 +623,20 @@ ENVIRONMENT=development DATABASE_URL='<URL eb_api de la dev, Bitwarden>' \
 - Code de sortie : `0` si l'accès est ouvert, `1` sinon (raison affichée), `2` si elle refuse de
   tourner.
 
-## Comptes de test de dev
+## Données de test de dev
 
-Trois personnes fictives aux droits différents (EB-014, EB-010), pour voir des navigations différentes. À lancer par
-Wilfried sur la base de dev, depuis `api/` (environnement virtuel activé) :
+Une seule commande, communes à l'EB et à l'EM (EB-014, EB-010, COM-006). À lancer à la main, jamais en CI, depuis `api/`
+(environnement virtuel activé) :
 
 ```bash
-ENVIRONMENT=development DATABASE_URL='<URL eb_api de la dev, Bitwarden>' \
-  python -m app.cli.seed_test_accounts
+python -m app.cli.seed_dev_data
 ```
+
+Elle lit `ENVIRONMENT`, `DATABASE_URL` et `EM_DATABASE_URL` dans l'environnement ou dans `api/.env`. Deux URL, car chaque
+rôle garde ses droits : `eb_api` écrit ce que fait le Bureau, `em_api` écrit les inscriptions, les avis, les votes et les
+réponses, que l'EB ne peut que lire.
+
+**Comptes de test**, pour voir des navigations différentes :
 
 | Adresse de connexion              | Fiche membre                    | Rôle                    |
 | --------------------------------- | ------------------------------- | ----------------------- |
@@ -639,25 +644,11 @@ ENVIRONMENT=development DATABASE_URL='<URL eb_api de la dev, Bitwarden>' \
 | `dev+integration@manssuetude.com` | `test.integration@example.test` | Responsable Intégration |
 | `dev+secretariat@manssuetude.com` | `test.secretariat@example.test` | Secrétaire              |
 
-- La base n'accepte que des adresses `@manssuetude.com` pour l'EB : ces alias arrivent dans la boîte
-  `dev@manssuetude.com`, où se lisent les codes.
-- Mêmes garde-fous et mêmes codes de sortie que `bootstrap_admin`. Rejouable sans doublon.
-- Ces trois personnes apparaissent aussi dans l'annuaire et sur la page Bureau de l'EM de dev.
+La base n'accepte que des adresses `@manssuetude.com` pour l'EB : ces alias arrivent dans la boîte
+`dev@manssuetude.com`, où se lisent les codes. En local sans clé Resend, le code s'affiche dans la console. Ces trois
+personnes apparaissent aussi dans l'annuaire et sur la page Bureau de l'EM de dev.
 
-## Jeu de données de test de dev
-
-Personnes, commission, séances, sondages et questionnaires fictifs, communs à l'EB et à l'EM (COM-006). À lancer à la
-main par Wilfried, jamais en CI, depuis `api/` (environnement virtuel activé) :
-
-```bash
-ENVIRONMENT=development \
-  DATABASE_URL='<URL eb_api de la dev, Bitwarden>' \
-  EM_DATABASE_URL='<URL em_api de la dev, Bitwarden>' \
-  python -m app.cli.seed_dev_data
-```
-
-Deux URL, car chaque rôle garde ses droits : `eb_api` écrit ce que fait le Bureau, `em_api` écrit les inscriptions, les
-avis, les votes et les réponses, que l'EB ne peut que lire.
+**Jeu de données** :
 
 | Contenu        | Détail                                                                                           |
 | -------------- | ------------------------------------------------------------------------------------------------ |
@@ -676,5 +667,5 @@ avis, les votes et les réponses, que l'EB ne peut que lire.
   de sa commission appartient déjà à une autre fiche.
 - **Rejouable** : ce qui est déjà là n'est pas recréé. Les dates partent de la première exécution et ne bougent plus
   ensuite : une séance « à venir » finit par passer.
-- **Aucun compte de connexion** : ces personnes ne se connectent ni à l'EB ni à l'EM. Aucun mail, aucune notification.
+- **Aucun compte de connexion** : les personnes du jeu ne se connectent ni à l'EB ni à l'EM. Aucun mail, aucune notification.
 - Codes de sortie : `0` réussi, `1` échec de l'écriture, `2` refusé.
