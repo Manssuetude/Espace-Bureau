@@ -224,7 +224,7 @@ test("annulation : la raison est obligatoire et dite envoyée aux personnes insc
   open("/seances/s1");
   await click("Annuler la séance");
   expect(dialog().getByText("2 personnes inscrites seront prévenues.")).toBeInTheDocument();
-  expect(dialog().getByText(/Envoyée telle quelle aux personnes inscrites/)).toBeInTheDocument();
+  expect(dialog().getByText(/envoyée telle quelle aux personnes inscrites/)).toBeInTheDocument();
   await submit("Annuler la séance");
   expect(writes).toEqual([]);
   await fill(/^Raison/, "Salle indisponible");

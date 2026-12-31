@@ -29,6 +29,11 @@ journal d'audit couvre 10 tables de plus dans public (voir § 2). Le
 schéma bureau gagne les tables theme_votes et theme_vote_options et la
 vue v_sessions. L'EM ne les lit pas. Aucune colonne de public ne change.
 
+Mise à jour du 31/12/2026 (EB-025, raison d'annulation) : le schéma
+bureau gagne la table session_cancellations et la vue
+v_annulations_seances. L'EM lit la vue (séance, raison, date), jamais la
+table ni l'auteur.
+
 ## 1. Principe
 
 - Une seule base Supabase pour l'Espace Membre (EM) et l'Espace Bureau
@@ -462,9 +467,10 @@ et work_group_members sont écrites par l'EM (lues par l'EM et l'EB).
 
 ## 4. Schéma bureau (EB, SQL)
 
-Tables réservées au Bureau. L'EM n'y accède pas, sauf deux vues :
+Tables réservées au Bureau. L'EM n'y accède pas, sauf trois vues :
 v_public_bureau pour la page Bureau, v_parametres_em pour les messages
-réglés par le Bureau.
+réglés par le Bureau, v_annulations_seances pour la raison d'annulation
+d'une séance.
 
 ### Nouvelles tables
 
@@ -586,6 +592,18 @@ lui-même est public.users.status, seule colonne que l'EM lit.
 - **suspended_by** : Qui a suspendu
 - **ended_at**, **ended_by**, **end_reason** : Réactivation, avec qui et
   pourquoi
+
+**session_cancellations** : Raison, auteur et date de l'annulation d'une
+séance. Écrite par : EB. Lue par : EB (EM par la vue
+v_annulations_seances, sans l'auteur). Le statut lui-même est
+public.sessions.status.
+
+- **session_id** : Séance annulée (clé primaire)
+- **reason** : Raison, montrée aux membres
+- **cancelled_by** : Qui a annulé, jamais montré à l'EM
+- **cancelled_at** : Date de l'annulation
+- **created_at** : Date de création de la ligne
+- **updated_at** : Dernière modification
 
 **theme_votes** : Sondages qui sont un vote de thèmes, écrits avec le
 sondage. Écrite par : EB. Lue par : EB. Le titre du sondage ne sert
@@ -809,6 +827,8 @@ atelier du 23/12).
   fonction seulement, jamais les droits
 - **bureau.v_parametres_em** : Paramètres lus par l'EM (module, clé,
   valeur) : seulement les clés listées dans la vue (EB-015)
+- **bureau.v_annulations_seances** : Raison et date d'annulation des
+  séances annulées, lues par l'EM, sans l'auteur (EB-025)
 - **bureau.v_effective_rights** : Droits effectifs d'une personne par
   partie et commission (vide = toutes) : rôles en cours et droits
   ponctuels actifs, le plus élevé l'emporte
@@ -869,8 +889,8 @@ la copie jetable :
   (COM-002).
 - L'EM lit trois vues de tresorerie (v_situation_membre, v_mois_dus,
   v_historique_cotisations), en lecture seule, filtrées sur le membre
-  connecté, et deux vues de bureau, les mêmes pour tous :
-  v_public_bureau et v_parametres_em.
+  connecté, et trois vues de bureau, les mêmes pour tous :
+  v_public_bureau, v_parametres_em et v_annulations_seances.
 - attendance_windows.secret n'est jamais lisible hors API (RLS refuse
   tout accès direct).
 - email_daily_counters est écrite par les deux apps : c'est le seul

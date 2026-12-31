@@ -423,8 +423,8 @@ Règle propre à l'EB : **les migrations EB ne touchent au schéma `public` que 
 une table, une colonne ou une contrainte de `public` : si une migration EB en a besoin, l'évolution
 se fait d'abord dans l'EM, par Alembic.
 
-L'API EM lit 5 vues de l'EB avec son rôle `em_api`, créé par la migration Alembic `27ec4af28567` :
-sans ce rôle, `202612291800_vues_em_api.sql` s'arrête avec un message clair. Ces 5 vues sont en
+L'API EM lit 6 vues de l'EB avec son rôle `em_api`, créé par la migration Alembic `27ec4af28567` :
+sans ce rôle, `202612291800_vues_em_api.sql` s'arrête avec un message clair. Ces 6 vues sont en
 `security_invoker = false`, toutes les autres en `true`. Le **Security Advisor** de Supabase les
 signale (« Security Definer View ») : c'est voulu, ne pas les « corriger »
 ([décision 0017](docs/decisions/0017-vues-em-api.md)).
@@ -478,7 +478,8 @@ from pg_class c join pg_namespace n on n.oid = c.relnamespace
 where n.nspname in ('bureau', 'tresorerie') and c.relkind = 'v'
   and not coalesce(c.reloptions @> array['security_invoker=true'], false)
   and n.nspname || '.' || c.relname not in ('tresorerie.v_situation_membre', 'tresorerie.v_mois_dus',
-    'tresorerie.v_historique_cotisations', 'bureau.v_public_bureau', 'bureau.v_parametres_em')
+    'tresorerie.v_historique_cotisations', 'bureau.v_public_bureau', 'bureau.v_parametres_em',
+    'bureau.v_annulations_seances')
 union all
 select 'trigger audit absent', 'public.' || t
 from unnest(array['users', 'commission_members', 'session_attendances', 'guest_decisions', 'commissions',
@@ -500,7 +501,7 @@ from pg_class c join pg_namespace n on n.oid = c.relnamespace
 where n.nspname in ('bureau', 'tresorerie') group by n.nspname;
 ```
 
-Après EB-025, les comptes attendus sont `bureau : 21 tables, 8 vues` et
+Après EB-025, les comptes attendus sont `bureau : 22 tables, 9 vues` et
 `tresorerie : 21 tables, 9 vues`. Une migration qui ajoute des tables ou des vues met ces chiffres à
 jour dans la même PR.
 

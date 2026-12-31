@@ -20,7 +20,7 @@
 | 0013 | [Un seul projet Vercel en Services](0013-un-projet-vercel-services.md)                | Acceptée                             | 2026-12-28 |
 | 0015 | [Connexion par code mail et session de l'Espace Bureau](0015-connexion-par-code.md)   | Acceptée                             | 2026-12-28 |
 | 0016 | [Tâches planifiées de l'Espace Bureau](0016-taches-planifiees.md)                     | Acceptée                             | 2026-12-29 |
-| 0017 | [L'Espace Membre lit 5 vues de l'EB avec em_api](0017-vues-em-api.md)                 | Acceptée, complète 0011              | 2026-12-29 |
+| 0017 | [L'Espace Membre lit 6 vues de l'EB avec em_api](0017-vues-em-api.md)                 | Acceptée, complète 0011              | 2026-12-29 |
 | 0018 | [App installable et notifications des appareils](0018-notifications-appareils.md)     | Acceptée                             | 2026-12-30 |
 | 0019 | [Suspension des membres](0019-suspension-des-membres.md)                              | Acceptée, choix à relire dans la PR  | 2026-12-30 |
 | 0020 | [Domaine Séances : journal, compteurs, votes](0020-domaine-seances.md)                | Acceptée, choix à relire dans les PR | 2026-12-31 |
