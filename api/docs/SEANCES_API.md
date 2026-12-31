@@ -74,7 +74,7 @@ générale, il ne renvoie que la commission du droit. La ligne « Bureau » n'y 
   du paramètre `seances.texte_refus_candidature` (`rejection_template` de la fiche). Le membre peut
   candidater de nouveau.
 - **Prévenir** : une ligne dans `public.notifications`, puis un mail aux textes de l'EM, envoyé après
-  la réponse. `email_status` dit s'il est parti (`sent`, `failed`). Un mail en échec n'annule rien.
+  la réponse. Les deux mènent à `/association/commissions/{id}` dans l'EM. `email_status` dit s'il est parti (`sent`, `failed`). Un mail en échec n'annule rien.
 - **Trace** : auteur, date et raison sont dans la candidature. L'entrée dans l'équipe est dans le
   journal d'audit ; `commission_applications` n'y est pas, faute de trigger.
 - **Rappels** : tâche quotidienne `rappels_candidatures`. Après 7 jours au responsable et au vice,

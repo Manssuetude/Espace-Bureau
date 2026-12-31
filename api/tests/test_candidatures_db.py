@@ -4,12 +4,14 @@ Personnes et commissions fictives. Aucun mail ni notification d'appareil réel.
 """
 
 from datetime import UTC, datetime, timedelta
+from types import SimpleNamespace
 from uuid import UUID, uuid4
 
 import pytest
 from sqlalchemy import text
 
 from app.main import app
+from app.modules.seances import candidatures_mails
 from app.modules.seances.candidatures_mails import decision_mail, get_decision_mailer
 from app.modules.seances.candidatures_services import Decision, remind_pending
 from app.modules.socle.push_service import Delivery
@@ -99,9 +101,9 @@ def test_refus_sans_raison_refuse_puis_raison_transmise_et_nouvelle_candidature(
     assert (line.status, line.reviewed_by_id, line.rejection_reason) == ("rejected", leader, "Équipe complète")
     assert line.reviewed_at is not None
     ((kind, _, body, link, _),) = notices(world, person)
-    assert (kind, link) == ("commission_application_rejected", "/commissions")
+    assert (kind, link) == ("commission_application_rejected", f"/association/commissions/{commission}")
     assert "Équipe complète" in body
-    assert [mail.rejection_reason for mail in mails] == ["Équipe complète"]
+    assert [(mail.rejection_reason, mail.link) for mail in mails] == [("Équipe complète", link)]
     assert str(person) not in {member for member, _ in roles_of(get(world, commission))}
 
     world.refused(409, "candidature_deja_traitee", "POST", path, by=leader)
@@ -217,15 +219,29 @@ def test_rappels_a_7_puis_14_jours_une_seule_fois(world: World):
 # -- Mails --------------------------------------------------------------------------------------
 
 
+PAGE = "/association/commissions/c1"
+
+
+@pytest.mark.parametrize(
+    ("base_url", "expected"),
+    [("", "https://membres.manssuetude.com"), ("https://em.example.test/", "https://em.example.test")],
+)
+def test_lien_du_mail_vers_la_commission(monkeypatch, base_url: str, expected: str):
+    """EM_BASE_URL est prioritaire ; vide, c'est l'adresse de production."""
+    monkeypatch.setattr(candidatures_mails, "get_settings", lambda: SimpleNamespace(em_base_url=base_url))
+    _, plain, html = decision_mail(Decision(uuid4(), "x@example.test", "Fictive", "A", PAGE, None))
+    assert f"Voir la commission : {expected}{PAGE}\n" in plain
+    assert f'href="{expected}{PAGE}"' in html
+
+
 def test_mail_echappe_les_textes_saisis(world: World):
-    decision = Decision(uuid4(), "x@example.test", "Fictive <b>", "A <i>", "<script>alert(1)</script>")
+    decision = Decision(uuid4(), "x@example.test", "Fictive <b>", "A <i>", PAGE, "<script>alert(1)</script>")
     subject, plain, html = decision_mail(decision)
     assert subject == "Candidature non retenue - Commission A <i> - Manssuétude"
     assert "Motif : <script>" in plain
     assert "<script>" not in html and "<i>" not in html and "<b>" not in html
-    subject, plain, _ = decision_mail(Decision(uuid4(), "x@example.test", "Fictive", "A", None))
+    subject, _, _ = decision_mail(Decision(uuid4(), "x@example.test", "Fictive", "A", PAGE, None))
     assert subject.startswith("Candidature approuvée")
-    assert "https://membre.manssuetude.com/commissions" in plain
 
 
 def test_statut_du_mail_enregistre(world: World):
