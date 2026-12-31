@@ -125,8 +125,10 @@ chaque push vers `develop` ou `main`. Une PR n'est fusionnée qu'avec une CI ver
 - **Documentation** : une tâche n'est terminée que si sa doc l'est (règle du module, guide d'API
   dans `api/docs/`, décision dans `docs/decisions/` si structurante). Schémas Mermaid suivis d'un
   paragraphe « À retenir ». Pas de tiret cadratin dans les textes.
-- **Branches** : `feature/<ID>-court` ou `fix/<ID>-court` depuis `develop` (`feature/EB-025-paiements`),
-  fusionnées par PR vers `develop`. `main` ne reçoit que des PR depuis `develop`.
+- **Branches** : une série de tâches a sa branche `serie/<nom-court>`, créée depuis `develop`. Chaque
+  tâche a sa branche `feature/<ID>-court` ou `fix/<ID>-court` (`feature/EB-025-paiements`), fusionnée par
+  PR dans la série. À la fin, une seule PR de la série vers `develop`, puis un déploiement de la dev
+  ([README](README.md#déployer-la-dev)). `main` ne reçoit que des PR depuis `develop`.
 - **Commits** : `type(ID): message`, types `feat`, `fix`, `docs`, `chore`, `refactor`, `test`
   (`feat(EB-025): refuse a payment on a closed financial year`). Aucune mention `Co-Authored-By` ni
   signature d'IA : seul l'auteur humain apparaît, et la CI le vérifie.

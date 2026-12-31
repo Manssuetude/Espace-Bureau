@@ -11,16 +11,17 @@
 | Branche              | Rôle                                                                                     |
 | -------------------- | ---------------------------------------------------------------------------------------- |
 | `main`               | Version stable, protégée, déployée en **production**. Personne n'y pousse directement.   |
-| `develop`            | Branche d'intégration, déployée en **dev**. Cible de toutes les pull requests.           |
-| `feature/<ID>-court` | Une fonctionnalité, une tâche de documentation ou de maintenance, créée depuis `develop`. |
-| `fix/<ID>-court`     | Une correction, créée depuis `develop`.                                                  |
+| `develop`            | Branche d'intégration, déployée en **dev**. Cible des PR de série.           |
+| `serie/<nom-court>` | Une série de tâches, créée depuis `develop`. Cible des PR de tâche de la série. |
+| `feature/<ID>-court` | Une fonctionnalité, une tâche de documentation ou de maintenance, créée depuis la branche de sa série. |
+| `fix/<ID>-court`     | Une correction, créée depuis la branche de sa série.                                                  |
 
 - `<ID>` est l'identifiant de la tâche dans le backlog, **en majuscules, tel qu'il y figure** : `EM-016`, `EB-025`, `COM-008`.
 - `court` est un résumé de deux à quatre mots, en minuscules, séparés par des tirets.
 - Une branche par tâche. Elle est supprimée après fusion.
 
 ```bash
-git switch develop && git pull
+git switch serie/annuaire && git pull
 git switch -c feature/EM-016-annuaire-membres
 ```
 
@@ -52,7 +53,9 @@ docs(COM-008): add CONTRIBUTING.md
 
 ## 3. Pull requests
 
-- **Toujours vers `develop`.** Seule la livraison `develop` → `main` vise `main`. Elle est faite par Wilfried le jour de la mise en production.
+- **Une PR de tâche vise la branche de sa série** (`serie/<nom-court>`), une PR par tâche. À la fin de la série, une seule PR de `serie/<nom-court>` vers `develop`, puis un seul déploiement de la dev : le compte Vercel est limité à 100 déploiements par jour.
+- **Une migration à appliquer bloque sa PR** jusqu'à l'accord de Wilfried.
+- Seule la livraison `develop` → `main` vise `main`. Elle est faite par Wilfried le jour de la mise en production.
 - Le modèle [`.github/pull_request_template.md`](.github/pull_request_template.md) est rempli : tâche du backlog, ce qui change, comment c'est testé, migration oui ou non, captures si un écran change.
 - Une PR reste petite : une tâche du backlog, rarement plus.
 - La CI est verte et la PR est relue avant fusion. Les conversations de relecture sont résolues.

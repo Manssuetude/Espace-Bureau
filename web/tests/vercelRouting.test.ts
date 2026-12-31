@@ -13,6 +13,7 @@ type RootRewrite = { source: string; destination: { service: string; path?: stri
 type ServiceRewrite = { source: string; destination: string };
 
 const config = JSON.parse(readFileSync(fileURLToPath(new URL("../../vercel.json", import.meta.url)), "utf8")) as {
+  git: { deploymentEnabled: Record<string, boolean> };
   services: { web: { rewrites: ServiceRewrite[] } };
   rewrites: RootRewrite[];
 };
@@ -21,6 +22,12 @@ const config = JSON.parse(readFileSync(fileURLToPath(new URL("../../vercel.json"
 function match<Rule extends { source: string }>(rules: Rule[], path: string): Rule | undefined {
   return rules.find((rule) => new RegExp(`^(?:${rule.source})$`).test(path));
 }
+
+describe("vercel.json, déploiements", () => {
+  it("ne déploie tout seul que main : la dev passe par le Deploy Hook", () => {
+    expect(config.git.deploymentEnabled).toEqual({ "**": false, develop: false, main: true });
+  });
+});
 
 describe("vercel.json, rewrites de la racine", () => {
   it("envoie /api à l'API et tout le reste au front, sans choisir de fichier", () => {
