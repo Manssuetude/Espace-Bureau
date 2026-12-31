@@ -95,4 +95,4 @@ On ajoute un garde-fou dès qu'une erreur de relecture revient deux fois.
 
 ---
 
-← [conventions.md](conventions.md) · Suite → [prise-en-main.md](prise-en-main.md)
+← [conventions.md](conventions.md) · Retour au [README](../README.md)

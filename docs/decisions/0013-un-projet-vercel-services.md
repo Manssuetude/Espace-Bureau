@@ -47,13 +47,13 @@ FastAPI reçoit tel quel. Le front ne connaît pas l'adresse de l'API.
 Services est **en bêta** chez Vercel. Trois points ne sont pas garantis par sa documentation et
 n'ont été vérifiés qu'en local avec `vercel dev` : la région `dub1` posée à la racine, le repli
 vers `index.html` pour les adresses profondes du front construit, et le choix de « Services »
-comme Framework Preset dans le tableau de bord. La procédure du
-[README, section « Environnements »](../../README.md#environnements) dit comment les vérifier
+comme Framework Preset dans le tableau de bord. La
+[mise en place de la dev](../environnement-dev.md) dit comment les vérifier
 après le premier déploiement.
 
 **Mise à jour du 30/12/2026** : le repli vers `index.html` posé à la racine échouait en ligne (404).
 Il est maintenant dans les règles du service `web`
-([README, « Adresses profondes »](../../README.md#adresses-profondes-repli-spa)).
+([« Adresses profondes »](../environnement-dev.md#adresses-profondes-repli-spa)).
 
 **On refait le point avant la mise en production.** Si Services pose problème (bêta retirée,
 comportement qui change, limite gênante), le repli est de **revenir à deux projets Vercel**, `web`
