@@ -108,7 +108,7 @@ générale, il ne renvoie que la commission du droit. La ligne « Bureau » n'y 
 **Capacités (EB-034)**
 
 - **Quatre valeurs** : `manage_session_plan` (Activités), `publish_session_resources` (Ressources),
-  `publish_minutes` (Restitution ou Production), `manage_awards` (Gestion des Awards). Le nom de la
+  `publish_minutes` (Production), `manage_awards` (Gestion des Awards). Le nom de la
   commission ne compte jamais, et plusieurs commissions peuvent avoir la même capacité.
 - **Donner** : ouvre une ligne de `commission_permissions`. **Retirer** : date `revoked_at`, sans
   suppression. Redonner ouvre une nouvelle ligne. Qui a retiré et pourquoi : dans le journal.
