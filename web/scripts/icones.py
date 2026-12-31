@@ -1,4 +1,4 @@
-"""Icônes de l'app (EB-016), toutes tirées de web/public/logo-M-1024.png, sans redessiner le « M ».
+"""Icônes de l'app (EB-016) et logo des mails (EB-018), tous tirés de web/public/logo-M-1024.png, sans redessiner le « M ».
 
 Depuis la racine du dépôt, avec Pillow : python3 web/scripts/icones.py
 À relancer seulement si le logo change ; les images produites sont versionnées.
@@ -8,7 +8,9 @@ from pathlib import Path
 
 from PIL import Image
 
-PUBLIC = Path(__file__).resolve().parent.parent / "public"
+ROOT = Path(__file__).resolve().parent.parent.parent
+PUBLIC = ROOT / "web" / "public"
+MAIL_LOGO = ROOT / "api" / "app" / "modules" / "socle" / "logo_mail.png"
 WHITE = (255, 255, 255, 255)
 
 # Nom, côté en pixels, part du côté occupée par le « M ». L'icône ronde d'Android peut couper tout
@@ -45,6 +47,8 @@ def main() -> None:
     badge = Image.new("RGBA", (96, 96), (255, 255, 255, 0))
     badge.putalpha(shape.getchannel("A"))
     badge.save(PUBLIC / "icons" / "badge-96.png", optimize=True)
+    # Mails : le double de la taille affichée, pour rester net, sur fond transparent.
+    logo.resize((144, 144), Image.Resampling.LANCZOS).save(MAIL_LOGO, optimize=True)
 
 
 if __name__ == "__main__":

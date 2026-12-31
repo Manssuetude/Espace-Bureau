@@ -1,6 +1,8 @@
 """Service d'envoi et modèle des mails (EB-018). Resend est toujours simulé."""
 
 import logging
+import struct
+from base64 import b64decode
 from types import SimpleNamespace
 from uuid import UUID
 
@@ -28,13 +30,14 @@ def resend(monkeypatch: pytest.MonkeyPatch):
     monkeypatch.setattr(settings, "resend_from_email", "fictif@manssuetude.com")
     monkeypatch.setattr(settings, "environment", "production")
     monkeypatch.setattr(settings, "email_allowed_domains", "")
-    state = SimpleNamespace(calls=[], counted=[], answer=lambda: httpx.Response(200, json={}))
+    state = SimpleNamespace(calls=[], counted=[], pauses=[], answer=lambda: httpx.Response(200, json={}))
 
-    def post(url: str, headers: dict, json: list, timeout: int):
+    def post(url: str, headers: dict, json: dict, timeout: int):
         state.calls.append(json)
         return state.answer()
 
     monkeypatch.setattr(email_service.httpx, "post", post)
+    monkeypatch.setattr(email_service.time, "sleep", state.pauses.append)
     monkeypatch.setattr(email_service, "count_sent_emails", state.counted.append)
     return state
 
@@ -76,7 +79,7 @@ def test_hors_production_rien_ne_part_vers_un_membre(resend, monkeypatch, caplog
     with caplog.at_level(logging.INFO):
         statuses = send_mails(mails("membre@exemple.test", "b@manssuetude.com"), "de test")
     assert statuses == [SKIPPED, SENT]
-    assert [mail["to"] for mail in resend.calls[0]] == [["b@manssuetude.com"]]
+    assert [mail["to"] for mail in resend.calls] == [["b@manssuetude.com"]]
     assert resend.counted == [1]
     assert "1 mails écartés" in caplog.text and "exemple.test" not in caplog.text
 
@@ -92,8 +95,8 @@ def test_un_mail_ecarte_n_appelle_ni_resend_ni_le_compteur(resend, monkeypatch):
 
 def test_contenu_envoye_et_compte(resend):
     assert send_mail(mails("a@example.test")[0], "de test") is SENT
-    ((payload,),) = resend.calls
-    assert payload == {
+    (payload,) = resend.calls
+    assert {key: value for key, value in payload.items() if key != "attachments"} == {
         "from": "Manssuétude <fictif@manssuetude.com>",
         "to": ["a@example.test"],
         "subject": "Sujet",
@@ -106,28 +109,56 @@ def test_contenu_envoye_et_compte(resend):
 def test_nom_d_expediteur_deja_regle(resend, monkeypatch):
     monkeypatch.setattr(get_settings(), "resend_from_email", "Bureau <fictif@manssuetude.com>")
     send_mail(mails("a@example.test")[0], "de test")
-    assert resend.calls[0][0]["from"] == "Bureau <fictif@manssuetude.com>"
+    assert resend.calls[0]["from"] == "Bureau <fictif@manssuetude.com>"
+
+
+def test_logo_joint_et_affiche_dans_chaque_mail(resend):
+    written = [compose(address, "Sujet", "Titre", [Paragraph("Texte")]) for address in ("a@x.test", "b@x.test")]
+    assert send_mails(written, "de test") == [SENT, SENT]
+    for payload in resend.calls:
+        (logo,) = payload["attachments"]
+        assert (logo["filename"], logo["content_type"]) == ("logo.png", "image/png")
+        assert f'src="cid:{logo["content_id"]}"' in payload["html"]
+        image = b64decode(logo["content"], validate=True)
+        # PNG de 144 px de côté, en couleurs avec transparence (type 6).
+        assert image[:8] == b"\x89PNG\r\n\x1a\n"
+        assert struct.unpack(">IIBB", image[16:26]) == (144, 144, 8, 6)
 
 
 def test_adresse_refusee_par_resend_n_empeche_pas_les_autres(resend):
-    resend.answer = lambda: httpx.Response(200, json={"data": [{"id": "1"}], "errors": [{"index": 0, "message": "x"}]})
+    answers = iter([httpx.Response(422), httpx.Response(200)])
+    resend.answer = lambda: next(answers)
     assert send_mails(mails("a@example.test", "b@example.test"), "de test") == [FAILED, SENT]
     assert resend.counted == [1]
 
 
-def test_par_paquets_de_cent(resend):
-    assert set(send_mails(mails(*(f"p{n}@example.test" for n in range(101))), "de test")) == {SENT}
-    assert [len(batch) for batch in resend.calls] == [100, 1]
-    assert resend.counted == [101]
+def test_un_appel_par_mail_sous_la_limite_de_resend(resend):
+    assert send_mails(mails("a@example.test", "b@example.test", "c@example.test"), "de test") == [SENT] * 3
+    assert [payload["to"] for payload in resend.calls] == [["a@example.test"], ["b@example.test"], ["c@example.test"]]
+    assert resend.pauses == [email_service.PAUSE_SECONDS] * 2
+    assert resend.counted == [3]
+
+
+@pytest.mark.parametrize(("second", "expected"), [(200, SENT), (429, FAILED)])
+def test_limite_d_appels_depassee_un_seul_nouvel_essai(resend, second: int, expected: MailStatus):
+    answers = iter([httpx.Response(429), httpx.Response(second)])
+    resend.answer = lambda: next(answers)
+    assert send_mail(mails("a@example.test")[0], "de test") is expected
+    assert (len(resend.calls), resend.pauses) == (2, [email_service.RETRY_SECONDS])
+
+
+def test_envoi_trop_long_arrete_et_note_en_echec(resend, monkeypatch, caplog):
+    monkeypatch.setattr(email_service, "SENDING_SECONDS", -1)
+    assert send_mails(mails("a@example.test", "b@example.test"), "de test") == [FAILED, FAILED]
+    assert (resend.calls, resend.counted) == ([], [])
+    assert "2 mails non partis" in caplog.text
 
 
 def _unreachable():
     raise httpx.ConnectError("injoignable")
 
 
-@pytest.mark.parametrize(
-    "answer", [lambda: httpx.Response(500), lambda: httpx.Response(200, text="pas du json"), _unreachable]
-)
+@pytest.mark.parametrize("answer", [lambda: httpx.Response(500), _unreachable])
 def test_resend_en_panne(resend, caplog, answer):
     resend.answer = answer
     assert send_mail(mails("a@example.test")[0], "de test") is FAILED
@@ -144,11 +175,10 @@ def test_sans_resend_rien_ne_part(resend, monkeypatch):
 # -- Modèle --------------------------------------------------------------------------------------
 
 
-def test_modele_aux_couleurs_de_l_association(monkeypatch):
-    monkeypatch.setattr(get_settings(), "web_base_url", "https://bureau.example.test/")
+def test_modele_aux_couleurs_de_l_association():
     mail = login_code_mail("fictif.a@manssuetude.com", "123456")
     assert "#D66B1E" in mail.html and "#5A5A5A" in mail.html
-    assert 'src="https://bureau.example.test/icons/icon-192.png"' in mail.html and 'alt="Manssuétude"' in mail.html
+    assert 'alt="Manssuétude"' in mail.html and 'src="http' not in mail.html
     assert "123456" in mail.text and "123456" in mail.html
     assert "123456" not in mail.subject
 

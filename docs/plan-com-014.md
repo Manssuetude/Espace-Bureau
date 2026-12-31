@@ -55,7 +55,7 @@ de Resend supprime la limite du jour.
   ancienne à la plus récente. Le mail est refait à partir du titre, du texte et du lien.
 - Un mail dont `email_expires_at` est passé ne part plus (rappel périmé).
 - Un code de connexion n'est jamais reporté.
-- Chaque lot porte une clé `Idempotency-Key` : une relance n'envoie pas deux fois.
+- Chaque mail porte une clé `Idempotency-Key` : une relance n'envoie pas deux fois.
 
 Les colonnes `source_app`, `email_priority` et `email_expires_at` de `public.notifications` existent
 (COM-013). L'EB remplit `source_app` ; les deux autres restent à remplir ici.
@@ -75,7 +75,6 @@ Resend ne donne plus accès au contenu d'un mail reçu : une facture pourrait ê
 
 - Que l'usage donné par Resend inclut les mails reçus (essai en dev).
 - La date de remise à zéro du quota du mois : non documentée, supposée au mois calendaire UTC.
-- Qu'un envoi groupé (batch) compte bien un par mail.
 
 ## Ordre des travaux
 
@@ -86,6 +85,9 @@ Resend ne donne plus accès au contenu d'un mail reçu : une facture pourrait ê
    jour de Paris et la réserve actuelle de l'annulation de séance (80 par jour) disparaissent.
 4. **EM** : retirer les mails de `run_cron_tick`, sinon ceux des Awards partiraient deux fois.
 5. **EB** : rebrancher les « Mails suspendus », en deux PR, dans l'ordre ci-dessous.
+
+Un appel par mail, pas d'envoi groupé : il refuse les pièces jointes, donc le logo (EB-018). Un passage
+s'arrête à 35 secondes ; le cron devra reprendre ce qui reste.
 
 Aucune migration n'est prévue côté EB.
 

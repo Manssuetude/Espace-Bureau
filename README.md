@@ -153,7 +153,6 @@ projets EM) :
    | ----------------------- | ------------------------------------------------------------------------------- | --------- |
    | `ENVIRONMENT`           | `development`                                                                   | non       |
    | `DATABASE_URL`          | l'URL rangée dans Bitwarden (étape 2)                                           | **oui**   |
-   | `WEB_BASE_URL`          | `https://dev.bureau.manssuetude.com`                                            | non       |
    | `EM_BASE_URL`           | `https://espace-membre-dev.vercel.app` (liens des mails aux membres)            | non       |
    | `TIMEZONE`              | `Europe/Paris`                                                                  | non       |
    | `CRON_SECRET`           | générée comme à l'étape 2, rangée dans Bitwarden                                | **oui**   |
@@ -317,8 +316,8 @@ voir le [guide d'API du socle](api/docs/SOCLE_API.md#12-mails-eb-018).
 
 - **Hors production**, seuls les domaines d'`EMAIL_ALLOWED_DOMAINS` reçoivent des mails. Vide, ce sont
   `manssuetude.com` et `resend.dev`. En production, la variable n'est jamais lue.
-- **Logo** : chargé depuis `WEB_BASE_URL`. Si cette adresse n'est pas en ligne, le mail affiche
-  « Manssuétude » à la place.
+- **Logo** : joint à chaque mail, tiré de `logo-M-1024.png` par `web/scripts/icones.py`. L'envoi groupé de
+  Resend refuse les pièces jointes : chaque mail est un appel, cinq par seconde au plus.
 - **Vérifier en dev** : « Outils de dev », « M'envoyer un mail », avec le compte `dev@manssuetude.com`
   (page visible avec `VITE_SHOW_DEV_PAGES`).
 
@@ -409,7 +408,7 @@ n'est à saisir nulle part.
 **En local**, le service worker n'existe que dans un build : `npm run build` puis `npm run preview`
 dans `web/`, avec l'API lancée à côté.
 
-**Icônes** : toutes tirées de `web/public/logo-M-1024.png` par `python3 web/scripts/icones.py` (Pillow).
+**Icônes et logo des mails** : tous tirés de `web/public/logo-M-1024.png` par `python3 web/scripts/icones.py` (Pillow).
 
 ## Mails suspendus
 

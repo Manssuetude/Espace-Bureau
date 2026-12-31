@@ -173,17 +173,27 @@ end
 $$;
 reset role;
 
--- L'admin actuel de l'EM peut encore supprimer un sondage (jusqu'à EM-026).
+-- L'EM ne supprime plus de sondage (EM-026).
 set local role em_api;
-delete from public.polls where id = '00000000-0000-4000-8000-0000000000c1';
+do $$
+begin
+  delete from public.polls where id = '00000000-0000-4000-8000-0000000000c1';
+  raise exception 'ECHEC em_api supprime un sondage';
+exception when insufficient_privilege then
+  raise notice 'OK em_api ne supprime pas un sondage';
+end
+$$;
 reset role;
+
+-- Un sondage retiré par le propriétaire de la base ne laisse aucun lien orphelin.
+delete from public.polls where id = '00000000-0000-4000-8000-0000000000c1';
 do $$
 begin
   if exists (select 1 from bureau.theme_votes where poll_id = '00000000-0000-4000-8000-0000000000c1')
     or exists (select 1 from bureau.theme_vote_options where poll_id = '00000000-0000-4000-8000-0000000000c1') then
     raise exception 'ECHEC lien orphelin après la suppression du sondage';
   end if;
-  raise notice 'OK suppression d''un sondage par l''EM';
+  raise notice 'OK aucun lien orphelin après la suppression d''un sondage';
 end
 $$;
 
