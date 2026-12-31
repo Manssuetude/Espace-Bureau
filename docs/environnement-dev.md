@@ -100,42 +100,32 @@ projets EM) :
    déploie avec le Deploy Hook ([Déployer la dev](../README.md#déployer-la-dev)).
 6. Settings > **Deployment Protection** > Vercel Authentication : **désactivé**. Sinon l'adresse
    de dev demande une connexion Vercel, et `/api/health` ne répond pas.
-7. Settings > **Domains** > Add : `dev.bureau.manssuetude.com`. Environnement : **Preview**,
-   branche `develop`. Noter l'enregistrement DNS que Vercel affiche.
+7. Settings > **Domains** : `espace-bureau-dusky.vercel.app`, donnée par Vercel, reliée à la branche `develop`. Aucun
+   domaine `manssuetude.com` ni enregistrement DNS pour la dev (EB-002).
 
-**4. Ajouter l'enregistrement DNS**, chez l'hébergeur DNS de `manssuetude.com`. Un seul :
-
-| Type    | Nom          | Valeur                                      |
-| ------- | ------------ | ------------------------------------------- |
-| `CNAME` | `dev.bureau` | la valeur affichée par Vercel à l'étape 3.7 |
-
-Vercel affiche une cible propre au projet (par exemple `cname.vercel-dns.com` ou
-`xxxx.vercel-dns-0xx.com`) : recopier exactement la sienne. Attendre que le domaine passe à
-« Valid Configuration » dans Vercel : le certificat HTTPS est créé tout seul.
-
-**5. Déployer `develop`** : si les variables ont été saisies après le premier déploiement de
+**4. Déployer `develop`** : si les variables ont été saisies après le premier déploiement de
 `develop`, redéployer avec le Deploy Hook ([Déployer la dev](../README.md#déployer-la-dev)).
 
-**6. Vérifier** :
+**5. Vérifier** :
 
 ```bash
-curl -s https://dev.bureau.manssuetude.com/api/health
+curl -s https://espace-bureau-dusky.vercel.app/api/health
 # attendu : {"status":"ok","database":"ok"}
 ```
 
-Puis ouvrir `https://dev.bureau.manssuetude.com` : la page d'accueil s'affiche et indique que
+Puis ouvrir `https://espace-bureau-dusky.vercel.app` : la page d'accueil s'affiche et indique que
 l'API répond.
 
-**7. Vérifier les trois points que la documentation de Vercel ne garantit pas.** Services est en
+**6. Vérifier les trois points que la documentation de Vercel ne garantit pas.** Services est en
 bêta : ces trois points n'ont pu être testés qu'en local. À contrôler après le premier
 déploiement de `develop`. Si l'un échoue, appliquer le contournement indiqué ; la correction
 définitive du dépôt passe par une PR.
 
-| Point                        | Comment le vérifier                                                                                                                                                                                                                                                                                                                                                                            | S'il échoue                                                                                                                                                                                                                 |
-| ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Framework Services           | Settings > Build and Deployment > Framework Preset affiche « Services ». Dans le journal du build du déploiement, les deux services `web` et `api` sont construits.                                                                                                                                                                                                                            | Choisir « Services » dans Framework Preset, Root Directory à la racine, puis Redeploy. Si « Services » n'est pas proposé ou que le build échoue encore : repli sur deux projets (décision 0013).                            |
-| Région `dub1`                | `curl -sI https://dev.bureau.manssuetude.com/api/health \| grep -i x-vercel-id` : la valeur contient `::dub1::` (la première région est celle du réseau, la seconde celle de la fonction). Ou : déploiement > Resources > fonction de l'API, région Dublin.                                                                                                                                    | Settings > Functions > Function Region : Dublin (`dub1`), puis Redeploy. Le réglage du projet remplace alors celui du `vercel.json`, qui sera corrigé par une PR (par exemple `regions` dans `functions` du service `api`). |
-| Repli SPA du front construit | Ouvrir `https://dev.bureau.manssuetude.com/une/adresse/inconnue` : la page de l'application s'affiche, pas une page 404 de Vercel. Vérifier aussi qu'un fichier réel reste servi avec son type : un fichier de `/assets/` (adresse lue dans le code source de la page) ou de `web/public` ne renvoie pas du HTML, et un fichier absent (`curl -sI …/absent.png`) répond 404, pas `index.html`. | Voir « [Adresses profondes](#adresses-profondes-repli-spa) ».                                                                                                                                                               |
+| Point                        | Comment le vérifier                                                                                                                                                                                                                                                                                                                                                                                | S'il échoue                                                                                                                                                                                                                 |
+| ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Framework Services           | Settings > Build and Deployment > Framework Preset affiche « Services ». Dans le journal du build du déploiement, les deux services `web` et `api` sont construits.                                                                                                                                                                                                                                | Choisir « Services » dans Framework Preset, Root Directory à la racine, puis Redeploy. Si « Services » n'est pas proposé ou que le build échoue encore : repli sur deux projets (décision 0013).                            |
+| Région `dub1`                | `curl -sI https://espace-bureau-dusky.vercel.app/api/health \| grep -i x-vercel-id` : la valeur contient `::dub1::` (la première région est celle du réseau, la seconde celle de la fonction). Ou : déploiement > Resources > fonction de l'API, région Dublin.                                                                                                                                    | Settings > Functions > Function Region : Dublin (`dub1`), puis Redeploy. Le réglage du projet remplace alors celui du `vercel.json`, qui sera corrigé par une PR (par exemple `regions` dans `functions` du service `api`). |
+| Repli SPA du front construit | Ouvrir `https://espace-bureau-dusky.vercel.app/une/adresse/inconnue` : la page de l'application s'affiche, pas une page 404 de Vercel. Vérifier aussi qu'un fichier réel reste servi avec son type : un fichier de `/assets/` (adresse lue dans le code source de la page) ou de `web/public` ne renvoie pas du HTML, et un fichier absent (`curl -sI …/absent.png`) répond 404, pas `index.html`. | Voir « [Adresses profondes](#adresses-profondes-repli-spa) ».                                                                                                                                                               |
 
 **En cas d'échec de `/api/health`**, lire les logs dans Vercel (projet `espace-bureau` > Logs,
 filtre sur le service `api`) :
@@ -154,7 +144,7 @@ filtre sur le service `api`) :
 - Code 401 ou page de connexion Vercel : la protection des déploiements est encore active (étape
   3.6).
 - Page HTML au lieu du JSON : la réécriture `/api/(.*)` n'est pas appliquée. Vérifier que le
-  projet est bien en Framework Services (étape 7).
+  projet est bien en Framework Services (étape 6).
 
 **Seule `main` se déploie à chaque push** : `git.deploymentEnabled` dans `vercel.json`. `develop` se
 déploie avec le Deploy Hook ([Déployer la dev](../README.md#déployer-la-dev)). Les autres branches et les PR ne
@@ -209,7 +199,7 @@ EB-006 dans `develop`.
    l'étape 3.4 (Preview, branche `develop`). Ranger `AUTH_SECRET` et la clé Resend dans Bitwarden,
    entrée « EB dev ».
 3. [Déployer la dev](../README.md#déployer-la-dev), pour que les variables soient lues.
-4. Vérifier : ouvrir `https://dev.bureau.manssuetude.com`, qui renvoie vers `/connexion`. Saisir
+4. Vérifier : ouvrir `https://espace-bureau-dusky.vercel.app`, qui renvoie vers `/connexion`. Saisir
    **dev@manssuetude.com** (compte admin de dev, ci-dessous), puis le code reçu dans cette boîte.
    La page d'accueil affiche « Connecté avec dev@manssuetude.com ». Une adresse hors domaine
    affiche « Utilise ton adresse Manssuétude ».

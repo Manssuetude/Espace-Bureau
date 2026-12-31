@@ -58,8 +58,8 @@ session puis `check_access` à chaque requête : un rôle retiré coupe l'accès
 
 **Origine** : les requêtes qui écrivent (POST, PUT, PATCH, DELETE) sont refusées
 (`403 origine_refusee`) si leur en-tête `Origin` n'a pas le même hôte que la requête, ou n'est pas
-dans `CORS_ORIGINS` (local seulement). L'EB de dev répond sur plusieurs adresses
-(`espace-bureau-dusky.vercel.app`, `dev.bureau.manssuetude.com`) : la règle les accepte toutes,
+dans `CORS_ORIGINS` (local seulement). L'adresse change selon l'environnement
+(`espace-bureau-dusky.vercel.app` en dev, `bureau.manssuetude.com` en prod) : la règle les accepte toutes,
 sans liste à tenir.
 
 **Envoi** : Resend avec `RESEND_API_KEY` et `RESEND_FROM_EMAIL`. Sans clé, l'envoi est refusé

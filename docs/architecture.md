@@ -124,7 +124,7 @@ encore codée : `app/core/security.py` documente la dépendance à venir
 
 ```mermaid
 flowchart LR
-    DEV["dev<br/>branche develop, Preview Vercel<br/>dev.bureau.manssuetude.com<br/>Supabase manssuetude-dev"] -- livraison develop vers main --> PROD["prod<br/>branche main, Production Vercel<br/>bureau.manssuetude.com<br/>Supabase espace-membre"]
+    DEV["dev<br/>branche develop, Preview Vercel<br/>espace-bureau-dusky.vercel.app<br/>Supabase manssuetude-dev"] -- livraison develop vers main --> PROD["prod<br/>branche main, Production Vercel<br/>bureau.manssuetude.com<br/>Supabase espace-membre"]
     DEV -. copie jetable avant mise en prod .-> TMP["base jetable<br/>créée puis supprimée"]
 ```
 

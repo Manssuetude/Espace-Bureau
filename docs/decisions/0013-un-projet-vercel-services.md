@@ -3,6 +3,8 @@
 - **Statut :** acceptée ; remplace les deux projets Vercel (front et API) d'EB-002 (PR #3)
 - **Date :** 2026-12-28
 - **Décideurs :** Wilfried
+- **Mise à jour du 31/12/2026 :** la dev garde l'adresse `espace-bureau-dusky.vercel.app`. Le domaine
+  `dev.bureau.manssuetude.com`, prévu au départ et cité dans le contexte, n'est pas créé (EB-002).
 
 ## Contexte
 
@@ -33,7 +35,7 @@ plus qu'en local. La version de Python est figée à 3.12 (`api/.python-version`
 
 ```mermaid
 flowchart LR
-  N[Navigateur] --> D[dev.bureau.manssuetude.com]
+  N[Navigateur] --> D[espace-bureau-dusky.vercel.app]
   D -->|/api/...| A[service api : FastAPI]
   D -->|tout le reste| W[service web : Vite, fichiers construits]
   A -->|eb_api, pooler 6543| DB[(Supabase manssuetude-dev)]
@@ -67,7 +69,7 @@ sait déjà appeler une autre adresse. Il faudrait alors :
   `https://api-dev.bureau.manssuetude.com`, sans `/api`), puis redéployer, car elle est lue au
   build ;
 - **`CORS_ORIGINS`** : dans le projet `api`, l'origine du front (par exemple
-  `https://dev.bureau.manssuetude.com`) ;
+  `https://espace-bureau-dusky.vercel.app`) ;
 - un deuxième domaine et un deuxième `CNAME` par environnement, et les variables de l'API
   déplacées dans le projet `api`.
 

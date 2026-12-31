@@ -138,27 +138,27 @@ Un seul projet Vercel, `espace-bureau`, en mode **Services**
 l'API (`api/`, FastAPI) sont deux services du même déploiement, sur la même adresse. Le
 [`vercel.json`](vercel.json) de la racine envoie `/api/...` à l'API, tout le reste au front (règles :
 « [Adresses profondes](docs/environnement-dev.md#adresses-profondes-repli-spa) »).
-`develop` est déployée en Preview sur le domaine de dev, `main` en Production. Pas de préprod
+`develop` est déployée en Preview sur l'adresse de dev, `main` en Production. Pas de préprod
 ([décision 0009](docs/decisions/0009-pas-de-preprod.md)).
 
-|                            | Dev                                        | Prod (plus tard)                     |
-| -------------------------- | ------------------------------------------ | ------------------------------------ |
-| Branche Git                | `develop`                                  | `main`                               |
-| Environnement Vercel       | Preview, branche `develop`                 | Production                           |
-| Front (`web/`)             | `https://dev.bureau.manssuetude.com`       | `https://bureau.manssuetude.com`     |
-| API (`api/`)               | `https://dev.bureau.manssuetude.com/api`   | `https://bureau.manssuetude.com/api` |
-| Base Supabase              | `manssuetude-dev` (`jntenxczjjdrvcbwpylh`) | `espace-membre` (production)         |
-| Rôle de connexion          | `eb_api` (transaction pooler, port 6543)   | `eb_api`                             |
-| `ENVIRONMENT`              | `development`                              | `production`                         |
-| Connexion des utilisateurs | code mail `@manssuetude.com` (EB-006)      | Google, code mail en secours         |
-| Région des fonctions       | `dub1` (Dublin), dans `vercel.json`        | `dub1`                               |
-| Tâche planifiée            | à la main, `POST /api/v1/cron/run` (admin) | `GET /api/v1/cron/tick`, 6 h UTC     |
+|                            | Dev                                          | Prod (plus tard)                     |
+| -------------------------- | -------------------------------------------- | ------------------------------------ |
+| Branche Git                | `develop`                                    | `main`                               |
+| Environnement Vercel       | Preview, branche `develop`                   | Production                           |
+| Front (`web/`)             | `https://espace-bureau-dusky.vercel.app`     | `https://bureau.manssuetude.com`     |
+| API (`api/`)               | `https://espace-bureau-dusky.vercel.app/api` | `https://bureau.manssuetude.com/api` |
+| Base Supabase              | `manssuetude-dev` (`jntenxczjjdrvcbwpylh`)   | `espace-membre` (production)         |
+| Rôle de connexion          | `eb_api` (transaction pooler, port 6543)     | `eb_api`                             |
+| `ENVIRONMENT`              | `development`                                | `production`                         |
+| Connexion des utilisateurs | code mail `@manssuetude.com` (EB-006)        | Google, code mail en secours         |
+| Région des fonctions       | `dub1` (Dublin), dans `vercel.json`          | `dub1`                               |
+| Tâche planifiée            | à la main, `POST /api/v1/cron/run` (admin)   | `GET /api/v1/cron/tick`, 6 h UTC     |
 
 Mise en place de l'environnement (Vercel, DNS, variables, pannes) :
 [`docs/environnement-dev.md`](docs/environnement-dev.md).
 
-**Aujourd'hui, la dev répond sur <https://espace-bureau-dusky.vercel.app>.** Le domaine `dev.bureau.manssuetude.com`
-n'est pas encore relié (EB-002) : dans la documentation, le remplacer par cette adresse.
+**La dev répond sur <https://espace-bureau-dusky.vercel.app>**, son adresse définitive : pas de domaine
+`manssuetude.com` pour la dev (EB-002).
 
 Toutes les variables, leur rôle et leur caractère secret sont décrits dans
 [`api/.env.example`](api/.env.example) et [`web/.env.example`](web/.env.example). Aucun secret
@@ -257,8 +257,9 @@ python -m app.cli.seed_dev_data
 ```
 
 Elle lit `ENVIRONMENT=development`, `DATABASE_URL` et `EM_DATABASE_URL` dans `api/.env` : demande les valeurs à
-Wilfried. Elle refuse toute autre base que la dev, n'ajoute que ce qui manque, ne modifie et ne supprime rien. À relancer
-sans risque. La base est commune à toute l'équipe : préviens avant. Contenu et limites :
+Wilfried. Elle refuse toute autre base que la dev, ajoute ce qui manque et replace les séances fictives « à venir » dans
+le futur. Elle ne modifie rien d'autre et ne supprime rien : à relancer quand ces séances sont passées. La base est
+commune à toute l'équipe : préviens avant. Contenu et limites :
 [`api/docs/SOCLE_API.md`](api/docs/SOCLE_API.md#données-de-test-de-dev).
 
 ### Lancer les deux services en local comme sur Vercel

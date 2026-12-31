@@ -5,7 +5,8 @@ Les deux premiers tests demandent une base neuve, comme en CI : le jeu y reste a
 """
 
 from collections.abc import Iterator
-from uuid import uuid4
+from datetime import UTC, date, datetime
+from uuid import UUID, uuid4
 
 import pytest
 from sqlalchemy import Engine, text
@@ -14,6 +15,7 @@ from app.core.database import build_engine
 from app.dev_data.people import COMMISSION_ID, email_of, person_id
 from app.dev_data.seed import SeedRefusedError, seed
 from app.dev_data.writer import REASON, fixed_id
+from app.modules.socle.scheduling import paris_day
 from tests.db_world import EM_DATABASE_URL, World, needs_database
 
 pytestmark = needs_database
@@ -82,15 +84,52 @@ def test_adresse_deja_prise_rien_n_est_ecrit(world: World, member: Engine):
 def test_ajouts_seulement_puis_rejeu_sans_effet(world: World, member: Engine):
     world.person("deja-la")
     before = snapshot(world)
-    count = seed(world.engine, member)
+    result = seed(world.engine, member)
+    count = result.added
     after = snapshot(world)
     assert count["personnes"] == 27 and count["séances"] == 9
     assert all(added > 0 for added in count.values())
     # Aucune ligne existante modifiée ni supprimée, et ni mail ni notification.
     assert all(before[name] <= after[name] for name in TABLES)
     assert after["public.notifications"] == before["public.notifications"]
-    assert set(seed(world.engine, member).values()) == {0}
+    assert result.moved_sessions == 0
+    again = seed(world.engine, member)
+    assert set(again.added.values()) == {0} and again.moved_sessions == 0
     assert snapshot(world) == after
+
+
+def session_rows(world: World) -> dict[UUID, tuple[date, str]]:
+    with world.engine.connect() as db:
+        rows = db.execute(text("select id, date, status::text from public.sessions"))
+        return {row.id: (row.date, row.status) for row in rows}
+
+
+def test_relancer_replace_les_seances_a_venir_dans_le_futur(world: World, member: Engine):
+    seed(world.engine, member)
+    fresh = session_rows(world)
+    upcoming = [fixed_id("seance", key) for key in ("avenir1", "avenir2", "avenir3", "annulee")]
+    # Cent jours plus tard : toutes les dates sont passées, et l'EM a terminé les séances non annulées.
+    with world.engine.begin() as db:
+        world.audit(db, None)
+        db.execute(
+            text(
+                "update public.sessions set date = date - 100, "
+                "status = case when status = 'cancelled' then status else 'completed' end where id = any(:ids)"
+            ),
+            {"ids": upcoming},
+        )
+    registrations = snapshot(world)["public.session_registrations"]
+    result = seed(world.engine, member)
+    assert result.moved_sessions == 4 and set(result.added.values()) == {0}
+    # Dates et états d'origine pour les quatre ; toute autre séance, passée ou étrangère au jeu, est intacte.
+    assert session_rows(world) == fresh
+    assert all(fresh[key][0] > paris_day(datetime.now(UTC)) for key in upcoming)
+    assert fresh[fixed_id("seance", "annulee")][1] == "cancelled"
+    assert snapshot(world)["public.session_registrations"] == registrations
+    journal = (
+        "select count(*) from bureau.audit_log where reason = :reason and action = 'update' and row_id = any(:ids)"
+    )
+    assert one(world, journal, reason=REASON, ids=[str(key) for key in upcoming]) == 4
 
 
 def test_contenu_du_jeu(world: World, member: Engine):

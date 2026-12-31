@@ -625,7 +625,7 @@ ENVIRONMENT=development DATABASE_URL='<URL eb_api de la dev, Bitwarden>' \
 
 ## Données de test de dev
 
-Une seule commande, communes à l'EB et à l'EM (EB-014, EB-010, COM-006). À lancer à la main, jamais en CI, depuis `api/`
+Une seule commande, commune à l'EB et à l'EM (EB-014, EB-010, COM-006). À lancer à la main, jamais en CI, depuis `api/`
 (environnement virtuel activé) :
 
 ```bash
@@ -663,9 +663,11 @@ personnes apparaissent aussi dans l'annuaire et sur la page Bureau de l'EM de de
   `invite…@exemple.test` de la dev ne font pas partie du jeu.
 - **Garde** : la commande refuse toute base autre que `jntenxczjjdrvcbwpylh`, une base locale, un autre rôle que ceux
   attendus et un autre environnement que `development`. L'URL n'est jamais affichée.
-- **Ajouts seulement** : ni modification ni suppression. Elle s'arrête sans rien écrire si une de ses adresses ou le nom
+- **Séances à venir** : relancer la commande les replace à 14, 21 (l'annulée), 35 et 60 jours d'aujourd'hui, avec la
+  raison « COM-006 » au journal. Leurs inscrits, et les présences ou avis ajoutés en test, restent. Les séances
+  passées, les sondages et les questionnaires gardent leurs dates.
+- **Rien d'autre n'est modifié**, rien n'est supprimé. Elle s'arrête sans rien écrire si une de ses adresses ou le nom
   de sa commission appartient déjà à une autre fiche.
-- **Rejouable** : ce qui est déjà là n'est pas recréé. Les dates partent de la première exécution et ne bougent plus
-  ensuite : une séance « à venir » finit par passer.
+- **Rejouable** : ce qui est déjà là n'est pas recréé.
 - **Aucun compte de connexion** : les personnes du jeu ne se connectent ni à l'EB ni à l'EM. Aucun mail, aucune notification.
 - Codes de sortie : `0` réussi, `1` échec de l'écriture, `2` refusé.

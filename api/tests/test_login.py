@@ -238,7 +238,7 @@ def test_jeton_inconnu_401(env: Env):
 # -- Origin -------------------------------------------------------------------------------------
 
 
-@pytest.mark.parametrize("host", ["espace-bureau-dusky.vercel.app", "dev.bureau.manssuetude.com"])
+@pytest.mark.parametrize("host", ["espace-bureau-dusky.vercel.app", "bureau.manssuetude.com"])
 def test_origine_egale_a_l_hote_acceptee_sur_chaque_adresse(env: Env, host: str):
     response = env.client.post(
         "/api/v1/connexion/code",
@@ -252,7 +252,7 @@ def test_origine_etrangere_refusee(env: Env):
     response = env.client.post(
         "/api/v1/connexion/code",
         json={"email": EMAIL},
-        headers={"Origin": "https://site-fictif.example.test", "x-forwarded-host": "dev.bureau.manssuetude.com"},
+        headers={"Origin": "https://site-fictif.example.test", "x-forwarded-host": "bureau.manssuetude.com"},
     )
     assert response.status_code == 403
     assert response.json() == {"code": "origine_refusee", "message": "Requête refusée."}
@@ -266,11 +266,11 @@ def test_sans_origin_accepte(env: Env):
 def test_regles_de_l_origine():
     local = ["http://localhost:5173"]
     assert is_origin_allowed("http://localhost:5173", "127.0.0.1:8000", local)
-    assert is_origin_allowed("https://dev.bureau.manssuetude.com", "dev.bureau.manssuetude.com", [])
-    assert not is_origin_allowed("https://dev.bureau.manssuetude.com", "espace-bureau-dusky.vercel.app", [])
-    assert not is_origin_allowed("null", "dev.bureau.manssuetude.com", [])
-    assert not is_origin_allowed("https://dev.bureau.manssuetude.com.example.test", "dev.bureau.manssuetude.com", [])
-    assert is_origin_allowed(None, "dev.bureau.manssuetude.com", [])
+    assert is_origin_allowed("https://bureau.manssuetude.com", "bureau.manssuetude.com", [])
+    assert not is_origin_allowed("https://bureau.manssuetude.com", "espace-bureau-dusky.vercel.app", [])
+    assert not is_origin_allowed("null", "bureau.manssuetude.com", [])
+    assert not is_origin_allowed("https://bureau.manssuetude.com.example.test", "bureau.manssuetude.com", [])
+    assert is_origin_allowed(None, "bureau.manssuetude.com", [])
 
 
 # -- Mode d'envoi ---------------------------------------------------------------------------------

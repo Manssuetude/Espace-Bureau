@@ -1,5 +1,6 @@
 """Ordre d'écriture et garde du jeu de données de test (COM-006)."""
 
+from dataclasses import dataclass
 from datetime import UTC, datetime
 from urllib.parse import parse_qs, urlsplit
 from uuid import UUID
@@ -12,6 +13,12 @@ from app.dev_data.writer import REASON, Writer, fixed_id
 from app.modules.socle.scheduling import paris_day
 
 DEV_PROJECT_REF = "jntenxczjjdrvcbwpylh"
+
+
+@dataclass(frozen=True)
+class SeedResult:
+    added: dict[str, int]
+    moved_sessions: int
 
 
 class SeedRefusedError(Exception):
@@ -70,7 +77,7 @@ def _add_leader_roles(writer: Writer, db: Connection, moment: Moment) -> None:
     writer.add("bureau.role_assignments", rows)
 
 
-def seed(bureau: Engine, member: Engine) -> dict[str, int]:
+def seed(bureau: Engine, member: Engine) -> SeedResult:
     """Deux transactions : ce qu'écrit le Bureau (eb_api), puis ce qu'écrivent les membres (em_api).
 
     Si la seconde échoue, relancer la commande suffit : la première ne refait rien.
@@ -86,6 +93,7 @@ def seed(bureau: Engine, member: Engine) -> dict[str, int]:
         count["commission et équipe"] = people.add_commission(writer, moment)
         _add_leader_roles(writer, db, moment)
         count |= sessions.add_sessions(writer, moment)
+        moved = sessions.move_upcoming_sessions(writer, moment)
         count |= programme.add_polls(writer, moment)
         count |= programme.add_questionnaires(writer, moment)
     with member.begin() as db:
@@ -93,4 +101,4 @@ def seed(bureau: Engine, member: Engine) -> dict[str, int]:
         count |= sessions.add_registrations(writer, moment)
         count |= programme.add_votes(writer, moment)
         count |= programme.add_answers(writer, moment)
-    return count
+    return SeedResult(count, moved)
