@@ -16,6 +16,7 @@ from app.modules.socle.parametres_registry import (
     Flag,
     Integer,
     InvalidValueError,
+    OptionList,
     Setting,
     Text,
     build,
@@ -68,6 +69,39 @@ def test_types_et_bornes(kind, good, bad):
     for value in bad:
         with pytest.raises(InvalidValueError):
             kind.check(value)
+
+
+def item(label: str, value: str | None = None, active: bool = True) -> dict:
+    return {"value": value, "label": label, "active": active}
+
+
+def test_liste_modifiable():
+    kind = OptionList(max_items=3, max_length=20)
+    cleaned = kind.check(
+        [item(" Atelier   d'été "), item("Atelier d’Été 2", "atelier_d_ete"), item("À côté", None, False)]
+    )
+    assert [entry["value"] for entry in cleaned] == ["atelier_d_ete_2", "atelier_d_ete", "a_cote"]
+    assert cleaned[0]["label"] == "Atelier d'été"
+    # Relire une valeur enregistrée ne la change pas.
+    assert kind.check(cleaned) == cleaned
+    assert kind.show(cleaned) == "Atelier d'été, Atelier d’Été 2, À côté (désactivé)"
+    for bad in (
+        [],
+        "a",
+        None,
+        ["a"],
+        [item(" ")],
+        [item("x" * 21)],
+        [item("Un"), item(" un ")],
+        [item("Un", active=False)],
+        [item("Un", "a"), item("Deux", "a")],
+        [item("Un", "Pas Bon")],
+        [{"label": "Un"}],
+        [{"label": 3, "active": True}],
+        [item(label) for label in "abcd"],
+    ):
+        with pytest.raises(InvalidValueError):
+            kind.check(bad)
 
 
 def test_montant_affiche_en_euros():

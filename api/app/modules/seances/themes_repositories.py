@@ -54,6 +54,28 @@ class ThemesRepository:
             {"id": theme_id, "status": status, "actor": actor_id, "notes": notes},
         )
 
+    def create_theme(self, title: str, description: str, actor_id: UUID) -> None:
+        """Thème saisi avec sa séance : accepté d'office, hors de toute période de propositions."""
+        self.db.execute(
+            text(
+                "insert into public.themes (id, title, description, status, submitted_by, submitted_at, reviewed_by, "
+                "reviewed_at, session_count, likes, created_at, updated_at) values (gen_random_uuid(), :title, "
+                ":description, 'approved', :actor, timezone('utc', now()), :actor, timezone('utc', now()), 0, 0, "
+                "timezone('utc', now()), timezone('utc', now()))"
+            ),
+            {"title": title, "description": description, "actor": actor_id},
+        )
+
+    def has_session(self, title: str, except_session: UUID | None = None) -> bool:
+        """Même règle que `session_count` : le titre, sans les séances annulées."""
+        return self.db.execute(
+            text(
+                "select exists (select 1 from public.sessions where status <> 'cancelled' "
+                "and lower(btrim(theme)) = lower(btrim(:title)) and id is distinct from cast(:session as uuid))"
+            ),
+            {"title": title, "session": except_session},
+        ).scalar_one()
+
     # -- Période de propositions ----------------------------------------------------------------
 
     def find_last_window(self, now: datetime) -> Row | None:

@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 
 import { formatDay } from "@/app/pages/roles/labels";
-import { hoursOf, optionsOf, placeOf, STATUS_LABELS, TYPE_LABELS } from "@/app/pages/seances/labels";
+import { hoursOf, optionsOf, placeOf, STATUS_LABELS } from "@/app/pages/seances/labels";
 import { SessionCalendar } from "@/app/pages/seances/SessionCalendar";
 import { SessionStatusBadge } from "@/app/pages/seances/SessionStatusBadge";
 import { SessionFormModal } from "@/app/pages/seances/sessionModals";
@@ -10,7 +10,8 @@ import { Button, type DataColumn, DataView, TabPanel, Tabs } from "@/components/
 import { type SessionSummary, useSessions } from "@/modules/seances/seances";
 import { apiErrorMessage } from "@/modules/socle/api";
 
-const COLUMNS: DataColumn<SessionSummary>[] = [
+/** Filtre par type : seulement ceux des séances de la liste, retirés ou désactivés compris. */
+const columnsOf = (sessions: SessionSummary[]): DataColumn<SessionSummary>[] => [
   {
     key: "title",
     header: "Séance",
@@ -31,8 +32,11 @@ const COLUMNS: DataColumn<SessionSummary>[] = [
   {
     key: "type",
     header: "Type",
-    filter: { options: optionsOf(TYPE_LABELS), value: (session) => session.type },
-    render: (session) => TYPE_LABELS[session.type],
+    filter: {
+      options: optionsOf(Object.fromEntries(sessions.map(({ type, type_label }) => [type, type_label]))),
+      value: (session) => session.type,
+    },
+    render: (session) => session.type_label,
   },
   { key: "place", header: "Salle", render: placeOf },
   {
@@ -84,7 +88,7 @@ export function SessionList({ canCreate }: { canCreate: boolean }) {
             className="mt-4"
             caption="Séances"
             rows={data ?? []}
-            columns={COLUMNS}
+            columns={columnsOf(data ?? [])}
             getRowId={(session) => session.id}
             searchText={({ title, theme, location_name }) => [title, theme, location_name].filter(Boolean).join(" ")}
             initialSort={{ key: "date", direction: "desc" }}

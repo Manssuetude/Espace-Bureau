@@ -8,7 +8,6 @@ from pydantic import BaseModel, Field
 
 from app.modules.socle.roles_schemas import ReasonIn
 
-SessionType = Literal["workshop", "conference", "group", "individual"]
 SessionStatus = Literal["upcoming", "ongoing", "completed", "cancelled"]
 
 
@@ -16,7 +15,9 @@ class SessionSummaryRead(BaseModel):
     id: UUID
     title: str
     theme: str | None
-    type: SessionType
+    # Code du paramètre `seances.types_seance`. Le libellé suit le paramètre.
+    type: str
+    type_label: str
     date: date | None
     start_time: time | None
     end_time: time | None
@@ -73,19 +74,24 @@ class LocationOptionRead(BaseModel):
     name: str
 
 
+class TypeOptionRead(BaseModel):
+    value: str
+    label: str
+
+
 class SessionFormRead(BaseModel):
     """De quoi remplir le formulaire de création ou de modification."""
 
     default_places: int
     locations: list[LocationOptionRead]
-    themes: list[str]
+    # Types actifs seulement, le premier est proposé.
+    types: list[TypeOptionRead]
 
 
-class SessionIn(BaseModel):
+class SessionFieldsIn(BaseModel):
     title: str = Field(max_length=255)
-    theme: str = Field(default="", max_length=255)
     description: str = Field(default="", max_length=5000)
-    type: SessionType
+    type: str = Field(max_length=50)
     date: date
     start_time: time
     end_time: time
@@ -94,5 +100,18 @@ class SessionIn(BaseModel):
     max_participants: int = Field(ge=1, le=200, strict=True)
 
 
-class SessionUpdateIn(SessionIn, ReasonIn):
-    pass
+class NewThemeIn(BaseModel):
+    title: str = Field(max_length=255)
+    description: str = Field(max_length=2000)
+
+
+class SessionIn(SessionFieldsIn):
+    """Un nouveau thème, ou celui qui a gagné le dernier vote : l'un des deux, jamais les deux."""
+
+    new_theme: NewThemeIn | None = None
+    winning_theme_id: UUID | None = None
+
+
+class SessionUpdateIn(SessionFieldsIn, ReasonIn):
+    # Le texte affiché avec la séance. Vide pour une ancienne séance sans thème.
+    theme: str = Field(default="", max_length=255)

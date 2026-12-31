@@ -13,10 +13,12 @@ from app.modules.socle.parametres_registry import (
     GENERAL,
     SETTINGS,
     TABS,
+    TYPES_SEANCE,
     Amount,
     Choice,
     Integer,
     InvalidValueError,
+    OptionList,
     Setting,
     Text,
     allows,
@@ -58,7 +60,7 @@ def _read(setting: Setting, stored: StoredSetting | None, user: CurrentUser) -> 
         type=kind.type,
         min=kind.min if isinstance(kind, Integer | Amount) else None,
         max=kind.max if isinstance(kind, Integer | Amount) else None,
-        max_length=kind.max_length if isinstance(kind, Text) else None,
+        max_length=kind.max_length if isinstance(kind, Text | OptionList) else None,
         options=[ChoiceOptionRead(value=value, label=label) for value, label in kind.options.items()]
         if isinstance(kind, Choice)
         else None,
@@ -134,6 +136,20 @@ class SettingsService:
         }
         if not changed:
             raise ApiError(409, "aucun_changement", "Ces valeurs sont déjà enregistrées.")
+        types = (TYPES_SEANCE.module, TYPES_SEANCE.key)
+        if types in changed:
+            self._refuse_used_types(effective_value(TYPES_SEANCE, stored.get(types)), changed[types])
         for (_, key), value in changed.items():
             self.repository.save(module, key, value, self.user.user_id)
         self.roles.commit()
+
+    def _refuse_used_types(self, before: list[dict[str, Any]], after: list[dict[str, Any]]) -> None:
+        """Même verrou que la création d'une séance : aucune ne prend entre-temps un type supprimé."""
+        kept = {item["value"] for item in after}
+        removed = {item["value"]: item["label"] for item in before if item["value"] not in kept}
+        used = self.repository.list_used_session_types(list(removed))
+        if used:
+            names = ", ".join(f"« {removed[code]} »" for code in used)
+            raise ApiError(
+                409, "type_utilise", f"Déjà utilisé par une séance : {names}. Désactive au lieu de supprimer."
+            )

@@ -2,14 +2,7 @@ import { todayInParis } from "@/app/pages/roles/labels";
 import type { PollState } from "@/modules/seances/sondages";
 import type { QuestionType } from "@/modules/seances/apresSeance";
 import type { ThemeStatus } from "@/modules/seances/themes";
-import type { SessionStatus, SessionSummary, SessionType } from "@/modules/seances/seances";
-
-export const TYPE_LABELS: Record<SessionType, string> = {
-  workshop: "Atelier pratique",
-  conference: "Conférence",
-  group: "Séance de groupe",
-  individual: "Séance individuelle",
-};
+import type { SessionStatus, SessionSummary } from "@/modules/seances/seances";
 
 export const STATUS_LABELS: Record<SessionStatus, string> = {
   upcoming: "À venir",

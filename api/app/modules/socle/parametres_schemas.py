@@ -13,19 +13,25 @@ class ChoiceOptionRead(BaseModel):
     label: str
 
 
+class ListItemRead(BaseModel):
+    value: str
+    label: str
+    active: bool
+
+
 class SettingRead(BaseModel):
     key: str
     label: str
     help: str
     pending: str | None
-    type: Literal["integer", "amount", "text", "flag", "choice"]
+    type: Literal["integer", "amount", "text", "flag", "choice", "list"]
     # Bornes, selon le type. `amount` : valeur et bornes en centimes entiers.
     min: int | None = None
     max: int | None = None
     max_length: int | None = None
     options: list[ChoiceOptionRead] | None = None
-    value: int | str | bool
-    default: int | str | bool
+    value: int | str | bool | list[ListItemRead]
+    default: int | str | bool | list[ListItemRead]
     can_edit: bool
     # Vides tant que personne n'a modifié la valeur.
     updated_at: datetime | None

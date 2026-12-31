@@ -19,7 +19,14 @@ from app.modules.seances.seances_schemas import (
     SessionSummaryRead,
     SessionUpdateIn,
 )
-from app.modules.seances.seances_services import PART, SeancesService, read_form, read_registrants, read_session
+from app.modules.seances.seances_services import (
+    PART,
+    SeancesService,
+    read_form,
+    read_registrants,
+    read_session,
+    read_sessions,
+)
 from app.modules.socle.roles_schemas import CreatedRead, ReasonIn
 from app.modules.socle.scheduling import paris_day
 from app.utils.excel import excel_response
@@ -43,7 +50,7 @@ def get_seances_service(
 @router.get("", response_model=list[SessionSummaryRead], dependencies=[Depends(can_read)])
 def list_sessions(repository: SeancesRepository = Depends(get_seances_repository)) -> list[SessionSummaryRead]:
     """Toutes les séances, annulées comprises, de la plus récente à la plus ancienne."""
-    return [SessionSummaryRead(**row) for row in repository.list_sessions()]
+    return read_sessions(repository)
 
 
 @router.get("/formulaire", response_model=SessionFormRead, dependencies=[Depends(can_write)])

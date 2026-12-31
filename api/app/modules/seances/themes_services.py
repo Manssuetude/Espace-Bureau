@@ -28,7 +28,7 @@ VOTE_TITLE = "Vote pour le thème de la prochaine séance"
 VOTE_QUESTION = "Quels thèmes veux-tu aborder ?"
 
 
-def _read_vote(db: Session, today: date) -> ThemeVoteRead | None:
+def read_vote(db: Session, today: date) -> ThemeVoteRead | None:
     themes, polls = ThemesRepository(db), PollsRepository(db)
     poll_id = themes.find_last_vote_id()
     poll = polls.find_poll(poll_id, today) if poll_id else None
@@ -49,7 +49,7 @@ def _read_vote(db: Session, today: date) -> ThemeVoteRead | None:
 
 
 def read_period(db: Session, now: datetime, today: date) -> ThemePeriodRead:
-    return ThemePeriodRead(window=ThemesRepository(db).find_last_window(now), vote=_read_vote(db, today))
+    return ThemePeriodRead(window=ThemesRepository(db).find_last_window(now), vote=read_vote(db, today))
 
 
 class ThemesService:
@@ -82,7 +82,7 @@ class ThemesService:
         self.writer.commit()
 
     def _voting_theme_ids(self) -> list[UUID]:
-        vote = _read_vote(self.db, self.writer.today)
+        vote = read_vote(self.db, self.writer.today)
         return [option.theme_id for option in vote.options] if vote and vote.state == "open" else []
 
     def decide(self, theme_id: UUID, body: ThemeDecisionIn) -> None:
@@ -109,6 +109,8 @@ class ThemesService:
         found = self.themes.list_themes_by_id(theme_ids)
         if len(found) < len(theme_ids):
             raise invalid("Un thème n'existe pas, ou est choisi deux fois.")
+        if any(theme["session_count"] > 0 for theme in found.values()):
+            raise invalid("Un thème choisi a déjà une séance : chaque séance a un nouveau thème.")
         titles = [found[theme_id]["title"] for theme_id in theme_ids]
         if any(theme["status"] != "approved" for theme in found.values()):
             raise invalid("Seuls les thèmes acceptés se soumettent au vote.")
