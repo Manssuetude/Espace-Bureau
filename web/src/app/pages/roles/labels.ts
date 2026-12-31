@@ -43,6 +43,8 @@ const MOMENT = new Intl.DateTimeFormat("fr-FR", {
 /** Date sans heure (AAAA-MM-JJ). */
 export const formatDay = (day: string) => DAY.format(new Date(`${day}T12:00:00Z`));
 export const formatMoment = (moment: string) => MOMENT.format(new Date(moment));
+/** Jour, à Paris, d'un moment. */
+export const formatMomentDay = (moment: string) => DAY.format(new Date(moment));
 /** Dernier jour inclus d'un droit qui cesse à minuit (heure de Paris). */
 export const formatLastDay = (moment: string) => DAY.format(new Date(Date.parse(moment) - 1));
 

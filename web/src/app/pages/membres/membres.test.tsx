@@ -1,0 +1,126 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { AxiosError, type AxiosResponse, type InternalAxiosRequestConfig } from "axios";
+import { MemoryRouter } from "react-router-dom";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
+
+import { Router } from "@/app/router";
+import { apiClient } from "@/lib/apiClient";
+import type { Member } from "@/modules/secretariat/api";
+import type { MyRights } from "@/modules/socle/api";
+
+/** Écran Membres (EB-020), avec une API simulée. Personnes et commissions fictives. */
+
+const me = (part: string): MyRights => ({
+  user_id: "u0",
+  email: "fictif.a@manssuetude.com",
+  is_admin: false,
+  rights: [{ module: "secretariat", part, level: "read", commission_id: null }],
+  navigation: ["accueil", "plus"],
+  settings_tabs: [],
+});
+const MEMBER: Member = {
+  id: "m1",
+  first_name: "Fictive",
+  last_name: "Alpha",
+  avatar_url: null,
+  status: "active",
+  member_since: "2026-01-15T10:00:00Z",
+  is_admin: true,
+  commissions: [{ id: "c1", name: "Commission fictive", role: "leader" }],
+};
+
+const realAdapter = apiClient.defaults.adapter;
+let answers: Record<string, unknown>;
+let reads: { path: string; params: unknown }[];
+
+beforeEach(() => {
+  reads = [];
+  answers = {
+    "/me/droits": me("membres"),
+    "/me/notifications": { items: [], unread_count: 0 },
+    "/membres": {
+      items: [
+        MEMBER,
+        { ...MEMBER, id: "m2", last_name: "Bêta", status: "suspended", is_admin: false, commissions: [] },
+      ],
+      total: 30,
+      page: 1,
+      page_size: 25,
+    },
+    "/membres/export": new Blob(["fictif"]),
+  };
+  apiClient.defaults.adapter = async (config: InternalAxiosRequestConfig) => {
+    const path = (config.url ?? "").replace("/api/v1", "");
+    const reply = (status: number, data: unknown): AxiosResponse => ({
+      data,
+      status,
+      statusText: "",
+      headers: { "content-disposition": 'attachment; filename="membres-2026-12-30.xlsx"' },
+      config,
+    });
+    reads.push({ path, params: config.params });
+    if (path in answers) return reply(200, answers[path]);
+    throw new AxiosError("refus", "ERR_BAD_REQUEST", config, null, reply(404, { code: "introuvable", message: "" }));
+  };
+});
+
+afterEach(() => {
+  apiClient.defaults.adapter = realAdapter;
+  vi.restoreAllMocks();
+});
+
+function open(path: string) {
+  render(
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+      <MemoryRouter initialEntries={[path]}>
+        <Router />
+      </MemoryRouter>
+    </QueryClientProvider>,
+  );
+}
+const listReads = () => reads.filter((read) => read.path === "/membres").map((read) => read.params);
+
+test("liste : statut, commissions et administrateur", async () => {
+  open("/membres");
+  const table = within(await screen.findByTestId("membres-table"));
+  expect(table.getByText("Fictive Alpha")).toBeInTheDocument();
+  expect(table.getByText("Commission fictive (responsable)")).toBeInTheDocument();
+  expect(table.getByText("Administrateur")).toBeInTheDocument();
+  expect(table.getByText("Suspendu")).toBeInTheDocument();
+  expect(screen.getByText("30 membres")).toBeInTheDocument();
+});
+
+test("recherche, filtre et tri sont demandés à l'API et ramènent à la première page", async () => {
+  open("/membres");
+  await userEvent.click(await screen.findByRole("button", { name: "Page suivante" }));
+  await waitFor(() => expect(listReads().at(-1)).toEqual({ q: "", filtre: "tous", ordre: "asc", page: 2 }));
+  await userEvent.selectOptions(screen.getByLabelText("Afficher"), "suspendus");
+  await userEvent.selectOptions(screen.getByLabelText("Trier par nom"), "desc");
+  await userEvent.type(screen.getByLabelText("Rechercher par nom"), "alp");
+  await waitFor(() => expect(listReads().at(-1)).toEqual({ q: "alp", filtre: "suspendus", ordre: "desc", page: 1 }));
+});
+
+test("export : même recherche et même filtre que l'écran", async () => {
+  const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => undefined);
+  URL.createObjectURL = vi.fn(() => "blob:fictif");
+  URL.revokeObjectURL = vi.fn();
+  open("/membres");
+  await userEvent.selectOptions(await screen.findByLabelText("Afficher"), "actifs");
+  await userEvent.click(screen.getByRole("button", { name: "Exporter en Excel" }));
+  await waitFor(() => expect(click).toHaveBeenCalledTimes(1));
+  expect((click.mock.contexts[0] as HTMLAnchorElement).download).toBe("membres-2026-12-30.xlsx");
+  expect(reads.find((read) => read.path === "/membres/export")?.params).toEqual({
+    q: "",
+    filtre: "actifs",
+    ordre: "asc",
+  });
+});
+
+test("sans lecture des membres : page refusée, sans appel à l'API", async () => {
+  answers["/me/droits"] = me("documents");
+  open("/membres");
+  expect(await screen.findByRole("heading", { name: "Accès refusé" })).toBeInTheDocument();
+  expect(listReads()).toEqual([]);
+});

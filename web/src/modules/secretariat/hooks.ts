@@ -1,10 +1,20 @@
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 
-import { searchMembers } from "@/modules/secretariat/api";
+import { downloadMembers, fetchMembers, type MemberCriteria, searchMembers } from "@/modules/secretariat/api";
 
 export const SEARCH_MIN_LENGTH = 2;
 const TYPING_DELAY_MS = 300;
+
+/** Texte stable depuis 300 ms. */
+export function useSettled(text: string): string {
+  const [settled, setSettled] = useState(text);
+  useEffect(() => {
+    const timer = setTimeout(() => setSettled(text), TYPING_DELAY_MS);
+    return () => clearTimeout(timer);
+  }, [text]);
+  return settled;
+}
 
 /** Cherche 300 ms après la dernière frappe, à partir de 2 caractères. */
 export function useNameSearch<T>(
@@ -13,11 +23,7 @@ export function useNameSearch<T>(
   text: string,
 ) {
   const query = text.trim();
-  const [settled, setSettled] = useState(query);
-  useEffect(() => {
-    const timer = setTimeout(() => setSettled(query), TYPING_DELAY_MS);
-    return () => clearTimeout(timer);
-  }, [query]);
+  const settled = useSettled(query);
 
   const result = useQuery({
     queryKey: [...key, settled],
@@ -32,3 +38,13 @@ export function useNameSearch<T>(
 
 /** Recherche rapide d'un membre actif (EB-014). */
 export const useMemberSearch = (text: string) => useNameSearch(["membres", "recherche"], searchMembers, text);
+
+/** Une page de la liste (EB-020). La page précédente reste affichée pendant le chargement. */
+export const useMembers = (criteria: MemberCriteria & { page: number }) =>
+  useQuery({
+    queryKey: ["membres", "liste", criteria],
+    queryFn: ({ signal }) => fetchMembers(criteria, signal),
+    placeholderData: keepPreviousData,
+  });
+
+export const useDownloadMembers = () => useMutation({ mutationFn: downloadMembers });

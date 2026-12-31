@@ -9,3 +9,5 @@ stripe==11.4.1
 httpx==0.28.1
 # Notifications des appareils (EB-016) : chiffrement Web Push et signature VAPID.
 pywebpush==2.5.0
+# Export Excel de la liste des membres (EB-020).
+openpyxl==3.1.5
