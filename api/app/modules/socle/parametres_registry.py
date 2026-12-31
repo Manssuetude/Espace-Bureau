@@ -121,7 +121,6 @@ PLACES_PAR_DEFAUT = Setting(
     30,
     part="seances",
     help="Proposé à la création d'une séance, et modifiable pour chacune.",
-    pending="Sans effet pour l'instant : servira à la création des séances dans l'Espace Bureau.",
 )
 
 RAPPEL_CANDIDATURE_RESPONSABLE = Setting(
@@ -166,7 +165,6 @@ SETTINGS_LIST = (
         "Cette séance est complète. Contacte la commission Intégration.",
         part="seances",
         help="Affiché dans l'Espace Membre à la personne qui veut s'inscrire.",
-        pending="Sans effet pour l'instant : l'Espace Membre ne l'affiche pas encore.",
         read_by_em=True,
     ),
     Setting(

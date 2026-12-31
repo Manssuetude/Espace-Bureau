@@ -416,10 +416,10 @@ déjà appliquée n'est jamais modifiée ; supprimer ou renommer une colonne pre
 évolution sur les deux dépôts, **EM d'abord, puis EB**.
 
 Règle propre à l'EB : **les migrations EB ne touchent au schéma `public` que pour des droits
-(grants) et les triggers d'audit des 6 tables sensibles** (`users`, `commission_members`,
-`session_attendances`, `guest_decisions`, et depuis EB-010 `commissions` et
-`commission_permissions`, voir la
-[décision 0011](docs/decisions/0011-audit-et-acces-em.md)). Elles ne créent ni ne modifient jamais
+(grants) et les triggers d'audit de 16 tables** (`users`, `commission_members`,
+`session_attendances`, `guest_decisions`, `commissions`, `commission_permissions`, et depuis EB-025 les
+10 tables du domaine Séances, voir les décisions [0011](docs/decisions/0011-audit-et-acces-em.md) et
+[0020](docs/decisions/0020-domaine-seances.md)). Elles ne créent ni ne modifient jamais
 une table, une colonne ou une contrainte de `public` : si une migration EB en a besoin, l'évolution
 se fait d'abord dans l'EM, par Alembic.
 
@@ -482,11 +482,17 @@ where n.nspname in ('bureau', 'tresorerie') and c.relkind = 'v'
 union all
 select 'trigger audit absent', 'public.' || t
 from unnest(array['users', 'commission_members', 'session_attendances', 'guest_decisions', 'commissions',
-  'commission_permissions']) t
+  'commission_permissions', 'sessions', 'locations', 'themes', 'theme_proposal_windows', 'polls',
+  'poll_questions', 'poll_options', 'questionnaires', 'questionnaire_questions', 'questionnaire_options']) t
 where not exists (
   select 1 from pg_trigger g join pg_class c on c.oid = g.tgrelid
   where g.tgname = 'audit_row' and c.relnamespace = 'public'::regnamespace and c.relname = t
 )
+union all
+select 'trigger audit interdit (anonymat)', c.relname
+from pg_trigger g join pg_class c on c.oid = g.tgrelid join pg_proc p on p.oid = g.tgfoid
+where p.proname = 'audit_row' and c.relnamespace = 'public'::regnamespace
+  and c.relname in ('session_registrations', 'poll_votes', 'questionnaire_responses', 'questionnaire_answers')
 union all
 select 'compte objets', n.nspname || ' : ' || count(*) filter (where c.relkind = 'r') || ' tables, '
        || count(*) filter (where c.relkind = 'v') || ' vues'
@@ -494,7 +500,7 @@ from pg_class c join pg_namespace n on n.oid = c.relnamespace
 where n.nspname in ('bureau', 'tresorerie') group by n.nspname;
 ```
 
-Après EB-022, les comptes attendus sont `bureau : 19 tables, 7 vues` et
+Après EB-025, les comptes attendus sont `bureau : 21 tables, 8 vues` et
 `tresorerie : 21 tables, 9 vues`. Une migration qui ajoute des tables ou des vues met ces chiffres à
 jour dans la même PR.
 

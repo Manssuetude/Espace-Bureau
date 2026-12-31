@@ -1,7 +1,7 @@
 # API Séances : guide
 
 > Séances, événements, programme, ressources, commissions, Awards. En place : les commissions
-> (EB-010) et leurs candidatures (EB-023).
+> (EB-010), leurs candidatures (EB-023) et les séances (EB-025).
 
 Base : `/api/v1`
 
@@ -96,3 +96,66 @@ générale, il ne renvoie que la commission du droit. La ligne « Bureau » n'y 
 - **`applications_open`** : l'EM n'en tient pas compte avant EM-015.
 - **Admin actuel de l'EM** : il supprime encore un membre pour de bon et change `leader_id` sans
   toucher à l'équipe. Gérer les commissions dans l'EB.
+
+---
+
+## 2. Séances (EB-025)
+
+Écran « Séances » (`/seances`). Règles communes du domaine :
+[décision 0020](../../docs/decisions/0020-domaine-seances.md).
+
+| Route                           | Droit                          |
+| ------------------------------- | ------------------------------ |
+| `GET /seances`                  | `seances.seances` lecture      |
+| `GET /seances/{id}`             | `seances.seances` lecture      |
+| `GET /seances/formulaire`       | `seances.seances` modification |
+| `POST /seances`                 | `seances.seances` modification |
+| `PATCH /seances/{id}`           | `seances.seances` modification |
+| `POST /seances/{id}/annulation` | `seances.seances` modification |
+
+```json
+{
+  "title": "Séance fictive",
+  "theme": "Thème fictif",
+  "description": "",
+  "type": "group",
+  "date": "2027-02-01",
+  "start_time": "18:30",
+  "end_time": "20:30",
+  "is_online": false,
+  "location_id": null,
+  "max_participants": 30
+}
+```
+
+`PATCH` attend les mêmes champs, plus `reason`. `annulation` attend `reason`. `type` : `workshop`,
+`conference`, `group` ou `individual`.
+
+**Règles**
+
+- **État** : `upcoming`, `ongoing`, `completed` ou `cancelled`, calculé à l'heure de Paris par
+  `bureau.v_sessions`. L'état enregistré n'est qu'une copie pour l'EM.
+- **Inscrits** : comptés sur `session_registrations`. Un invité a `role = 'guest'`, toute autre personne
+  compte comme membre.
+- **Places** : 1 à 200, proposées par le paramètre `seances.places_par_defaut`. Jamais moins que
+  d'inscrits : la modification prend le même verrou que l'inscription dans l'EM.
+- **Date** : dans le futur, début et fin obligatoires. Une séance en cours se corrige sans changer
+  l'horaire. Une séance terminée ou annulée ne se modifie plus.
+- **Salle** : facultative. Une séance en ligne n'en a pas.
+- **Annulation** : jamais de suppression, et définitive. Les inscriptions restent. Chaque personne inscrite
+  reçoit une notification et un mail avec la raison.
+- **Mails d'annulation** : un seul envoi groupé, avant la réponse. Il s'arrête à 80 mails par jour, pour
+  garder 20 codes de connexion sur les 100 de Resend. `cancellation.not_mailed` nomme les personnes à
+  prévenir autrement. Hors production, seules les adresses `@manssuetude.com` et `@resend.dev` reçoivent.
+- **Journal** : une création reçoit une raison automatique. La raison d'une annulation est relue dans le
+  journal ; elle est vide si l'ancien admin de l'EM a annulé.
+
+**Erreurs** : `404 introuvable`, `409` (`seance_terminee`, `seance_annulee`, `places_insuffisantes`),
+`422` (`motif_obligatoire`, `donnees_invalides`).
+
+**Limites connues**
+
+- Une modification ne prévient pas les personnes inscrites.
+- L'EM garde sa liste en cache : un changement peut y mettre 5 minutes à apparaître.
+- Le programme (`session_objectives`) s'écrit dans l'EM.
+- Un loyer impayé ne bloque pas la création d'une séance.

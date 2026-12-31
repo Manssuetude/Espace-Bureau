@@ -23,6 +23,8 @@ Supabase.
 `public.users`, `public.commission_members`, `public.session_attendances` et
 `public.guest_decisions`. Depuis EB-010 (30/12/2026), il l'est aussi sur `public.commissions` et
 `public.commission_permissions` : l'EB les modifie, et une capacité donne des droits dans l'EM.
+Depuis EB-025 (31/12/2026), il l'est sur 10 tables du domaine Séances, jamais sur les inscriptions,
+les votes ni les réponses ([décision 0020](0020-domaine-seances.md)).
 Chaque API pose trois réglages pour la transaction, avec
 `set_config(nom, valeur, true)` :
 
