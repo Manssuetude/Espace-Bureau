@@ -18,6 +18,7 @@ ROUTES = [
     ("GET", "/invitations/seances", (READ, OTHER)),
     ("POST", "/invitations", (READ, OTHER)),
     ("POST", f"/invitations/{ID}/renvoi", (READ, OTHER)),
+    ("POST", f"/invitations/{ID}/annulation", (READ, OTHER)),
 ]
 INVITATION = InvitationRow(
     id=UUID(int=1),

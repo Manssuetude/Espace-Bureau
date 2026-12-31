@@ -28,6 +28,13 @@ def clean_email(value: str) -> str:
     return email
 
 
+def clean_reason(reason: str) -> str:
+    reason = reason.strip()
+    if not reason:
+        raise ApiError(422, "motif_obligatoire", "Indique la raison de ce changement.")
+    return reason
+
+
 class InvitationsService:
     def __init__(self, db: Session, user: CurrentUser, now: datetime) -> None:
         self.repository = InvitationsRepository(db)
@@ -92,6 +99,17 @@ class InvitationsService:
         ):
             raise ApiError(409, "lien_ferme", "Ce lien n'est plus valable : envoie une nouvelle invitation.")
         return invitation
+
+    def cancel(self, invitation_id: UUID, reason: str) -> None:
+        """Ferme un lien pas encore utilisé. Une invitation annulée ne compte plus dans la limite."""
+        self.begin(INVITATIONS, clean_reason(reason))
+        invitation = self.repository.find_invitation(invitation_id, lock=True)
+        if invitation is None:
+            raise not_found()
+        if invitation.status not in ("pending", "expired"):
+            raise ApiError(409, "invitation_fermee", "Cette invitation est déjà utilisée ou annulée.")
+        self.repository.cancel_invitation(invitation_id)
+        self.roles.commit()
 
     def remaining(self, email: str) -> int:
         return self.repository.count_remaining(email)

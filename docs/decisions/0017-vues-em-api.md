@@ -1,10 +1,10 @@
-# 0017 · L'Espace Membre lit 8 vues de l'EB avec em_api
+# 0017 · L'Espace Membre lit 9 vues de l'EB avec em_api
 
 - **Statut :** acceptée ; complète la [décision 0011](0011-audit-et-acces-em.md) et y remplace, pour
   l'API EM, le rôle `postgres`
 - **Date :** 2026-12-29, complétée le 2026-12-30 (EB-015 : `bureau.v_parametres_em`) et le 2026-12-31
   (EB-025 : `bureau.v_annulations_seances` ; EB-024 : `bureau.v_vitrines_commissions` et
-  `bureau.v_objectifs_commissions`)
+  `bureau.v_objectifs_commissions` ; EB-112 : `bureau.v_refus_invitations`)
 - **Décideurs :** Wilfried
 
 ## Contexte
@@ -20,10 +20,10 @@ toutes leurs colonnes. C'est ce qu'on refuse.
 
 ## Décision
 
-`em_api` lit 8 vues, et rien d'autre de `bureau` ni de `tresorerie`
+`em_api` lit 9 vues, et rien d'autre de `bureau` ni de `tresorerie`
 (`supabase/migrations/202612291800_vues_em_api.sql`, EB-108, et
-`202612302200_parametres_em.sql`, EB-015, `202612311500_annulations_seances.sql`, EB-025, et
-`202612312000_vitrine_commissions.sql`, EB-024) :
+`202612302200_parametres_em.sql`, EB-015, `202612311500_annulations_seances.sql`, EB-025,
+`202612312000_vitrine_commissions.sql`, EB-024, et `202701010000_demandes_invitation.sql`, EB-112) :
 
 - `tresorerie.v_situation_membre`, `tresorerie.v_mois_dus`, `tresorerie.v_historique_cotisations` ;
 - `bureau.v_public_bureau` ;
@@ -33,27 +33,30 @@ toutes leurs colonnes. C'est ce qu'on refuse.
   annulée. L'auteur reste dans `bureau.session_cancellations`, que l'EM ne lit pas ;
 - `bureau.v_vitrines_commissions` : ce que fait la commission et ses médias (liens Drive) ;
 - `bureau.v_objectifs_commissions` : année, objectif et état, sans le bilan ni l'auteur. Les deux vues
-  s'arrêtent aux commissions actives.
+  s'arrêtent aux commissions actives ;
+- `bureau.v_refus_invitations` : demande d'invitation, raison et date du refus, sans l'auteur. L'EM ne montre
+  à un membre que ses propres demandes.
 
-Ces 8 vues sont en `security_invoker = false` (« security definer ») : elles lisent leurs tables
+Ces 9 vues sont en `security_invoker = false` (« security definer ») : elles lisent leurs tables
 avec les droits de leur propriétaire, `postgres`. `em_api` reçoit USAGE sur les deux schémas, SELECT
-sur les 8 vues et EXECUTE sur `bureau.today_paris()`, car une fonction appelée par une vue est
+sur les 9 vues et EXECUTE sur `bureau.today_paris()`, car une fonction appelée par une vue est
 toujours exécutée avec les droits du lecteur. `anon`, `authenticated` et `public` n'ont aucun droit
 dessus. Toutes les autres vues restent en `security_invoker = true`.
 
 ```mermaid
 flowchart LR
-  EM[API EM] -->|em_api, SELECT| V[8 vues en security definer]
+  EM[API EM] -->|em_api, SELECT| V[9 vues en security definer]
   V -->|droits de postgres| T[tables bureau, tresorerie, public.users]
   EM -. refusé .-> T
   X[anon, authenticated] -. aucun droit .-> V
 ```
 
-À retenir : la base limite **ce que** l'EM peut lire (les colonnes de 8 vues), pas **de qui**. Les
+À retenir : la base limite **ce que** l'EM peut lire (les colonnes de 9 vues), pas **de qui**. Les
 3 vues de `tresorerie` contiennent tous les membres : **l'API EM les filtre toujours sur le membre
-connecté**. Les 5 vues de `bureau` sont les mêmes pour tous.
+connecté**. Parmi les 6 vues de `bureau`, `v_refus_invitations` se
+filtre aussi sur le membre qui a fait la demande ; les 5 autres sont les mêmes pour tous.
 
-**Alerte attendue.** Le Security Advisor de Supabase signale ces 8 vues (« Security Definer View »,
+**Alerte attendue.** Le Security Advisor de Supabase signale ces 9 vues (« Security Definer View »,
 `security_definer_view`). C'est voulu : ne pas les repasser en `security_invoker = true`, l'EM ne
 les lirait plus. La même alerte sur **toute autre vue** est une anomalie à corriger.
 
@@ -71,8 +74,8 @@ les lirait plus. La même alerte sur **toute autre vue** est une anomalie à cor
 ## Conséquences
 
 - Le filtre sur le membre connecté reste une règle de l'API EM, avec un test côté EM.
-- Ajouter une colonne à l'une de ces 8 vues, c'est la montrer à l'EM : à décider comme tel.
-- Un `create or replace view` sur l'une des 8 vues doit garder `with (security_invoker = false)` ;
+- Ajouter une colonne à l'une de ces 9 vues, c'est la montrer à l'EM : à décider comme tel.
+- Un `create or replace view` sur l'une des 9 vues doit garder `with (security_invoker = false)` ;
   sur toute autre vue, `with (security_invoker = true)`. Sans l'option, Postgres revient au mode
   par défaut, `false`.
 - Le filtre « attribution en cours » est écrit dans `v_active_role_assignments` et dans

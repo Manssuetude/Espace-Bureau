@@ -18,6 +18,7 @@ from app.modules.integration.invitations_schemas import (
 from app.modules.integration.invitations_services import InvitationsService
 from app.modules.integration.mails import InvitationMailer, get_invitation_mailer
 from app.modules.integration.services import INVITATIONS
+from app.modules.socle.roles_schemas import ReasonIn
 
 router = APIRouter(prefix="/invitations", tags=["integration"])
 
@@ -67,3 +68,9 @@ def resend(
 ) -> SentInvitationRead:
     """Renvoie le même lien, par exemple après un mail en échec."""
     return send(service, service.resend(invitation_id), mail)
+
+
+@router.post("/{invitation_id}/annulation", status_code=204, dependencies=[Depends(can_invite)])
+def cancel(invitation_id: UUID, body: ReasonIn, service: InvitationsService = Depends(get_invitations_service)) -> None:
+    """La personne n'est pas prévenue : son lien ne marche plus."""
+    service.cancel(invitation_id, body.reason)

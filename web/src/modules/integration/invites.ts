@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiClient } from "@/lib/apiClient";
 import { useNameSearch } from "@/modules/secretariat/hooks";
 
-/** Invités (EB-035, EB-038, EB-113) et invitations (EB-037). Les décisions passent par ChangeModal. */
+/** Invités (EB-035, EB-038, EB-113), invitations (EB-037) et demandes des membres (EB-112). Les décisions passent par ChangeModal. */
 
 export interface GuestSummary {
   id: string;
@@ -119,6 +119,40 @@ export function useSendInvitation() {
       "resend" in target
         ? (await apiClient.post<SentInvitation>(`${INVITATIONS}/${target.resend}/renvoi`, {})).data
         : (await apiClient.post<SentInvitation>(INVITATIONS, target)).data,
+    onSuccess: () => void queryClient.invalidateQueries(),
+  });
+}
+
+/** Demande faite par un membre dans l'Espace Membre (EB-112). */
+export interface InvitationRequest {
+  id: string;
+  email: string;
+  full_name: string;
+  reason: string;
+  status: "pending" | "approved" | "rejected";
+  session_title: string;
+  session_date: string | null;
+  is_session_open: boolean;
+  requested_by_name: string;
+  created_at: string | null;
+  reviewed_at: string | null;
+  reviewed_by_name: string | null;
+  refusal_reason: string | null;
+}
+
+const REQUESTS = "/api/v1/demandes-invitation";
+
+export const useInvitationRequests = () =>
+  useQuery({
+    queryKey: ["demandes-invitation"],
+    queryFn: async () => (await apiClient.get<InvitationRequest[]>(REQUESTS)).data,
+  });
+
+/** Crée et envoie l'invitation. Un refus de l'API laisse la demande en attente. */
+export function useAcceptRequest() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (id: string) => (await apiClient.post<SentInvitation>(`${REQUESTS}/${id}/acceptation`, {})).data,
     onSuccess: () => void queryClient.invalidateQueries(),
   });
 }

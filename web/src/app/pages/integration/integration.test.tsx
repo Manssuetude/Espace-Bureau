@@ -46,7 +46,23 @@ const LINK = {
   created_at: null,
   created_by_name: "Fictif A",
 };
+const REQUEST = {
+  id: "d1",
+  email: "amie@example.test",
+  full_name: "Fictive Amie",
+  reason: "Raison du membre",
+  status: "pending",
+  session_title: "Séance pleine",
+  session_date: "2027-02-01",
+  is_session_open: true,
+  requested_by_name: "Fictif Membre",
+  created_at: "2026-12-30T10:00:00Z",
+  reviewed_at: null,
+  reviewed_by_name: null,
+  refusal_reason: null,
+};
 const api = fakeApi(() => ({
+  "/demandes-invitation": [REQUEST, { ...REQUEST, id: "d2", full_name: "Fictif Tardif", is_session_open: false }],
   "/me/droits": me("invitations"),
   "/invites": [GUEST],
   "/invites/g1": DETAIL,
@@ -104,11 +120,61 @@ test("valider comme membre ramène à la liste ; lever la limite demande une rai
   ]);
 });
 
-test("sans le droit : pas d'écran, et pas de bouton en lecture", async () => {
+test("avec les seules demandes : ni liste ni fiche d'invité", async () => {
   api.answers["/me/droits"] = me("demandes");
   open("/integration");
+  expect((await screen.findAllByText("Fictive Amie")).length).toBeGreaterThan(0);
+  expect(screen.queryByRole("link", { name: "À valider" })).not.toBeInTheDocument();
+  expect(api.reads).not.toContain("/invites");
+});
+
+test("sans le droit : pas d'écran", async () => {
+  api.answers["/me/droits"] = me("autre");
+  open("/integration/demandes");
   expect(await screen.findByRole("heading")).toBeInTheDocument();
-  expect(screen.queryByText("Fictive Invitée")).not.toBeInTheDocument();
+  expect(api.reads).not.toContain("/demandes-invitation");
+});
+
+test("accepter une demande envoie l'invitation ; un refus de l'API la laisse en attente", async () => {
+  api.answers["/me/droits"] = me("demandes");
+  api.reply = { id: "i9", email_status: "sent", remaining: 1 };
+  open("/integration/demandes");
+  const accept = async () =>
+    userEvent.click((await screen.findAllByRole("button", { name: /^Accepter la demande pour Fictive Amie/ }))[0]);
+  await accept();
+  expect(await screen.findByText("Invitation envoyée à amie@example.test")).toBeInTheDocument();
+  expect(api.writes[0].call).toBe("post /demandes-invitation/d1/acceptation");
+  api.refusal = { code: "limite_atteinte", message: "Limite atteinte fictive." };
+  await accept();
+  expect(await screen.findByText("Limite atteinte fictive.")).toBeInTheDocument();
+  // Séance passée : la demande ne peut plus qu'être refusée.
+  expect(screen.queryByRole("button", { name: /^Accepter la demande pour Fictif Tardif/ })).not.toBeInTheDocument();
+});
+
+test("refuser une demande exige une raison, montrée au membre", async () => {
+  api.answers["/me/droits"] = me("demandes");
+  open("/integration/demandes");
+  await userEvent.click((await screen.findAllByRole("button", { name: /^Refuser la demande pour Fictive Amie/ }))[0]);
+  expect(dialog().getByText(/^Envoyée à Fictif Membre/)).toBeInTheDocument();
+  await submit("Refuser la demande");
+  expect(api.writes).toEqual([]);
+  await fill(/^Raison/, "Raison fictive");
+  await submit("Refuser la demande");
+  await waitFor(() =>
+    expect(api.writes).toEqual([{ call: "post /demandes-invitation/d1/refus", body: { reason: "Raison fictive" } }]),
+  );
+});
+
+test("annuler un lien, même expiré, exige une raison", async () => {
+  open("/integration");
+  await userEvent.click(
+    (await screen.findAllByRole("button", { name: "Annuler l'invitation de expiree@example.test" }))[0],
+  );
+  await fill(/^Raison/, "Adresse fausse");
+  await submit("Annuler l'invitation");
+  await waitFor(() =>
+    expect(api.writes).toEqual([{ call: "post /invitations/i2/annulation", body: { reason: "Adresse fausse" } }]),
+  );
 });
 
 test("lecture seule : aucun bouton", async () => {
@@ -169,7 +235,7 @@ test("renvoyer le mail, sauf pour un lien expiré", async () => {
   await userEvent.click((await screen.findAllByRole("button", { name: /^Renvoyer le mail à sans/ }))[0]);
   expect(await screen.findByText("Invitation envoyée à sans.reponse@example.test")).toBeInTheDocument();
   expect(api.writes[0].call).toBe("post /invitations/i1/renvoi");
-  expect(screen.queryByRole("button", { name: /expiree/ })).not.toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: /^Renvoyer.*expiree/ })).not.toBeInTheDocument();
 });
 
 test("recherche rapide d'un invité, par le nom ou la séance", async () => {

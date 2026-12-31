@@ -300,14 +300,15 @@ NotificationRepository(db).create(user_id, "commissions", "mon_type", "Titre", "
   les deux. La page commence par `/` : l'adresse d'un site est refusée.
 - `source_app` vaut toujours `eb`. `email_priority` et `email_expires_at` seront remplies avec COM-014.
 
-| Notification                 | S'affiche dans                      |
-| ---------------------------- | ----------------------------------- |
-| Décision sur une candidature | EM                                  |
-| Séance annulée               | EM                                  |
-| Invité devenu membre         | EM                                  |
-| Rappel de candidature        | EB (responsable, Bureau), EM (vice) |
-| Invités en attente           | EB (qui modifie les invitations)    |
-| Responsable ou vice suspendu | EB (admins)                         |
+| Notification                       | S'affiche dans                      |
+| ---------------------------------- | ----------------------------------- |
+| Décision sur une candidature       | EM                                  |
+| Séance annulée                     | EM                                  |
+| Invité devenu membre               | EM                                  |
+| Réponse à une demande d'invitation | EM                                  |
+| Rappel de candidature              | EB (responsable, Bureau), EM (vice) |
+| Invités en attente                 | EB (qui modifie les invitations)    |
+| Responsable ou vice suspendu       | EB (admins)                         |
 
 **Erreurs** : `401 non_connecte`, `403 acces_refuse`, `404 introuvable` (inconnue, à quelqu'un d'autre
 ou visible seulement dans l'EM), `422 donnees_invalides`.
