@@ -1,7 +1,7 @@
 # API Secrétariat : guide
 
 > Membres, documents et comptes rendus du Bureau. En place : la recherche rapide d'un membre (EB-014) et la
-> liste des membres (EB-020).
+> liste des membres (EB-020) et leur fiche (EB-021).
 
 Base : `/api/v1`
 
@@ -11,10 +11,12 @@ Toutes les routes exigent une session (`eb_session`), voir [`SOCLE_API.md`](SOCL
 
 ## Droits
 
-| Action                                | Module        | Niveau requis      |
-| ------------------------------------- | ------------- | ------------------ |
-| Rechercher un membre                  | `secretariat` | `membres`, lecture |
-| Voir la liste des membres, l'exporter | `secretariat` | `membres`, lecture |
+| Action                                | Module        | Niveau requis                               |
+| ------------------------------------- | ------------- | ------------------------------------------- |
+| Rechercher un membre                  | `secretariat` | `membres`, lecture                          |
+| Voir la liste des membres, l'exporter | `secretariat` | `membres`, lecture                          |
+| Ouvrir la fiche d'un membre           | `secretariat` | `membres`, lecture                          |
+| Voir ses coordonnées                  | `secretariat` | `membres` ou `statut_membres`, modification |
 
 ---
 
@@ -71,3 +73,17 @@ Recherche rapide d'un membre par son nom, depuis l'en-tête de l'app. Lecture se
   Aucune coordonnée, ni à l'écran ni dans le fichier : la requête ne les lit pas.
 - **Administrateur** : rôle admin de l'EB en cours. Les anciens rôles admin de l'EM ne comptent pas.
 - **Excel** : chaque texte reste du texte. Un nom qui commence par `=` ne devient pas une formule.
+
+---
+
+## 3. `GET /api/v1/membres/{id}` (EB-021)
+
+Les champs de la liste, plus `former_commissions` (lignes fermées) et `contact`.
+
+- **Coordonnées** : `contact` porte les deux mails, le téléphone et l'adresse. Tout le Bureau lit la
+  liste des membres ; les coordonnées demandent en plus la modification de `membres` ou de
+  `statut_membres` (par défaut : admin, président, secrétaire, responsable de l'Intégration). Sinon
+  `contact` est vide et la requête ne les lit pas.
+- **Lecture seule** : aucune route de l'EB ne les modifie. Seul le membre le fait, dans l'EM.
+- **Jamais renvoyés** : date de naissance et contact d'urgence.
+- **Erreurs** : `404 introuvable`, aussi pour un invité.

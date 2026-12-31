@@ -11,11 +11,12 @@ import {
   ViceModal,
 } from "@/app/pages/commissions/modals";
 import { ActionsTab, CapabilitiesTab, ObjectivesTab } from "@/app/pages/commissions/readTabs";
+import { canRead } from "@/app/navigation";
 import { NotFoundPage } from "@/app/pages/MessagePages";
 import { BACK_LINK, formatMoment, fullName } from "@/app/pages/roles/labels";
 import { Badge, Banner, Button, ErrorState, LoadingState, TabPanel, Tabs } from "@/components/common";
 import { type CommissionDetail, type TeamMember, type TeamRole, useCommission } from "@/modules/seances/commissions";
-import { apiErrorCode, apiErrorMessage } from "@/modules/socle/api";
+import { apiErrorCode, apiErrorMessage, type MyRights } from "@/modules/socle/api";
 
 const ROLE_LABELS: Record<TeamRole, string> = {
   leader: "Responsable",
@@ -59,13 +60,14 @@ function LeaderNotice({ commission, isAdmin }: { commission: CommissionDetail; i
   );
 }
 
-function TeamTab({ commission, open, isAdmin }: TabProps & { isAdmin: boolean }) {
+function TeamTab({ commission, open, rights }: TabProps & { rights: MyRights }) {
+  const canOpenMember = canRead(rights, "secretariat", ["membres"]);
   const { team, former_members: former, permissions, leader } = commission;
   const editable = !commission.is_archived;
   return (
     <>
       <div className="mt-4 space-y-3">
-        <LeaderNotice commission={commission} isAdmin={isAdmin} />
+        <LeaderNotice commission={commission} isAdmin={rights.is_admin} />
         {editable && (permissions.edit || permissions.manage_team) && (
           <div className="flex flex-wrap gap-3">
             {permissions.edit && (
@@ -94,7 +96,9 @@ function TeamTab({ commission, open, isAdmin }: TabProps & { isAdmin: boolean })
         <ul aria-label="Équipe" className={LIST}>
           {team.map((member) => (
             <li key={member.id} className="flex min-h-target flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2 text-sm">
-              <span className="font-semibold">{fullName(member)}</span>
+              <span className="font-semibold">
+                {canOpenMember ? <Link to={`/membres/${member.user_id}`}>{fullName(member)}</Link> : fullName(member)}
+              </span>
               {member.role !== "member" && <Badge tone="primary">{ROLE_LABELS[member.role]}</Badge>}
               <span className="text-ui-text-muted">depuis le {formatMoment(member.joined_at)}</span>
               {editable && permissions.manage_team && member.user_id !== leader?.user_id && (
@@ -184,7 +188,7 @@ function SettingsTab({ commission, open }: TabProps) {
 }
 
 /** Fiche d'une commission. Un onglet dont la personne n'a pas le droit n'est pas montré. */
-export function CommissionPage({ isAdmin }: { isAdmin: boolean }) {
+export function CommissionPage({ rights }: { rights: MyRights }) {
   const { commissionId = "" } = useParams();
   const [params, setParams] = useSearchParams();
   const [modal, setModal] = useState<Open>(null);
@@ -243,7 +247,7 @@ export function CommissionPage({ isAdmin }: { isAdmin: boolean }) {
         onChange={(value) => setParams(value === "equipe" ? {} : { onglet: value }, { replace: true })}
       />
       <TabPanel id="commission" value={tab}>
-        {tab === "equipe" && <TeamTab commission={data} open={setModal} isAdmin={isAdmin} />}
+        {tab === "equipe" && <TeamTab commission={data} open={setModal} rights={rights} />}
         {tab === "candidatures" && <ApplicationsTab commission={data} />}
         {tab === "actions" && <ActionsTab id={data.id} />}
         {tab === "objectifs" && <ObjectivesTab id={data.id} />}

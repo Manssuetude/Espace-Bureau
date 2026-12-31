@@ -34,7 +34,7 @@ function pageOf(entry: NavigationEntry, rights: MyRights): ReactNode {
     return <CommissionsPage rights={rights} />;
   }
   if (entry.id === "membres") {
-    return <MembersPage />;
+    return <MembersPage rights={rights} />;
   }
   if (entry.id === "journal") {
     return <JournalPage />;

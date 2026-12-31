@@ -98,7 +98,7 @@ export function CommissionsPage({ rights }: { rights: MyRights }) {
   return (
     <Routes>
       <Route index element={<CommissionList canCreate={canWrite(rights, "seances", "commissions")} />} />
-      <Route path=":commissionId" element={<CommissionPage isAdmin={rights.is_admin} />} />
+      <Route path=":commissionId" element={<CommissionPage rights={rights} />} />
       <Route path="*" element={<NotFoundPage />} />
     </Routes>
   );

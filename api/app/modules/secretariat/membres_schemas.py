@@ -1,4 +1,4 @@
-"""Schémas Pydantic de l'écran Membres (EB-020)."""
+"""Schémas Pydantic des écrans Membres (EB-020, EB-021)."""
 
 from datetime import datetime
 from enum import StrEnum
@@ -43,3 +43,29 @@ class MembersPageRead(BaseModel):
     total: int
     page: int
     page_size: int
+
+
+class FormerCommissionRead(BaseModel):
+    id: UUID
+    commission_id: UUID
+    name: str
+    role: Literal["leader", "vice", "member"]
+    joined_at: datetime
+    left_at: datetime
+
+
+class ContactRead(BaseModel):
+    """Coordonnées, en lecture seule : seul le membre les modifie, dans l'Espace Membre."""
+
+    email: str
+    personal_email: str | None
+    phone: str | None
+    address: str | None
+    postal_code: str | None
+    city: str | None
+
+
+class MemberDetailRead(MemberRead):
+    former_commissions: list[FormerCommissionRead]
+    # Vide pour qui n'a pas à contacter les membres.
+    contact: ContactRead | None

@@ -7,10 +7,10 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
 import { Router } from "@/app/router";
 import { apiClient } from "@/lib/apiClient";
-import type { Member } from "@/modules/secretariat/api";
+import type { Member, MemberDetail } from "@/modules/secretariat/api";
 import type { MyRights } from "@/modules/socle/api";
 
-/** Écran Membres (EB-020), avec une API simulée. Personnes et commissions fictives. */
+/** Écran Membres (EB-020) et fiche (EB-021), avec une API simulée. Personnes et commissions fictives. */
 
 const me = (part: string): MyRights => ({
   user_id: "u0",
@@ -31,6 +31,28 @@ const MEMBER: Member = {
   commissions: [{ id: "c1", name: "Commission fictive", role: "leader" }],
 };
 
+const DETAIL: MemberDetail = {
+  ...MEMBER,
+  former_commissions: [
+    {
+      id: "l1",
+      commission_id: "c2",
+      name: "Ancienne fictive",
+      role: "vice",
+      joined_at: "2026-02-01T10:00:00Z",
+      left_at: "2026-03-01T10:00:00Z",
+    },
+  ],
+  contact: {
+    email: "fictive@example.test",
+    personal_email: null,
+    phone: "0600000000",
+    address: "1 rue Fictive",
+    postal_code: "00000",
+    city: "Ville",
+  },
+};
+
 const realAdapter = apiClient.defaults.adapter;
 let answers: Record<string, unknown>;
 let reads: { path: string; params: unknown }[];
@@ -49,6 +71,7 @@ beforeEach(() => {
       page: 1,
       page_size: 25,
     },
+    "/membres/m1": DETAIL,
     "/membres/export": new Blob(["fictif"]),
   };
   apiClient.defaults.adapter = async (config: InternalAxiosRequestConfig) => {
@@ -123,4 +146,31 @@ test("sans lecture des membres : page refusée, sans appel à l'API", async () =
   open("/membres");
   expect(await screen.findByRole("heading", { name: "Accès refusé" })).toBeInTheDocument();
   expect(listReads()).toEqual([]);
+});
+
+test("un clic sur un nom ouvre la fiche, coordonnées en lecture seule", async () => {
+  open("/membres");
+  // Le nom est rendu deux fois : tableau et cartes du téléphone.
+  await userEvent.click((await screen.findAllByRole("link", { name: "Fictive Alpha" }))[0]!);
+  expect(await screen.findByRole("heading", { name: "Fictive Alpha" })).toBeInTheDocument();
+  expect(screen.getByRole("tab", { name: "Profil" })).toBeInTheDocument();
+  const page = within(screen.getByRole("main"));
+  expect(page.getByText("0600000000")).toBeInTheDocument();
+  expect(page.getByText("1 rue Fictive, 00000 Ville")).toBeInTheDocument();
+  expect(page.getByText(/Ancienne fictive, Vice-responsable/)).toBeInTheDocument();
+  expect(page.queryByRole("textbox")).not.toBeInTheDocument();
+  expect(page.queryByRole("button")).not.toBeInTheDocument();
+});
+
+test("fiche sans droit sur les coordonnées", async () => {
+  answers["/membres/m1"] = { ...DETAIL, contact: null };
+  open("/membres/m1");
+  await screen.findByRole("heading", { name: "Fictive Alpha" });
+  expect(screen.queryByText("Coordonnées")).not.toBeInTheDocument();
+  expect(screen.queryByRole("link", { name: "Voir ses rôles et son historique" })).not.toBeInTheDocument();
+});
+
+test("fiche inconnue", async () => {
+  open("/membres/m9");
+  expect(await screen.findByRole("heading", { name: /introuvable/i })).toBeInTheDocument();
 });

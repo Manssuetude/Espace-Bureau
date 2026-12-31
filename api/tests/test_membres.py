@@ -12,7 +12,7 @@ from app.core.security import CurrentUser, Right, get_current_user
 from app.main import app
 from app.modules.secretariat.membres_export import members_workbook
 from app.modules.secretariat.membres_repositories import COLUMNS, FILTERS, MEMBERS, MemberRow
-from app.modules.secretariat.membres_routes import get_members_repository
+from app.modules.secretariat.membres_routes import get_members_repository, router
 from app.modules.secretariat.membres_schemas import MemberFilter
 
 URL = "/api/v1/membres"
@@ -121,3 +121,21 @@ def test_excel_sans_formule_et_date_de_paris():
 
 def test_excel_sans_membre():
     assert load_workbook(BytesIO(members_workbook([]))).active.max_row == 1
+
+
+# -- Fiche (EB-021) -----------------------------------------------------------------------------
+
+
+def test_fiche_sans_connexion_ou_sans_droit(repository: FakeRepository):
+    path = f"{URL}/{UUID(int=1)}"
+    assert TestClient(app).get(path).status_code == 401
+    assert client_with(Right("secretariat", "statut_membres", "write")).get(path).status_code == 403
+
+
+def test_aucune_route_ne_modifie_les_coordonnees():
+    schemas = [
+        field.type_.__name__ for route in router.routes if (field := getattr(route, "body_field", None)) is not None
+    ]
+    fields = {"email", "personal_email", "phone", "address", "postal_code", "city"}
+    models = [route.body_field.type_.model_fields for route in router.routes if getattr(route, "body_field", None)]
+    assert [name for name, model in zip(schemas, models, strict=True) if fields & set(model)] == []

@@ -209,6 +209,7 @@ test("recherche : un seul appel après la frappe, nom et commissions affichés",
   await userEvent.type(await screen.findByRole("searchbox", { name: "Rechercher un membre" }), "elo");
   expect(await screen.findByText("Fictive Éloïse")).toBeInTheDocument();
   expect(screen.getByText("Commission fictive")).toBeInTheDocument();
+  expect(screen.getByRole("link", { name: /Fictive Éloïse/ })).toHaveAttribute("href", "/membres/m1");
   const searches = requests.filter((config) => config.url === "/api/v1/membres/recherche");
   expect(searches.map((config) => config.params)).toEqual([{ q: "elo" }]);
 });
