@@ -92,16 +92,11 @@ class AttendanceRepository:
             {"session": session_id, "people": user_ids, "method": method, "actor": actor_id},
         )
 
-    def find_method(self, session_id: UUID, user_id: UUID) -> str | None:
-        """Vide : pas présente."""
-        return self.db.execute(
-            text("select method from public.session_attendances where session_id = :session and user_id = :user"),
-            {"session": session_id, "user": user_id},
-        ).scalar_one_or_none()
-
-    def remove(self, session_id: UUID, user_id: UUID) -> None:
-        """Le trigger d'audit garde la ligne supprimée. Une des deux seules suppressions d'eb_api (décision 0012)."""
-        self.db.execute(
+    def remove(self, session_id: UUID, user_id: UUID) -> bool:
+        """Faux si la personne n'était pas présente. Le trigger d'audit garde la ligne supprimée. Une des deux seules
+        suppressions d'eb_api (décision 0012)."""
+        result = self.db.execute(
             text("delete from public.session_attendances where session_id = :session and user_id = :user"),
             {"session": session_id, "user": user_id},
         )
+        return result.rowcount > 0

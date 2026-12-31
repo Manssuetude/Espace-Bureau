@@ -71,5 +71,5 @@ droits sont limités table par table. Le rôle `postgres` reste réservé aux mi
 - L'API EM n'est pas concernée : elle garde sa propre connexion.
 - Deux exceptions, et aucune autre : DELETE sur `public.push_subscriptions` (EB-016,
   [décision 0018](0018-notifications-appareils.md)) et, depuis le 31/12/2026, sur `public.session_attendances`
-  (EB-029), pour retirer une présence enregistrée par erreur. L'API demande une raison, et la ligne supprimée
+  (EB-029), pour retirer une présence enregistrée à tort, scan du QR compris. L'API demande une raison, et la ligne supprimée
   reste dans `bureau.audit_log`.

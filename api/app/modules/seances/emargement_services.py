@@ -80,12 +80,9 @@ class AttendanceService(SeancesWriter):
         self.commit()
 
     def remove(self, session_id: UUID, user_id: UUID, reason: str) -> None:
-        """Présence cochée ou ajoutée par erreur. L'inscription reste, et la ligne supprimée aussi, au journal."""
+        """Présence saisie par erreur, ou scan d'une photo du code par un absent. L'inscription reste, et le journal
+        garde la ligne supprimée."""
         self._begin_on(session_id, reason)
-        method = self.repository.find_method(session_id, user_id)
-        if method is None:
+        if not self.repository.remove(session_id, user_id):
             raise ApiError(409, "pas_present", "Cette personne n'est pas notée présente. Recharge la page.")
-        if method == "qr":
-            raise ApiError(409, "presence_scannee", "Cette personne a scanné le QR code : sa présence reste.")
-        self.repository.remove(session_id, user_id)
         self.commit()

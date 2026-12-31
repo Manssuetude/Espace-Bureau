@@ -167,7 +167,7 @@ function Missing({
   );
 }
 
-/** `onRemove` absent : lecture seule. Un scan ne se retire pas. */
+/** `onRemove` absent : lecture seule. */
 function Present({ people, onRemove }: { people: Attendee[]; onRemove?: (person: Attendee) => void }) {
   if (people.length === 0) return <p className="text-sm text-ui-text-muted">Personne pour l'instant.</p>;
   return (
@@ -180,7 +180,7 @@ function Present({ people, onRemove }: { people: Attendee[]; onRemove?: (person:
             {person.recorded_at && formatMoment(person.recorded_at)}
             {person.recorded_by_name && ` par ${person.recorded_by_name}`}
           </span>
-          {onRemove && person.method !== "qr" && (
+          {onRemove && (
             <Button
               variant="ghost"
               size="sm"

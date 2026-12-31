@@ -87,12 +87,13 @@ test("ajouter une personne venue sans inscription", async () => {
   );
 });
 
-test("retirer une présence cochée par erreur, avec une raison, mais pas un scan", async () => {
+test("retirer une présence, scan compris, avec une raison", async () => {
   const checked = person("u4", "Delta", { method: "manual", recorded_at: "2027-01-10T19:00:00Z" });
   api.answers["/seances/s1/presences"] = { can_record: true, people: [...PEOPLE, checked] };
   open(URL);
-  await click("Retirer la présence de Fictif Delta");
-  expect(screen.queryByRole("button", { name: "Retirer la présence de Fictif Gamma" })).not.toBeInTheDocument();
+  expect(await screen.findByRole("button", { name: "Retirer la présence de Fictif Delta" })).toBeInTheDocument();
+  // Gamma a scanné le QR code.
+  await click("Retirer la présence de Fictif Gamma");
   await submit("Retirer");
   expect(dialog().getByText("Indique la raison de ce changement.")).toBeInTheDocument();
   expect(api.writes).toEqual([]);
@@ -100,7 +101,7 @@ test("retirer une présence cochée par erreur, avec une raison, mais pas un sca
   await submit("Retirer");
   await waitFor(() =>
     expect(api.writes).toEqual([
-      { call: "post /seances/s1/presences/retrait", body: { user_id: "u4", reason: "Erreur fictive" } },
+      { call: "post /seances/s1/presences/retrait", body: { user_id: "u3", reason: "Erreur fictive" } },
     ]),
   );
 });

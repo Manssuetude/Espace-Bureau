@@ -247,8 +247,8 @@ par : EB. Lue par : EM (API seulement).
 
 **session_attendances** : Présences aux séances. Écrite par : EM (scan
 qr), EB (manual, on_site). Lue par : EM, EB. L'EB supprime la ligne d'une
-présence manual ou on_site saisie par erreur, avec une raison ; la ligne
-supprimée reste dans bureau.audit_log.
+présence enregistrée à tort (qr, manual ou on_site), avec une raison ; la
+ligne supprimée reste dans bureau.audit_log.
 
 - **session_id** : Séance
 - **user_id** : Présent (membre ou invité)

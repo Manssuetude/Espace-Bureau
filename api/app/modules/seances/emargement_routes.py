@@ -61,5 +61,5 @@ def add_on_site(session_id: UUID, body: OnSiteIn, service: AttendanceService = D
 def remove_attendance(
     session_id: UUID, body: RemovalIn, service: AttendanceService = Depends(get_attendance_service)
 ) -> None:
-    """Présence enregistrée par erreur. Pas un scan."""
+    """Quelle que soit la saisie : à la main, sur place ou par QR code."""
     service.remove(session_id, body.user_id, body.reason)

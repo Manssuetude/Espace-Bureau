@@ -1,5 +1,5 @@
 -- =============================================================================
--- EB-029 : eb_api retire une présence enregistrée par erreur
+-- EB-029 : eb_api retire une présence enregistrée à tort (saisie ou scan du QR)
 -- =============================================================================
 -- Décision : docs/decisions/0012-role-eb-api.md (Wilfried, 31/12/2026).
 -- Prérequis : 202612281200_role_eb_api.sql.

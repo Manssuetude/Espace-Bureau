@@ -109,7 +109,7 @@ def test_retirer_une_presence_la_garde_au_journal(world: World):
     world.ok("POST", path, {"user_ids": [str(checked)]})
 
 
-def test_retrait_refuse(world: World):
+def test_retirer_le_scan_d_un_absent(world: World):
     scanned = world.person("scan")
     path = session_with(world, scanned)
     with world.as_member(scanned) as db:
@@ -118,12 +118,27 @@ def test_retrait_refuse(world: World):
             {"s": path.split("/")[2], "u": scanned},
         )
     body = {"user_id": str(scanned)}
-    world.refused(409, "presence_scannee", "POST", f"{path}/retrait", body)
+    world.refused(422, "motif_obligatoire", "POST", f"{path}/retrait", {**body, "reason": " "})
+    assert methods(world, path) == {str(scanned): ("app", "qr")}
+    world.ok("POST", f"{path}/retrait", {**body, "reason": "Photo du code fictive"})
+    assert methods(world, path) == {str(scanned): ("app", None)}
+    kept = world.one(
+        "select actor_user_id, reason, before ->> 'method' as method from bureau.audit_log "
+        "where table_name = 'session_attendances' and action = 'delete' and before ->> 'user_id' = :u",
+        u=str(scanned),
+    )
+    assert (kept.actor_user_id, kept.reason, kept.method) == (world.admin, "Photo du code fictive", "qr")
+
+
+def test_retrait_refuse(world: World):
+    checked = world.person("coché")
+    path, body = session_with(world, checked), {"user_id": str(checked)}
+    world.ok("POST", path, {"user_ids": [str(checked)]})
     reader = world.person_with("seances", "seances", "read")
     world.refused(403, "droit_insuffisant", "POST", f"{path}/retrait", body, by=reader)
     world.refused(409, "seance_annulee", "POST", f"{session_with(world, status='cancelled')}/retrait", body)
     world.refused(404, "introuvable", "POST", f"/seances/{uuid4()}/presences/retrait", body)
-    assert methods(world, path) == {str(scanned): ("app", "qr")}
+    assert methods(world, path) == {str(checked): ("app", "manual")}
 
 
 def test_recherche_des_personnes_non_inscrites(world: World):

@@ -212,12 +212,12 @@ Onglet « Présences » de la fiche. Écrit dans `public.session_attendances`.
 - **Quand** : à partir du jour de la séance, sans limite ensuite. Jamais pour une séance annulée.
 - **Journal** : chaque présence y est, avec l'auteur et la raison. L'inscription n'y est pas
   ([décision 0020](../../docs/decisions/0020-domaine-seances.md)).
-- **Retirer une présence** : `user_id` et `reason`. Seulement une présence cochée ou ajoutée sur place, jamais un
-  scan. L'inscription reste, et la ligne supprimée reste au journal ([décision 0012](../../docs/decisions/0012-role-eb-api.md)).
+- **Retirer une présence** : `user_id` et `reason`. Quelle que soit la saisie, scan compris : un absent a pu scanner une
+  photo du code. L'inscription reste, et la ligne supprimée reste au journal ([décision 0012](../../docs/decisions/0012-role-eb-api.md)).
 - **`attended`** : l'ancien champ de `session_registrations` n'est ni lu ni écrit.
 
 **Erreurs** : `404 introuvable`, `409` (`trop_tot`, `seance_annulee`, `pas_inscrit`, `deja_inscrit`,
-`membre_inactif`, `pas_present`, `presence_scannee`), `422` (`motif_obligatoire`, `donnees_invalides`).
+`membre_inactif`, `pas_present`), `422` (`motif_obligatoire`, `donnees_invalides`).
 
 ---
 
