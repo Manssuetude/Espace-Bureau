@@ -70,6 +70,24 @@ function Details({ session }: { session: SessionDetail }) {
   );
 }
 
+function SessionActions({ id, onOpen }: { id: string; onOpen: (modal: "edit" | "cancel") => void }) {
+  return (
+    <>
+      <div className="mb-4 flex flex-wrap gap-3">
+        <Button variant="secondary" onClick={() => onOpen("edit")}>
+          Modifier
+        </Button>
+        <Button variant="danger" onClick={() => onOpen("cancel")}>
+          Annuler la séance
+        </Button>
+      </div>
+      <p className="mb-4">
+        <Link to={`/seances/${id}/qr`}>QR de présence</Link>
+      </p>
+    </>
+  );
+}
+
 /** Fiche d'une séance (EB-025) et ses inscrits (EB-026). */
 export function SessionPage() {
   const { sessionId = "" } = useParams();
@@ -100,21 +118,7 @@ export function SessionPage() {
         <SessionStatusBadge status={data.status} />
       </h1>
       {data.cancellation && <CancellationNotice cancellation={data.cancellation} />}
-      {data.permissions.edit && (
-        <div className="mb-4 flex flex-wrap gap-3">
-          <Button variant="secondary" onClick={() => setModal("edit")}>
-            Modifier
-          </Button>
-          <Button variant="danger" onClick={() => setModal("cancel")}>
-            Annuler la séance
-          </Button>
-        </div>
-      )}
-      {data.permissions.edit && (
-        <p className="mb-4">
-          <Link to={`/seances/${data.id}/qr`}>QR de présence</Link>
-        </p>
-      )}
+      {data.permissions.edit && <SessionActions id={data.id} onOpen={setModal} />}
       <Tabs
         id="seance"
         label="Séance"
