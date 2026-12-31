@@ -72,6 +72,18 @@ export interface CommissionObjective {
   review: string | null;
 }
 
+export interface ShowcaseMedia {
+  title: string;
+  url: string;
+}
+
+export interface CommissionShowcase {
+  /** La présentation, déjà affichée par l'Espace Membre. */
+  description: string | null;
+  activities: string | null;
+  media: ShowcaseMedia[];
+}
+
 export interface CommissionCapability {
   capability: string;
   label: string;
@@ -93,5 +105,6 @@ export const useCommissionApplications = (id: string) =>
   useCommissionsQuery<CommissionApplication[]>(`/${id}/candidatures`);
 export const useCommissionActions = (id: string) => useCommissionsQuery<CommissionAction[]>(`/${id}/actions`);
 export const useCommissionObjectives = (id: string) => useCommissionsQuery<CommissionObjective[]>(`/${id}/objectifs`);
+export const useCommissionShowcase = (id: string) => useCommissionsQuery<CommissionShowcase>(`/${id}/vitrine`);
 export const useCommissionCapabilities = (id: string) =>
   useCommissionsQuery<CommissionCapability[]>(`/${id}/capacites`);

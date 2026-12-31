@@ -2,15 +2,10 @@ import type { ReactNode } from "react";
 
 import { formatDay } from "@/app/pages/roles/labels";
 import { Badge, EmptyState, ErrorState, LoadingState, type Tone } from "@/components/common";
-import {
-  type CommissionAction,
-  type CommissionObjective,
-  useCommissionActions,
-  useCommissionObjectives,
-} from "@/modules/seances/commissions";
+import { type CommissionAction, useCommissionActions } from "@/modules/seances/commissions";
 import { apiErrorMessage } from "@/modules/socle/api";
 
-/** Onglets en lecture seule dans ce lot : actions et objectifs. */
+/** Onglet « Actions », en lecture seule, et la liste commune aux autres onglets. */
 
 export type State = [label: string, tone: Tone];
 
@@ -19,12 +14,6 @@ const ACTION_STATES: Record<CommissionAction["status"], State> = {
   in_progress: ["En cours", "primary"],
   in_validation: ["En validation", "info"],
   done: ["Terminée", "success"],
-};
-const OBJECTIVE_STATES: Record<CommissionObjective["status"], State> = {
-  open: ["En cours", "primary"],
-  reached: ["Atteint", "success"],
-  missed: ["Manqué", "danger"],
-  dropped: ["Abandonné", "neutral"],
 };
 
 export function StateBadge({ state: [label, tone] }: { state: State }) {
@@ -73,23 +62,6 @@ export function ActionsTab({ id }: { id: string }) {
             {item.owner_name ?? "Sans responsable"},{" "}
             {item.due_on ? `pour le ${formatDay(item.due_on)}` : "sans échéance"}
           </p>
-        </>
-      )}
-    </ListTab>
-  );
-}
-
-export function ObjectivesTab({ id }: { id: string }) {
-  return (
-    <ListTab query={useCommissionObjectives(id)} label="Objectifs" empty="Aucun objectif">
-      {(item) => (
-        <>
-          <p className="flex flex-wrap items-center gap-2">
-            <span className="text-ui-text-muted">{item.year}</span>
-            <span className="break-words font-semibold">{item.title}</span>
-            <StateBadge state={OBJECTIVE_STATES[item.status]} />
-          </p>
-          {item.review && <p className="mt-1 whitespace-pre-line break-words">Bilan : {item.review}</p>}
         </>
       )}
     </ListTab>

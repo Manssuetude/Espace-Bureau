@@ -11,7 +11,9 @@ import {
   SettingsModal,
   ViceModal,
 } from "@/app/pages/commissions/modals";
-import { ActionsTab, ObjectivesTab } from "@/app/pages/commissions/readTabs";
+import { ObjectivesTab } from "@/app/pages/commissions/ObjectivesTab";
+import { ActionsTab } from "@/app/pages/commissions/readTabs";
+import { ShowcaseTab } from "@/app/pages/commissions/ShowcaseTab";
 import { canRead } from "@/app/navigation";
 import { NotFoundPage } from "@/app/pages/MessagePages";
 import { BACK_LINK, formatMoment, fullName } from "@/app/pages/roles/labels";
@@ -136,15 +138,6 @@ function TeamTab({ commission, open, rights }: TabProps & { rights: MyRights }) 
   );
 }
 
-function ShowcaseTab({ commission }: { commission: CommissionDetail }) {
-  return (
-    <>
-      <h2 className={HEADING}>Description</h2>
-      <p className="whitespace-pre-line break-words">{commission.description?.trim() || "Aucune description."}</p>
-    </>
-  );
-}
-
 function ExternalLink({ href }: { href: string | null }) {
   if (!href) return <>Aucun</>;
   // Les anciens liens ne sont pas passés par le contrôle de l'API.
@@ -160,7 +153,6 @@ function SettingsTab({ commission, open }: TabProps) {
   const { settings, permissions } = commission;
   const lines: [string, ReactNode][] = [
     ["Nom", commission.name],
-    ["Description", commission.description?.trim() || "Aucune"],
     ["Candidatures", commission.applications_open ? "Ouvertes" : "Fermées"],
     ["Lien WhatsApp", <ExternalLink key="whatsapp" href={settings?.whatsapp_url ?? null} />],
     ["Lien Drive", <ExternalLink key="drive" href={settings?.drive_url ?? null} />],
@@ -251,7 +243,7 @@ export function CommissionPage({ rights }: { rights: MyRights }) {
         {tab === "equipe" && <TeamTab commission={data} open={setModal} rights={rights} />}
         {tab === "candidatures" && <ApplicationsTab commission={data} />}
         {tab === "actions" && <ActionsTab id={data.id} />}
-        {tab === "objectifs" && <ObjectivesTab id={data.id} />}
+        {tab === "objectifs" && <ObjectivesTab commission={data} />}
         {tab === "vitrine" && <ShowcaseTab commission={data} />}
         {tab === "reglages" && <SettingsTab commission={data} open={setModal} />}
         {tab === "capacites" && <CapabilitiesTab commission={data} />}

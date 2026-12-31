@@ -219,6 +219,18 @@ ROLES_TABLES: Mapping[str, Table] = {
         deleted="Membre de commission supprimé",
         filled={"left_at": "Départ d'une commission"},
     ),
+    "bureau.commission_showcases": Table(
+        "commissions",
+        "Vitrines des commissions",
+        {
+            "commission_id": Field("Commission", "commission"),
+            "activities": Field("Ce qu'elle fait"),
+            "media": Field("Médias", "json"),
+        },
+        subject=("commission_id",),
+        created="Vitrine de commission réglée",
+        updated="Vitrine de commission modifiée",
+    ),
     "bureau.commission_objectives": Table(
         "commissions",
         "Objectifs des commissions",
