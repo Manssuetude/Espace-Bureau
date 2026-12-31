@@ -8,8 +8,8 @@ from sqlalchemy import text
 
 from app.modules.secretariat import statuts_services
 from app.modules.socle.scheduling import paris_day
+from tests.commissions_world import add_member, create, get, open_assignments, roles_of, secretary
 from tests.db_world import World, needs_database
-from tests.test_commissions_db import add_member, create, get, open_assignments, roles_of, secretary
 from tests.test_journal_db import lines
 
 pytestmark = needs_database
