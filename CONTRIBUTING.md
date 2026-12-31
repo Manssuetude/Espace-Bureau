@@ -107,6 +107,14 @@ Pour lancer le même contrôle en local : `gitleaks git . --log-opts="--all"` (i
 | Ce que contient la migration, réglages de session, test local | [`supabase/README.md`](supabase/README.md)            |
 | Jobs applicatifs de la CI (`web`, `api`, `sql`, `docs`)        | [`.github/workflows/ci.yml`](.github/workflows/ci.yml) |
 
+### Taille et forme du code
+
+Objectifs pour le code nouveau ou retouché (EB-119) ; un fichier existant qui les dépasse se découpe quand on le modifie.
+
+- **Un fichier de moins de 400 lignes.** Au-delà, découper par sous-domaine (par exemple `socle/journal_labels_*.py` : un fichier par groupe de modules).
+- **Une fonction de moins de 60 lignes.** Au-delà, extraire les étapes en fonctions nommées, ou la requête SQL en constante.
+- **Pas de code mort** : une fonction, un fichier ou un export que plus rien n'utilise se supprime dans la PR qui le rend inutile.
+
 ### Composants communs aux deux applications
 
 `web/src/components/common/` est **identique** dans l'EM et dans l'EB (EM-010, EB-013), tests compris. Mode d'emploi : [`web/src/components/common/README.md`](web/src/components/common/README.md).

@@ -371,7 +371,7 @@ class RecordingEngine:
 def test_debut_et_fin_a_l_instant_reel():
     """now() est figé pendant une transaction et l'heure du passage est la même pour toutes les
     étapes : début et fin viennent de clock_timestamp(), jamais d'un paramètre."""
-    from app.modules.socle.repositories import ScheduleRepository
+    from app.modules.socle.schedule_repositories import ScheduleRepository
 
     engine = RecordingEngine()
     repo = ScheduleRepository(engine)  # type: ignore[arg-type]

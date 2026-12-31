@@ -12,7 +12,7 @@ from app.core.security import (
     access_refused,
     wrong_domain,
 )
-from app.modules.socle.repositories import AccessRow
+from app.modules.socle.access_repositories import AccessRow
 
 # -----------------------------------------------------------------------------
 # Accès et droits

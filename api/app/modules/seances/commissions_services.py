@@ -14,7 +14,6 @@ from app.core.security import CurrentUser, right_missing
 from app.modules.seances.commissions_repositories import CommissionRow, CommissionsRepository, MemberRow, Row
 from app.modules.seances.commissions_schemas import (
     CommissionCreateIn,
-    CommissionIn,
     CommissionRead,
     CommissionSummaryRead,
     CommissionUpdateIn,
@@ -145,21 +144,22 @@ class CommissionsService:
             raise ApiError(409, "commission_archivee", "Cette commission est archivée : elle ne se modifie plus.")
         return commission
 
-    def _name_and_description(self, body: CommissionIn, commission_id: UUID | None) -> tuple[str, str]:
-        name, description = " ".join(body.name.split()), body.description.strip()
+    def _free_name(self, value: str, commission_id: UUID | None) -> str:
+        name = " ".join(value.split())
         if not name:
             raise invalid("Le nom de la commission est obligatoire.")
-        if not description:
-            raise invalid("La description est obligatoire.")
         taken = {" ".join(other.split()).casefold() for other in self.repository.list_names(commission_id)}
         if name.casefold() in taken:
             raise ApiError(409, "nom_deja_pris", "Une commission porte déjà ce nom, peut-être archivée.")
-        return name, description
+        return name
 
     # -- Commission ---------------------------------------------------------------------------
     def create(self, body: CommissionCreateIn) -> UUID:
         reason = self._begin(COMMISSIONS, None, body.reason)
-        commission_id = self.repository.create_commission(*self._name_and_description(body, None))
+        name, description = self._free_name(body.name, None), body.description.strip()
+        if not description:
+            raise invalid("La description est obligatoire.")
+        commission_id = self.repository.create_commission(name, description)
         self._set_leader(commission_id, body.leader_id, reason)
         self.roles.commit()
         return commission_id
@@ -169,7 +169,7 @@ class CommissionsService:
         self._open_commission(commission_id)
         self.repository.update_commission(
             commission_id,
-            *self._name_and_description(body, commission_id),
+            self._free_name(body.name, commission_id),
             body.applications_open,
             clean_link(body.whatsapp_url, "WhatsApp"),
             clean_link(body.drive_url, "Drive"),

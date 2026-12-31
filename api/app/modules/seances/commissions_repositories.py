@@ -136,6 +136,26 @@ class CommissionsRepository:
             id=commission_id,
         )
 
+    def grant_capability(self, commission_id: UUID, capability: str, actor_id: UUID) -> None:
+        self.db.execute(
+            text(
+                "insert into public.commission_permissions (id, commission_id, capability, granted_by) "
+                "values (gen_random_uuid(), :id, :capability, :actor)"
+            ),
+            {"id": commission_id, "capability": capability, "actor": actor_id},
+        )
+
+    def revoke_capability(self, commission_id: UUID, capability: str) -> bool:
+        """Retrait daté, jamais de suppression. Faux si la commission ne l'avait pas."""
+        result = self.db.execute(
+            text(
+                "update public.commission_permissions set revoked_at = now() "
+                "where commission_id = :id and capability = :capability and revoked_at is null"
+            ),
+            {"id": commission_id, "capability": capability},
+        )
+        return result.rowcount > 0
+
     # -- Contrôles avant écriture ---------------------------------------------------------------
     def lock_commission(self, commission_id: UUID) -> CommissionRow | None:
         """Ligne verrouillée : l'Espace Membre ne la change pas pendant l'écriture."""
@@ -196,7 +216,6 @@ class CommissionsRepository:
         self,
         commission_id: UUID,
         name: str,
-        description: str,
         applications_open: bool,
         whatsapp_url: str | None,
         drive_url: str | None,
@@ -205,14 +224,13 @@ class CommissionsRepository:
         self._write(
             """
             update public.commissions
-            set name = :name, description = :description, applications_open = :applications_open,
+            set name = :name, applications_open = :applications_open,
                 whatsapp_url = :whatsapp_url, drive_url = :drive_url, google_group_email = :google_group_email,
                 updated_at = timezone('utc', now())
             where id = :id
             """,
             id=commission_id,
             name=name,
-            description=description,
             applications_open=applications_open,
             whatsapp_url=whatsapp_url,
             drive_url=drive_url,

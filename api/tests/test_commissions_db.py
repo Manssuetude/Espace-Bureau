@@ -229,7 +229,7 @@ def test_reglages(world: World):
     commission = create(world, world.person("responsable"), by)
     other = get(world, create(world, world.person("autre")))["name"]
     path = f"/commissions/{commission}"
-    body = {**LINKS, "name": "Fictive " + uuid4().hex, "description": "Nouvelle description"}
+    body = {**LINKS, "name": "Fictive " + uuid4().hex}
     world.ok(
         "PATCH",
         path,
@@ -250,7 +250,7 @@ def test_reglages(world: World):
     }
     assert get(world, commission, reader)["settings"] is None
 
-    world.refused(422, "donnees_invalides", "PATCH", path, {**body, "description": ""}, by=by)
+    world.refused(422, "donnees_invalides", "PATCH", path, {**body, "name": "  "}, by=by)
     world.refused(422, "donnees_invalides", "PATCH", path, {**body, "drive_url": "javascript:alert(1)"}, by=by)
     world.refused(409, "nom_deja_pris", "PATCH", path, {**body, "name": f" {other.upper()} "}, by=by)
     world.refused(422, "motif_obligatoire", "PATCH", path, {**body, "reason": ""}, by=by)
@@ -266,7 +266,7 @@ def test_une_commission_archivee_ne_se_modifie_plus(world: World):
     world.refused(403, "acces_refuse", "GET", f"/commissions/{commission}", by=leader)
     path = f"/commissions/{commission}"
     for method, end, body in [
-        ("PATCH", "", {**LINKS, "name": "Autre", "description": "Autre"}),
+        ("PATCH", "", {**LINKS, "name": "Autre"}),
         ("POST", "/archivage", {}),
         ("POST", "/responsable", {"user_id": str(member)}),
         ("POST", "/vice", {"user_id": str(member)}),

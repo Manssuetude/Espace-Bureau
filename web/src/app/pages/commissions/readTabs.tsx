@@ -1,17 +1,11 @@
 import type { ReactNode } from "react";
 
-import { formatDay, formatMoment } from "@/app/pages/roles/labels";
+import { formatDay } from "@/app/pages/roles/labels";
 import { Badge, EmptyState, ErrorState, LoadingState, type Tone } from "@/components/common";
-import {
-  type CommissionAction,
-  type CommissionObjective,
-  useCommissionActions,
-  useCommissionCapabilities,
-  useCommissionObjectives,
-} from "@/modules/seances/commissions";
+import { type CommissionAction, useCommissionActions } from "@/modules/seances/commissions";
 import { apiErrorMessage } from "@/modules/socle/api";
 
-/** Onglets en lecture seule dans ce lot : actions, objectifs, capacités. */
+/** Onglet « Actions », en lecture seule, et la liste commune aux autres onglets. */
 
 export type State = [label: string, tone: Tone];
 
@@ -20,12 +14,6 @@ const ACTION_STATES: Record<CommissionAction["status"], State> = {
   in_progress: ["En cours", "primary"],
   in_validation: ["En validation", "info"],
   done: ["Terminée", "success"],
-};
-const OBJECTIVE_STATES: Record<CommissionObjective["status"], State> = {
-  open: ["En cours", "primary"],
-  reached: ["Atteint", "success"],
-  missed: ["Manqué", "danger"],
-  dropped: ["Abandonné", "neutral"],
 };
 
 export function StateBadge({ state: [label, tone] }: { state: State }) {
@@ -77,56 +65,5 @@ export function ActionsTab({ id }: { id: string }) {
         </>
       )}
     </ListTab>
-  );
-}
-
-export function ObjectivesTab({ id }: { id: string }) {
-  return (
-    <ListTab query={useCommissionObjectives(id)} label="Objectifs" empty="Aucun objectif">
-      {(item) => (
-        <>
-          <p className="flex flex-wrap items-center gap-2">
-            <span className="text-ui-text-muted">{item.year}</span>
-            <span className="break-words font-semibold">{item.title}</span>
-            <StateBadge state={OBJECTIVE_STATES[item.status]} />
-          </p>
-          {item.review && <p className="mt-1 whitespace-pre-line break-words">Bilan : {item.review}</p>}
-        </>
-      )}
-    </ListTab>
-  );
-}
-
-const CAPABILITY_HELP: Record<string, string> = {
-  manage_session_plan: "Fait le plan des séances et les groupes de travail.",
-  publish_session_resources: "Publie les ressources des séances.",
-  publish_minutes: "Publie les comptes rendus.",
-  manage_awards: "Gère les catégories, les nominations et la cérémonie.",
-};
-
-export function CapabilitiesTab({ id }: { id: string }) {
-  const query = useCommissionCapabilities(id);
-  const items = query.data?.map((item) => ({ ...item, id: item.capability }));
-  return (
-    <>
-      <p className="mt-4 text-sm text-ui-text-muted">
-        Ce que les membres de cette commission peuvent faire dans l'Espace Membre. Lecture seule pour l'instant.
-      </p>
-      <ListTab query={{ ...query, data: items }} label="Capacités" empty="Aucune capacité">
-        {(item) => (
-          <>
-            <p className="flex flex-wrap items-center gap-2">
-              <span className="font-semibold">{item.label}</span>
-              {item.is_active ? <Badge tone="success">Donnée</Badge> : <Badge>Non donnée</Badge>}
-            </p>
-            <p className="text-ui-text-muted">
-              {CAPABILITY_HELP[item.capability]}
-              {item.granted_at &&
-                ` Donnée le ${formatMoment(item.granted_at)}${item.granted_by_name ? ` par ${item.granted_by_name}` : ""}.`}
-            </p>
-          </>
-        )}
-      </ListTab>
-    </>
   );
 }

@@ -85,40 +85,24 @@ function MemberField({
   );
 }
 
-function NameAndDescription({
-  name,
-  setName,
-  description,
-  setDescription,
+function NameField({
+  value,
+  onChange,
   checked,
 }: {
-  name: string;
-  setName: (value: string) => void;
-  description: string;
-  setDescription: (value: string) => void;
+  value: string;
+  onChange: (value: string) => void;
   checked: boolean;
 }) {
   return (
-    <>
-      <TextField
-        label="Nom"
-        required
-        maxLength={100}
-        value={name}
-        onChange={(event) => setName(event.target.value)}
-        error={checked && !name.trim() ? "Le nom est obligatoire." : undefined}
-      />
-      <TextArea
-        label="Description"
-        required
-        rows={4}
-        maxLength={5000}
-        value={description}
-        onChange={(event) => setDescription(event.target.value)}
-        hint="Visible par les membres dans l'Espace Membre."
-        error={checked && !description.trim() ? "La description est obligatoire." : undefined}
-      />
-    </>
+    <TextField
+      label="Nom"
+      required
+      maxLength={100}
+      value={value}
+      onChange={(event) => onChange(event.target.value)}
+      error={checked && !value.trim() ? "Le nom est obligatoire." : undefined}
+    />
   );
 }
 
@@ -146,7 +130,17 @@ export function CreateCommissionModal({
       onClose={onClose}
       onDone={onDone}
     >
-      <NameAndDescription {...{ name, setName, description, setDescription, checked }} />
+      <NameField value={name} onChange={setName} checked={checked} />
+      <TextArea
+        label="Description"
+        required
+        rows={4}
+        maxLength={5000}
+        value={description}
+        onChange={(event) => setDescription(event.target.value)}
+        hint="Visible par les membres dans l'Espace Membre. Le responsable la modifiera ensuite dans la vitrine."
+        error={checked && !description.trim() ? "La description est obligatoire." : undefined}
+      />
       <MemberField
         label="Responsable"
         value={leader}
@@ -159,7 +153,6 @@ export function CreateCommissionModal({
 
 export function SettingsModal({ commission, onClose }: ModalProps) {
   const [name, setName] = useState(commission.name);
-  const [description, setDescription] = useState(commission.description ?? "");
   const [applicationsOpen, setApplicationsOpen] = useState(commission.applications_open);
   const [whatsapp, setWhatsapp] = useState(commission.settings?.whatsapp_url ?? "");
   const [drive, setDrive] = useState(commission.settings?.drive_url ?? "");
@@ -173,14 +166,13 @@ export function SettingsModal({ commission, onClose }: ModalProps) {
       submitLabel="Enregistrer"
       validate={() => {
         setChecked(true);
-        return name.trim() !== "" && description.trim() !== "" && !linkError(whatsapp) && !linkError(drive);
+        return name.trim() !== "" && !linkError(whatsapp) && !linkError(drive);
       }}
       change={() => ({
         method: "patch",
         path: `/commissions/${commission.id}`,
         body: {
           name,
-          description,
           applications_open: applicationsOpen,
           whatsapp_url: whatsapp,
           drive_url: drive,
@@ -189,7 +181,7 @@ export function SettingsModal({ commission, onClose }: ModalProps) {
       })}
       onClose={onClose}
     >
-      <NameAndDescription {...{ name, setName, description, setDescription, checked }} />
+      <NameField value={name} onChange={setName} checked={checked} />
       <Checkbox
         label="Candidatures ouvertes"
         hint="L'Espace Membre n'en tient pas encore compte."

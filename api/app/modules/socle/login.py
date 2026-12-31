@@ -25,7 +25,7 @@ from uuid import UUID
 from app.core.config import get_settings
 from app.core.errors import ApiError
 from app.core.security import not_connected, wrong_domain
-from app.modules.socle.repositories import LoginCodeRow, SessionRow
+from app.modules.socle.login_repositories import LoginCodeRow, SessionRow
 from app.modules.socle.services import is_workspace_email
 
 CODE_LENGTH = 6
