@@ -381,6 +381,7 @@ flowchart LR
   "title": "Bilan fictif",
   "description": "",
   "end_date": "2027-01-14",
+  "is_anonymous": true,
   "questions": [
     {
       "question": "Reviendras-tu ?",
@@ -401,9 +402,15 @@ flowchart LR
 - **Types** : `single_choice`, `multiple_choice` (de 2 à 20 choix), `text`, `rating` (1 à 5), `number`, `date`.
 - **Publié aussitôt**, pour tous les membres, jusqu'à `end_date` inclus (un an au plus). L'écran montre un
   aperçu avant. Pas de brouillon : modifier les questions demanderait d'en supprimer.
-- **Réponses sans nom**, réunies par question et triées sur leur valeur. Les brouillons ne comptent pas.
-- **L'EM garde qui a répondu** (`questionnaire_responses.user_id`) : l'anonymat dans la base est une décision
-  en attente.
+- **Anonyme ou nominatif** : `is_anonymous`, vrai par défaut, choisi à la publication. Aucune route ne le
+  change ensuite.
+- **Anonyme** : les réponses sortent sans nom, réunies par question et triées sur leur valeur.
+  `named_answers` vaut `null`.
+- **Nominatif** : chaque question a aussi `named_answers`, trié par nom :
+  `[{ "name": "Alix Fictif", "values": ["Oui"] }]`. Ni identifiant, ni e-mail.
+- Les brouillons ne comptent pas. Il n'y a pas d'export.
+- **L'EM garde qui a répondu** (`questionnaire_responses.user_id`), même pour un questionnaire anonyme, pour
+  n'accepter qu'une réponse par personne. L'API de l'EB ne le renvoie jamais.
 - **Clore** demande une raison.
 - **Aucun mail** : [README, « Mails suspendus »](../../README.md#mails-suspendus).
 

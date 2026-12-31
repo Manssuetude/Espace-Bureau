@@ -1,7 +1,7 @@
 import { useSeancesQuery } from "@/modules/seances/seances";
 import type { PollState } from "@/modules/seances/sondages";
 
-/** Après la séance (EB-033) : avis et questionnaires. L'API ne dit jamais qui a répondu. */
+/** Après la séance (EB-033) : avis et questionnaires. L'API ne dit qui a répondu que pour un questionnaire nominatif. */
 
 export interface RatedSession {
   id: string;
@@ -27,6 +27,7 @@ export interface QuestionnaireSummary {
   start_date: string | null;
   /** Dernier jour pour répondre. Vide : sans limite. */
   end_date: string | null;
+  is_anonymous: boolean;
   response_count: number;
   invited_count: number;
 }
@@ -50,6 +51,8 @@ export interface QuestionResult {
   choices: { label: string; count: number }[];
   average: number | null;
   values: string[];
+  /** Vide pour un questionnaire anonyme. */
+  named_answers: { name: string; values: string[] }[] | null;
 }
 
 export const useRatedSessions = () => useSeancesQuery<RatedSession[]>("/avis");

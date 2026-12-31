@@ -19,6 +19,10 @@ interface Draft {
   required: boolean;
   options: string[];
 }
+const ANONYMITY = {
+  anonymous: "Anonyme : le Bureau ne voit jamais les noms",
+  named: "Nominatif : le Bureau voit qui a répondu quoi",
+};
 const EMPTY: Draft = { question: "", type: "single_choice", required: false, options: ["", ""] };
 const hasOptions = ({ type }: Draft) => type === "single_choice" || type === "multiple_choice";
 
@@ -26,11 +30,13 @@ function Preview({
   title,
   description,
   endDate,
+  anonymity,
   questions,
 }: {
   title: string;
   description: string;
   endDate: string;
+  anonymity: keyof typeof ANONYMITY;
   questions: Draft[];
 }) {
   return (
@@ -38,6 +44,7 @@ function Preview({
       <h3 className="text-lg font-semibold">{title}</h3>
       {description.trim() && <p className="whitespace-pre-line">{description}</p>}
       <p className="text-ui-text-muted">Dernier jour pour répondre : {formatDay(endDate)}</p>
+      <p className="font-semibold">{ANONYMITY[anonymity]}</p>
       <ol className="list-decimal space-y-3 pl-5">
         {questions.map((item, index) => (
           <li key={index}>
@@ -70,6 +77,7 @@ export function PublishQuestionnaireModal({
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [endDate, setEndDate] = useState(inDays(DEFAULT_DAYS));
+  const [anonymity, setAnonymity] = useState<keyof typeof ANONYMITY>("anonymous");
   const [questions, setQuestions] = useState([EMPTY]);
   const [checked, setChecked] = useState(false);
   const [preview, setPreview] = useState(false);
@@ -98,6 +106,7 @@ export function PublishQuestionnaireModal({
           title,
           description,
           end_date: endDate,
+          is_anonymous: anonymity === "anonymous",
           questions: questions.map((item) => ({ ...item, options: hasOptions(item) ? item.options : [] })),
         },
       })}
@@ -110,7 +119,13 @@ export function PublishQuestionnaireModal({
             Une fois publié, il est visible par tous les membres et ne se modifie plus. Aucun mail n'est envoyé :
             préviens-les si besoin.
           </Banner>
-          <Preview title={title} description={description} endDate={endDate} questions={questions} />
+          <Preview
+            title={title}
+            description={description}
+            endDate={endDate}
+            anonymity={anonymity}
+            questions={questions}
+          />
           <Button variant="secondary" onClick={() => setPreview(false)}>
             Corriger
           </Button>
@@ -141,6 +156,13 @@ export function PublishQuestionnaireModal({
             value={endDate}
             onChange={(event) => setEndDate(event.target.value)}
             error={checked && !validEnd ? "Choisis un jour entre aujourd'hui et dans un an." : undefined}
+          />
+          <Select
+            label="Réponses"
+            required
+            options={optionsOf(ANONYMITY)}
+            value={anonymity}
+            onChange={(event) => setAnonymity(event.target.value as keyof typeof ANONYMITY)}
           />
           {questions.map((item, index) => (
             <fieldset key={index} className="space-y-3 rounded-ui border border-ui-border p-4">

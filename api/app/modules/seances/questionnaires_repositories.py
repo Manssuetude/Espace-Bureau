@@ -1,7 +1,7 @@
 """Accès aux données des questionnaires (EB-033). Seul endroit avec du SQL pour eux.
 
-Les réponses sortent sans personne ni identifiant de réponse, et sans ordre d'arrivée : ce qui les relierait
-à quelqu'un reste dans la base.
+Les réponses sortent sans personne ni identifiant de réponse, et sans ordre d'arrivée. Seule
+`list_named_answers` lit les noms, et sa requête ne renvoie rien pour un questionnaire anonyme.
 """
 
 from dataclasses import dataclass
@@ -17,7 +17,7 @@ Row = dict[str, Any]
 QUESTIONNAIRES = """
     select q.* from (
       select q.id, btrim(q.title) as title, nullif(btrim(q.description), '') as description, q.start_date,
-             q.end_date, q.created_at,
+             q.end_date, q.created_at, q.is_anonymous is not false as is_anonymous,
              case
                when q.status = 'draft' then 'draft'
                when q.status <> 'published' or q.end_date < :today then 'closed'
@@ -82,16 +82,42 @@ class QuestionnairesRepository:
             id=questionnaire_id,
         )
 
+    def list_named_answers(self, questionnaire_id: UUID) -> list[Row]:
+        """Par nom. Toujours vide pour un questionnaire anonyme, même si l'appelant se trompe."""
+        return self._rows(
+            "select a.question_id, a.answer, btrim(concat_ws(' ', u.first_name, u.last_name)) as name "
+            "from public.questionnaire_answers a "
+            "join public.questionnaire_responses r on r.id = a.response_id "
+            "join public.questionnaires q on q.id = r.questionnaire_id "
+            "join public.users u on u.id = r.user_id "
+            "where q.id = :id and q.is_anonymous is false and r.status = 'submitted' "
+            "and jsonb_typeof(a.answer) = 'object' order by lower(u.last_name), lower(u.first_name), u.id",
+            id=questionnaire_id,
+        )
+
     def publish(
-        self, title: str, description: str | None, start_date: date, end_date: date, items: list[NewItem]
+        self,
+        title: str,
+        description: str | None,
+        start_date: date,
+        end_date: date,
+        is_anonymous: bool,
+        items: list[NewItem],
     ) -> UUID:
         questionnaire_id = self.db.execute(
             text(
-                "insert into public.questionnaires (id, title, description, status, start_date, end_date, created_at, "
-                "updated_at) values (gen_random_uuid(), :title, :description, 'published', :start, :end, "
+                "insert into public.questionnaires (id, title, description, status, start_date, end_date, "
+                "is_anonymous, created_at, updated_at) "
+                "values (gen_random_uuid(), :title, :description, 'published', :start, :end, :is_anonymous, "
                 "timezone('utc', now()), timezone('utc', now())) returning id"
             ),
-            {"title": title, "description": description, "start": start_date, "end": end_date},
+            {
+                "title": title,
+                "description": description,
+                "start": start_date,
+                "end": end_date,
+                "is_anonymous": is_anonymous,
+            },
         ).scalar_one()
         for index, item in enumerate(items):
             question_id = self.db.execute(

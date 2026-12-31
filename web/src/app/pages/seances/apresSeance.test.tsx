@@ -27,6 +27,7 @@ const QUESTIONNAIRE: QuestionnaireDetail = {
   state: "open",
   start_date: "2026-12-31",
   end_date: null,
+  is_anonymous: true,
   response_count: 2,
   invited_count: 40,
   questions: [
@@ -44,9 +45,23 @@ const QUESTIONNAIRE: QuestionnaireDetail = {
   permissions: { close: true },
 };
 const RESULTS: QuestionResult[] = [
-  { question_id: "a", answer_count: 2, choices: [{ label: "Oui", count: 2 }], average: null, values: [] },
-  { question_id: "b", answer_count: 1, choices: [], average: null, values: ["Plus de pauses"] },
-  { question_id: "c", answer_count: 2, choices: [{ label: "5", count: 1 }], average: 4.5, values: [] },
+  {
+    question_id: "a",
+    answer_count: 2,
+    choices: [{ label: "Oui", count: 2 }],
+    average: null,
+    values: [],
+    named_answers: null,
+  },
+  { question_id: "b", answer_count: 1, choices: [], average: null, values: ["Plus de pauses"], named_answers: null },
+  {
+    question_id: "c",
+    answer_count: 2,
+    choices: [{ label: "5", count: 1 }],
+    average: 4.5,
+    values: [],
+    named_answers: null,
+  },
 ];
 const api = fakeApi(() => ({
   "/me/droits": rightsOn(["apres_seance", "write"]),
@@ -86,6 +101,39 @@ test("questionnaire : réponses réunies par question", async () => {
   expect(screen.getByText("Plus de pauses")).toBeInTheDocument();
   expect(screen.getByText("Moyenne : 4,5")).toBeInTheDocument();
   expect(screen.getByText(/Sans date de fin/)).toBeInTheDocument();
+  expect(screen.getByText(/Réponses anonymes/)).toBeInTheDocument();
+  expect(screen.queryByRole("list", { name: /Réponses par nom/ })).not.toBeInTheDocument();
+});
+
+test("questionnaire nominatif : qui a répondu quoi", async () => {
+  api.answers["/questionnaires/q1"] = { ...QUESTIONNAIRE, is_anonymous: false };
+  api.answers["/questionnaires/q1/reponses"] = [
+    { ...RESULTS[0], named_answers: [{ name: "Alix Fictif", values: ["Oui"] }] },
+    { ...RESULTS[1], named_answers: [{ name: "Alix Fictif", values: ["Plus de pauses"] }] },
+    { ...RESULTS[2], named_answers: [{ name: "Alix Fictif", values: ["5"] }] },
+  ];
+  open("/seances/questionnaires/q1");
+  const named = async (question: string) =>
+    within(await screen.findByRole("list", { name: `Réponses par nom : ${question}` }));
+  expect((await named("Reviendras-tu ?")).getByRole("listitem")).toHaveTextContent("Alix Fictif : Oui");
+  expect((await named("Une idée ?")).getByRole("listitem")).toHaveTextContent("Alix Fictif : Plus de pauses");
+  expect((await named("Ta note ?")).getByRole("listitem")).toHaveTextContent("Alix Fictif : 5 sur 5");
+  expect(screen.getAllByText(/Plus de pauses/)).toHaveLength(1);
+  expect(screen.getByText(/Réponses nominatives/)).toBeInTheDocument();
+});
+
+test("publier un questionnaire nominatif", async () => {
+  open("/seances/questionnaires");
+  await click("Nouveau questionnaire");
+  await fill(/^Titre/, "Bilan fictif");
+  await fill("Texte de la question 1", "Une idée ?");
+  await userEvent.selectOptions(dialog().getByLabelText("Type de la question 1"), "text");
+  await userEvent.selectOptions(dialog().getByLabelText(/^Réponses/), "named");
+  await submit("Voir l'aperçu");
+  expect(dialog().getByText(/le Bureau voit qui a répondu quoi/)).toBeInTheDocument();
+  await submit("Publier");
+  await waitFor(() => expect(api.writes).toHaveLength(1));
+  expect(api.writes[0]).toMatchObject({ body: { is_anonymous: false } });
 });
 
 test("publier passe par un aperçu", async () => {
@@ -108,6 +156,7 @@ test("publier passe par un aperçu", async () => {
     call: "post /questionnaires",
     body: {
       title: "Bilan corrigé",
+      is_anonymous: true,
       questions: [{ question: "Une idée ?", type: "text", required: false, options: [] }],
     },
   });

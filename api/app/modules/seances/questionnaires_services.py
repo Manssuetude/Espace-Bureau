@@ -1,4 +1,6 @@
-"""Règles des questionnaires (EB-033) : publier, clore, lire les réponses sans nom.
+"""Règles des questionnaires (EB-033) : publier, clore, lire les réponses.
+
+Anonyme par défaut : ni nom ni identifiant ne sort de l'API. Nominatif : les noms accompagnent les réponses.
 
 Publié aussitôt, sans brouillon : modifier les questions demanderait d'en supprimer. Aucun mail à la
 publication : l'envoi de masse attend le garde-fou de quota (COM-014).
@@ -18,6 +20,7 @@ from app.modules.seances.ecriture import SeancesWriter
 from app.modules.seances.questionnaires_repositories import NewItem, QuestionnairesRepository
 from app.modules.seances.questionnaires_schemas import (
     CountedChoiceRead,
+    NamedAnswerRead,
     QuestionnaireIn,
     QuestionnairePermissionsRead,
     QuestionnaireQuestionIn,
@@ -89,13 +92,43 @@ def _result(question: dict[str, Any], answers: list[dict[str, Any]]) -> Question
     )
 
 
-def read_results(repository: QuestionnairesRepository, questionnaire_id: UUID, today: date) -> list[QuestionResultRead]:
-    if repository.find_questionnaire(questionnaire_id, today) is None:
-        raise not_found()
-    answers = repository.list_answers(questionnaire_id)
+def _readable(question: dict[str, Any], answer: dict[str, Any]) -> list[str]:
+    """Une réponse en clair. Vide : pas de réponse à cette question."""
+    kind = question["type"]
+    if kind in CHOICES:
+        chosen = _chosen(answer)
+        return [option["label"] for option in question["options"] if str(option["id"]) in chosen]
+    value = answer.get(kind)
+    if kind in ("rating", "number"):
+        return [_plain(value)] if isinstance(value, int | float) else []
+    cleaned = "" if value is None else str(value).strip()
+    return [cleaned] if cleaned else []
+
+
+def _named(question: dict[str, Any], rows: list[dict[str, Any]]) -> list[NamedAnswerRead]:
     return [
+        NamedAnswerRead(name=row["name"] or "Sans nom", values=values)
+        for row in rows
+        if row["question_id"] == question["id"] and (values := _readable(question, row["answer"]))
+    ]
+
+
+def read_results(repository: QuestionnairesRepository, questionnaire_id: UUID, today: date) -> list[QuestionResultRead]:
+    questionnaire = repository.find_questionnaire(questionnaire_id, today)
+    if questionnaire is None:
+        raise not_found()
+    questions = repository.list_questions(questionnaire_id)
+    answers = repository.list_answers(questionnaire_id)
+    results = [
         _result(question, [row["answer"] for row in answers if row["question_id"] == question["id"]])
-        for question in repository.list_questions(questionnaire_id)
+        for question in questions
+    ]
+    if questionnaire["is_anonymous"]:
+        return results
+    named = repository.list_named_answers(questionnaire_id)
+    return [
+        result.model_copy(update={"named_answers": _named(question, named)})
+        for question, result in zip(questions, results, strict=True)
     ]
 
 
@@ -127,6 +160,7 @@ class QuestionnairesService:
             body.description.strip() or None,
             self.writer.today,
             body.end_date,
+            body.is_anonymous,
             [_item(question) for question in body.questions],
         )
         self.writer.commit()
