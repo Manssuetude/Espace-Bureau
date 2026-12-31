@@ -74,3 +74,5 @@ droits sont limités table par table. Le rôle `postgres` reste réservé aux mi
   (EB-029), pour retirer une présence enregistrée à tort, scan du QR compris. L'API demande une raison, et la ligne supprimée
   reste dans `bureau.audit_log`. Même chose, le même jour, sur `public.locations` (EB-030), pour une salle
   qu'aucune séance ni aucun événement n'utilise : la base viderait sinon sans prévenir le lieu de ses séances.
+- Sur `public.invitation_requests`, UPDATE sur 4 colonnes seulement (`status`, `reviewed_by`, `reviewed_at`,
+  `updated_at`, EB-112) : la demande reste celle du membre, l'EB n'écrit que la réponse.

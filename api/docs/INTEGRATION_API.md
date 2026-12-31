@@ -1,7 +1,7 @@
 # API Intégration : guide
 
 > Les invités : compteur d'invitations, validation et refus (EB-035), invitations à une séance (EB-037), page
-> Intégration (EB-038) et recherche rapide (EB-113).
+> Intégration (EB-038), recherche rapide (EB-113) et demandes des membres (EB-112).
 
 Base : `/api/v1`
 
@@ -50,12 +50,13 @@ Toutes les routes exigent une session (`eb_session`), voir [`SOCLE_API.md`](SOCL
 
 ## Invitations à une séance (EB-037)
 
-| Route                           | Droit                                  | Réponse                                   |
-| ------------------------------- | -------------------------------------- | ----------------------------------------- |
-| `GET /invitations`              | `integration.invitations` lecture      | Liens sans réponse, expirés compris       |
-| `GET /invitations/seances`      | `integration.invitations` modification | Séances à venir, avec leurs places        |
-| `POST /invitations`             | `integration.invitations` modification | `201` : `id`, `email_status`, `remaining` |
-| `POST /invitations/{id}/renvoi` | `integration.invitations` modification | `200`, mêmes champs                       |
+| Route                               | Droit                                  | Réponse                                   |
+| ----------------------------------- | -------------------------------------- | ----------------------------------------- |
+| `GET /invitations`                  | `integration.invitations` lecture      | Liens sans réponse, expirés compris       |
+| `GET /invitations/seances`          | `integration.invitations` modification | Séances à venir, avec leurs places        |
+| `POST /invitations`                 | `integration.invitations` modification | `201` : `id`, `email_status`, `remaining` |
+| `POST /invitations/{id}/renvoi`     | `integration.invitations` modification | `200`, mêmes champs                       |
+| `POST /invitations/{id}/annulation` | `integration.invitations` modification | `204`, attend `reason`                    |
 
 ```json
 {
@@ -77,6 +78,30 @@ Toutes les routes exigent une session (`eb_session`), voir [`SOCLE_API.md`](SOCL
 - **Mail** : un seul, avant la réponse (priorité 1 du [plan COM-014](../../docs/plan-com-014.md)). `email_status`
   vaut `sent`, `failed`, ou `none` (adresse non autorisée hors production). L'invitation est gardée dans tous les cas.
 - **Renvoi** : même lien et même date de fin, sans toucher à la limite. Refusé si le lien n'est plus valable.
+- **Annulation** : tant que le lien n'est pas utilisé, même expiré. Il ne marche plus et ne compte plus dans la
+  limite. La personne n'est pas prévenue.
+- **Journal** : la création et l'annulation y sont, jamais le code du lien.
 
 **Erreurs** : `404 introuvable`, `409` (`seance_fermee`, `deja_membre`, `invite_refuse`, `deja_invite`,
-`limite_atteinte`, `lien_ferme`), `422 adresse_invalide`.
+`limite_atteinte`, `lien_ferme`, `invitation_fermee`), `422` (`adresse_invalide`, `motif_obligatoire`).
+
+---
+
+## Demandes d'invitation des membres (EB-112)
+
+Le membre fait sa demande dans l'EM ; l'Intégration répond ici, onglet « Demandes » (`/integration/demandes`).
+
+| Route                                        | Droit                               | Réponse                                          |
+| -------------------------------------------- | ----------------------------------- | ------------------------------------------------ |
+| `GET /demandes-invitation`                   | `integration.demandes` lecture      | Toutes les demandes, celles sans réponse d'abord |
+| `POST /demandes-invitation/{id}/acceptation` | `integration.demandes` modification | `200` : `id`, `email_status`, `remaining`        |
+| `POST /demandes-invitation/{id}/refus`       | `integration.demandes` modification | `204`, attend `reason`                           |
+
+- **Accepter** crée l'invitation (`origin = 'member_request'`) avec les règles ci-dessus et envoie le lien à la
+  personne. Si une règle la refuse (limite, séance passée, déjà invitée), la demande reste en attente.
+- **Refuser** garde la raison dans `bureau.invitation_request_refusals`. L'EM la lit par
+  `bureau.v_refus_invitations` (demande, raison, date). La personne à inviter n'est pas prévenue.
+- **Le membre** reçoit une notification dans l'EM et un mail, dans les deux cas.
+- `integration.demandes` ne donne accès ni aux invités ni aux autres invitations.
+
+**Erreurs** : celles des invitations, plus `409 demande_deja_traitee`.

@@ -76,16 +76,18 @@ L'EB lit le schéma `public` (propriété de l'Espace Membre) sans jamais le mod
 les colonnes nécessaires à chaque module. Toute faille de sécurité touchant le schéma `public` est
 signalée à l'équipe Espace Membre, pas corrigée ici.
 
-Dans l'autre sens, l'API EM se connecte avec le rôle `em_api` et ne lit de l'EB que 8 vues :
+Dans l'autre sens, l'API EM se connecte avec le rôle `em_api` et ne lit de l'EB que 9 vues :
 `tresorerie.v_situation_membre`, `tresorerie.v_mois_dus`, `tresorerie.v_historique_cotisations`,
 `bureau.v_public_bureau`, `bureau.v_parametres_em` (textes réglés par le Bureau, sans donnée
 personnelle), `bureau.v_annulations_seances` (raison et date d'annulation d'une séance, sans l'auteur),
-`bureau.v_vitrines_commissions` et `bureau.v_objectifs_commissions` (contenu de la page d'une commission). Elle n'a aucun droit sur les tables de `bureau` et `tresorerie`
+`bureau.v_vitrines_commissions` et `bureau.v_objectifs_commissions` (contenu de la page d'une commission),
+`bureau.v_refus_invitations` (raison et date du refus d'une demande d'invitation, sans l'auteur). Elle n'a aucun droit sur les tables de `bureau` et `tresorerie`
 ([décision 0017](decisions/0017-vues-em-api.md)).
 
 - Les vues de `tresorerie` contiennent **tous les membres** : l'API EM filtre toujours sur le membre connecté.
+- `bureau.v_refus_invitations` contient les refus de toutes les demandes : même filtre, sur le membre qui a demandé.
 - Elles sont en `security_invoker = false`. Le Security Advisor de Supabase les signale
-  (« Security Definer View ») : **c'est voulu, pour ces 8 vues seulement**. La même alerte sur une
+  (« Security Definer View ») : **c'est voulu, pour ces 9 vues seulement**. La même alerte sur une
   autre vue est une anomalie à corriger.
 - `anon` et `authenticated` n'ont aucun droit dessus.
 

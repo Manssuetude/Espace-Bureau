@@ -42,11 +42,11 @@ begin
     and c.oid not in (select vue from t_vues_em)
     and not coalesce(c.reloptions @> array['security_invoker=true'], false);
   if v is not null then raise exception 'ECHEC autres vues sans security_invoker = true : %', v; end if;
-  raise notice 'OK 8 vues en security_invoker = false (propriétaire postgres), toutes les autres en true';
+  raise notice 'OK 9 vues en security_invoker = false (propriétaire postgres), toutes les autres en true';
 end
 $$;
 
--- 2. Droits d'em_api : exactement SELECT sur les 8 vues --------------------------------
+-- 2. Droits d'em_api : exactement SELECT sur les 9 vues --------------------------------
 do $$
 declare
   v text;
@@ -85,11 +85,11 @@ begin
   if has_schema_privilege('em_api', 'bureau', 'create') or has_schema_privilege('em_api', 'tresorerie', 'create') then
     raise exception 'ECHEC em_api peut créer des objets dans bureau ou tresorerie';
   end if;
-  raise notice 'OK em_api : SELECT sur les 8 vues, EXECUTE sur bureau.today_paris(), rien d''autre';
+  raise notice 'OK em_api : SELECT sur les 9 vues, EXECUTE sur bureau.today_paris(), rien d''autre';
 end
 $$;
 
--- 3. anon, authenticated et public : aucun droit ; eb_api lit toujours les 8 vues --------
+-- 3. anon, authenticated et public : aucun droit ; eb_api lit toujours les 9 vues --------
 do $$
 declare
   v text;
@@ -110,7 +110,7 @@ begin
   select string_agg(vue::text, ', ') into v
   from t_vues_em where not has_table_privilege('eb_api', vue, 'select');
   if v is not null then raise exception 'ECHEC eb_api ne lit plus : %', v; end if;
-  raise notice 'OK aucun droit pour anon, authenticated ni public ; eb_api lit toujours les 8 vues';
+  raise notice 'OK aucun droit pour anon, authenticated ni public ; eb_api lit toujours les 9 vues';
 end
 $$;
 

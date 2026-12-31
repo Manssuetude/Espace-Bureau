@@ -466,16 +466,17 @@ déjà appliquée n'est jamais modifiée ; supprimer ou renommer une colonne pre
 évolution sur les deux dépôts, **EM d'abord, puis EB**.
 
 Règle propre à l'EB : **les migrations EB ne touchent au schéma `public` que pour des droits
-(grants) et les triggers d'audit de 22 tables** (`users`, `commission_members`,
+(grants) et les triggers d'audit de 24 tables** (`users`, `commission_members`,
 `session_attendances`, `guest_decisions`, `commissions`, `commission_permissions`, depuis EB-025 les
-10 tables du domaine Séances, et depuis EB-036 5 tables des Awards et `guest_limit_exceptions`, voir les
+10 tables du domaine Séances, depuis EB-036 5 tables des Awards et `guest_limit_exceptions`, et depuis EB-112 `session_invites` et
+`invitation_requests`, voir les
 décisions [0011](docs/decisions/0011-audit-et-acces-em.md), [0020](docs/decisions/0020-domaine-seances.md) et
 [0021](docs/decisions/0021-awards.md)). Elles ne créent ni ne modifient jamais
 une table, une colonne ou une contrainte de `public` : si une migration EB en a besoin, l'évolution
 se fait d'abord dans l'EM, par Alembic.
 
-L'API EM lit 8 vues de l'EB avec son rôle `em_api`, créé par la migration Alembic `27ec4af28567` :
-sans ce rôle, `202612291800_vues_em_api.sql` s'arrête avec un message clair. Ces 8 vues sont en
+L'API EM lit 9 vues de l'EB avec son rôle `em_api`, créé par la migration Alembic `27ec4af28567` :
+sans ce rôle, `202612291800_vues_em_api.sql` s'arrête avec un message clair. Ces 9 vues sont en
 `security_invoker = false`, toutes les autres en `true`. Le **Security Advisor** de Supabase les
 signale (« Security Definer View ») : c'est voulu, ne pas les « corriger »
 ([décision 0017](docs/decisions/0017-vues-em-api.md)).
@@ -530,14 +531,15 @@ where n.nspname in ('bureau', 'tresorerie') and c.relkind = 'v'
   and not coalesce(c.reloptions @> array['security_invoker=true'], false)
   and n.nspname || '.' || c.relname not in ('tresorerie.v_situation_membre', 'tresorerie.v_mois_dus',
     'tresorerie.v_historique_cotisations', 'bureau.v_public_bureau', 'bureau.v_parametres_em',
-    'bureau.v_annulations_seances', 'bureau.v_vitrines_commissions', 'bureau.v_objectifs_commissions')
+    'bureau.v_annulations_seances', 'bureau.v_vitrines_commissions', 'bureau.v_objectifs_commissions',
+    'bureau.v_refus_invitations')
 union all
 select 'trigger audit absent', 'public.' || t
 from unnest(array['users', 'commission_members', 'session_attendances', 'guest_decisions', 'commissions',
   'commission_permissions', 'sessions', 'locations', 'themes', 'theme_proposal_windows', 'polls',
   'poll_questions', 'poll_options', 'questionnaires', 'questionnaire_questions', 'questionnaire_options',
   'award_categories', 'award_candidates', 'award_settings', 'award_winners', 'user_award_wins',
-  'guest_limit_exceptions']) t
+  'guest_limit_exceptions', 'session_invites', 'invitation_requests']) t
 where not exists (
   select 1 from pg_trigger g join pg_class c on c.oid = g.tgrelid
   where g.tgname = 'audit_row' and c.relnamespace = 'public'::regnamespace and c.relname = t
@@ -555,7 +557,7 @@ from pg_class c join pg_namespace n on n.oid = c.relnamespace
 where n.nspname in ('bureau', 'tresorerie') group by n.nspname;
 ```
 
-Après EB-030 (salles), les comptes attendus sont `bureau : 24 tables, 11 vues` et
+Après EB-112 (demandes d'invitation), les comptes attendus sont `bureau : 25 tables, 12 vues` et
 `tresorerie : 21 tables, 9 vues`. Une migration qui ajoute des tables ou des vues met ces chiffres à
 jour dans la même PR.
 
