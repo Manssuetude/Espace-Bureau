@@ -147,9 +147,7 @@ class SettingsService:
         """Même verrou que la création d'une séance : aucune ne prend entre-temps un type supprimé."""
         kept = {item["value"] for item in after}
         removed = {item["value"]: item["label"] for item in before if item["value"] not in kept}
-        used = self.repository.list_used_session_types(list(removed))
+        used = self.repository.count_sessions_by_type(list(removed))
         if used:
-            names = ", ".join(f"« {removed[code]} »" for code in used)
-            raise ApiError(
-                409, "type_utilise", f"Déjà utilisé par une séance : {names}. Désactive au lieu de supprimer."
-            )
+            names = ", ".join(f"« {removed[code]} » ({n} séance{'s' if n > 1 else ''})" for code, n in used.items())
+            raise ApiError(409, "type_utilise", f"Déjà utilisé : {names}. Désactive au lieu de supprimer.")

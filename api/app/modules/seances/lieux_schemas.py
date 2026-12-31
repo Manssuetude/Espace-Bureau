@@ -13,6 +13,11 @@ class LocationRead(BaseModel):
     name: str | None
     address: str
     instructions: str | None
+    # Archivée : plus proposée pour une nouvelle séance, toujours affichée sur les anciennes.
+    is_archived: bool
+    # Séances annulées comprises. Une salle ne se supprime que si les deux comptes sont à zéro.
+    session_count: int
+    event_count: int
 
 
 class LocationIn(BaseModel):
@@ -23,3 +28,7 @@ class LocationIn(BaseModel):
 
 class LocationUpdateIn(LocationIn, ReasonIn):
     pass
+
+
+class LocationArchiveIn(ReasonIn):
+    archived: bool

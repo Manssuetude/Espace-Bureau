@@ -267,4 +267,17 @@ SEANCES_TABLES: Mapping[str, Table] = {
         created="Raison d'annulation enregistrée",
         updated="Raison d'annulation modifiée",
     ),
+    "bureau.location_archives": Table(
+        "seances",
+        "Archivage des salles",
+        {
+            "location_id": Field("Salle", "location"),
+            "archived_at": Field("Archivée le", "moment"),
+            "changed_by": HIDDEN,
+        },
+        subject=("location_id",),
+        created="Salle archivée",
+        filled={"archived_at": "Salle archivée"},
+        emptied={"archived_at": "Salle remise en service"},
+    ),
 }

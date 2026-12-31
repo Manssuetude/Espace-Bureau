@@ -544,7 +544,7 @@ from pg_class c join pg_namespace n on n.oid = c.relnamespace
 where n.nspname in ('bureau', 'tresorerie') group by n.nspname;
 ```
 
-Après EB-036, les comptes attendus sont `bureau : 23 tables, 11 vues` et
+Après EB-030 (salles), les comptes attendus sont `bureau : 24 tables, 11 vues` et
 `tresorerie : 21 tables, 9 vues`. Une migration qui ajoute des tables ou des vues met ces chiffres à
 jour dans la même PR.
 

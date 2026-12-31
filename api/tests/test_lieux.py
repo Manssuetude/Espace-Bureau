@@ -17,6 +17,8 @@ ROUTES = [
     ("GET", "/lieux", ELSEWHERE),
     ("POST", "/lieux", (READ, *ELSEWHERE)),
     ("PATCH", f"/lieux/{ID}", (READ, *ELSEWHERE)),
+    ("POST", f"/lieux/{ID}/archivage", (READ, *ELSEWHERE)),
+    ("POST", f"/lieux/{ID}/suppression", (READ, *ELSEWHERE)),
 ]
 
 

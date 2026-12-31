@@ -41,6 +41,11 @@ function SessionFields({ session, winner, form, onClose, onDone }: FormProps & {
     !session || form.types.some(({ value }) => value === session.type)
       ? form.types
       : [{ value: session.type, label: session.type_label }, ...form.types];
+  // De même pour sa salle, archivée depuis.
+  const locations = form.locations.map(({ id, name }) => ({ value: id, label: name }));
+  if (session?.location_id && !locations.some(({ value }) => value === session.location_id)) {
+    locations.unshift({ value: session.location_id, label: `${session.location_name} (archivée)` });
+  }
 
   const places = Number(fields.places);
   const registered = session?.registered_count ?? 0;
@@ -172,7 +177,7 @@ function SessionFields({ session, winner, form, onClose, onDone }: FormProps & {
         <Select
           label="Salle"
           placeholder="À préciser plus tard"
-          options={form.locations.map(({ id, name }) => ({ value: id, label: name }))}
+          options={locations}
           value={fields.location_id}
           onChange={(event) => set({ location_id: event.target.value })}
         />

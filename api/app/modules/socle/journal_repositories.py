@@ -151,6 +151,13 @@ class JournalRepository:
     def commission_names(self, ids: Collection[str]) -> dict[str, str]:
         return self._names("select id, name from public.commissions where id = any(cast(:ids as uuid[]))", ids)
 
+    def location_names(self, ids: Collection[str]) -> dict[str, str]:
+        return self._names(
+            "select id, coalesce(nullif(btrim(name), ''), address) as name from public.locations "
+            "where id = any(cast(:ids as uuid[]))",
+            ids,
+        )
+
     def part_labels(self) -> dict[tuple[str, str], str]:
         rows = self.db.execute(text("select module, part, label from bureau.rights_catalog"))
         return {(row.module, row.part): row.label for row in rows}

@@ -69,7 +69,8 @@ droits sont limités table par table. Le rôle `postgres` reste réservé aux mi
 - Les réglages `app.*` sont posés avec `set_config(..., true)` : ils valent pour la transaction et
   restent compatibles avec le mode transaction du pooler.
 - L'API EM n'est pas concernée : elle garde sa propre connexion.
-- Deux exceptions, et aucune autre : DELETE sur `public.push_subscriptions` (EB-016,
+- Trois exceptions, et aucune autre : DELETE sur `public.push_subscriptions` (EB-016,
   [décision 0018](0018-notifications-appareils.md)) et, depuis le 31/12/2026, sur `public.session_attendances`
   (EB-029), pour retirer une présence enregistrée à tort, scan du QR compris. L'API demande une raison, et la ligne supprimée
-  reste dans `bureau.audit_log`.
+  reste dans `bureau.audit_log`. Même chose, le même jour, sur `public.locations` (EB-030), pour une salle
+  qu'aucune séance ni aucun événement n'utilise : la base viderait sinon sans prévenir le lieu de ses séances.

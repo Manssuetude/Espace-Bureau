@@ -44,11 +44,12 @@ class SettingsRepository:
             {"module": module, "key": key, "value": json.dumps(value), "actor": actor_id},
         )
 
-    def list_used_session_types(self, codes: list[str]) -> list[str]:
+    def count_sessions_by_type(self, codes: list[str]) -> dict[str, int]:
         """Séances annulées comprises : leur type s'affiche encore."""
-        return list(
-            self.db.execute(
-                text("select distinct type from public.sessions where type = any(:codes) order by type"),
-                {"codes": codes},
-            ).scalars()
+        rows = self.db.execute(
+            text(
+                "select type, count(*) as n from public.sessions where type = any(:codes) group by type order by type"
+            ),
+            {"codes": codes},
         )
+        return {row.type: row.n for row in rows}

@@ -39,6 +39,11 @@ bureau gagne la table commission_showcases et les vues
 v_vitrines_commissions et v_objectifs_commissions, lues par l'EM. La
 présentation reste public.commissions.description.
 
+Mise à jour du 31/12/2026 (EB-030, salles) : le schéma bureau gagne la
+table location_archives. L'EM ne la lit pas : une salle archivée reste
+affichée sur ses séances. eb_api supprime une salle de public.locations
+seulement si aucune séance ni aucun événement ne l'utilise.
+
 ## 1. Principe
 
 - Une seule base Supabase pour l'Espace Membre (EM) et l'Espace Bureau
@@ -633,6 +638,17 @@ public.sessions.status.
 - **reason** : Raison, montrée aux membres
 - **cancelled_by** : Qui a annulé, jamais montré à l'EM
 - **cancelled_at** : Date de l'annulation
+- **created_at** : Date de création de la ligne
+- **updated_at** : Dernière modification
+
+**location_archives** : Salles archivées, plus proposées pour une nouvelle
+séance. Écrite par : EB. Lue par : EB. La raison est dans
+bureau.audit_log.
+
+- **location_id** : Salle (clé primaire)
+- **archived_at** : Date de l'archivage, vide si la salle est remise en
+  service
+- **changed_by** : Qui a archivé ou remis en service en dernier
 - **created_at** : Date de création de la ligne
 - **updated_at** : Dernière modification
 

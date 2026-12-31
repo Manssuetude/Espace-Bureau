@@ -231,11 +231,13 @@ Onglet « Présences » de la fiche. Écrit dans `public.session_attendances`.
 
 Dans l'écran Paramètres, onglet Séances (`/parametres?onglet=seances`). Les événements s'en servent aussi.
 
-| Route               | Droit                          |
-| ------------------- | ------------------------------ |
-| `GET /lieux`        | `seances.seances` lecture      |
-| `POST /lieux`       | `seances.seances` modification |
-| `PATCH /lieux/{id}` | `seances.seances` modification |
+| Route                          | Droit                          |
+| ------------------------------ | ------------------------------ |
+| `GET /lieux`                   | `seances.seances` lecture      |
+| `POST /lieux`                  | `seances.seances` modification |
+| `PATCH /lieux/{id}`            | `seances.seances` modification |
+| `POST /lieux/{id}/archivage`   | `seances.seances` modification |
+| `POST /lieux/{id}/suppression` | `seances.seances` modification |
 
 ```json
 {
@@ -249,9 +251,13 @@ Dans l'écran Paramètres, onglet Séances (`/parametres?onglet=seances`). Les �
 - **Nom et adresse** obligatoires, nom unique. `reason` sert à `PATCH` seulement.
 - **Nouvelle adresse** : la position (`latitude`, `longitude`, `google_place_id`) est effacée, sinon l'EM
   montrerait l'ancien point.
-- **Ni suppression ni archivage** : aucune colonne pour archiver, et d'anciennes séances y sont liées.
+- **`GET`** ajoute `is_archived`, `session_count` (séances annulées comprises) et `event_count`.
+- **Suppression** (`{ "reason": "…" }`) : seulement si les deux comptes sont à zéro. Sinon `409 salle_utilisee`,
+  dont le message dit combien de séances et d'événements s'en servent.
+- **Archivage** (`{ "archived": true, "reason": "…" }`, `false` pour remettre en service) : la salle n'est plus
+  dans `GET /seances/formulaire`. Une séance qui l'avait la garde ; une autre ne peut pas la prendre (`422`).
 
-**Erreurs** : `404 introuvable`, `409 nom_deja_pris`, `422` (`motif_obligatoire`, `donnees_invalides`).
+**Erreurs** : `404 introuvable`, `409` (`nom_deja_pris`, `salle_utilisee`, `etat_inchange`), `422` (`motif_obligatoire`, `donnees_invalides`).
 
 Les autres paramètres des séances (loyer habituel, durée du QR, places, messages) sont dans le registre :
 [`SOCLE_API.md`](SOCLE_API.md), section 10.

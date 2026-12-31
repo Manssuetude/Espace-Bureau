@@ -30,6 +30,8 @@ reconnaissait à son titre.
 - **Types de séance** : une liste réglée dans Paramètres (`bureau.settings`, `seances.types_seance`), et non
   dans le code. `public.sessions.type` garde le code, sans contrainte dans la base. L'EM ne montre pas le
   type aux membres : `v_parametres_em` ne change pas.
+- **Salles** : une salle inutilisée se supprime. Une salle utilisée, même par une séance annulée, s'archive dans
+  `bureau.location_archives` : elle n'est plus proposée et reste affichée sur ses séances.
 - **Annulation** : `bureau.session_cancellations` garde la raison, l'auteur et la date, écrits avec le statut.
   L'EM lit la raison et la date par `bureau.v_annulations_seances`
   ([décision 0017](0017-vues-em-api.md)), jamais l'auteur.

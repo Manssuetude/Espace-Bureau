@@ -191,7 +191,8 @@ def test_types_de_seance_ajoutes_renommes_desactives_jamais_supprimes_si_utilise
         world.refused(422, "donnees_invalides", "POST", "/seances", body)
         # Utilisé, même par une séance annulée : pas de suppression.
         world.ok("POST", f"/seances/{session}/annulation")
-        world.refused(409, "type_utilise", "PATCH", path, {"values": {"types_seance": default}})
+        refusal = world.refused(409, "type_utilise", "PATCH", path, {"values": {"types_seance": default}})
+        assert "« Échange fictif » (1 séance)" in refusal["message"]
         # Journal en clair : la liste, et le type de la séance.
         fields = world.ok("GET", f"/journal/{lines(world, person)[0]['id']}")["fields"]
         assert any("Échange fictif (désactivé)" in (field["after"] or "") for field in fields)

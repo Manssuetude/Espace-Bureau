@@ -65,6 +65,11 @@ export interface Location {
   name: string | null;
   address: string;
   instructions: string | null;
+  /** Plus proposée pour une nouvelle séance, toujours affichée sur les anciennes. */
+  is_archived: boolean;
+  /** Séances annulées comprises. */
+  session_count: number;
+  event_count: number;
 }
 
 export function useSeancesQuery<T>(path: string) {

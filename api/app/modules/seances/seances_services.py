@@ -168,8 +168,10 @@ class SeancesService:
             raise invalid("La séance doit commencer dans le futur.")
         if body.is_online and body.location_id is not None:
             raise invalid("Une séance en ligne n'a pas de salle.")
-        if body.location_id is not None and not self.repository.location_exists(body.location_id):
-            raise invalid("Cette salle n'existe pas.")
+        # Une séance garde sa salle, même archivée depuis.
+        if body.location_id is not None and (before is None or body.location_id != before.location_id):
+            if body.location_id not in {row["id"] for row in self.repository.list_location_options()}:
+                raise invalid("Cette salle n'est pas proposée : elle est archivée ou n'existe pas.")
         return SessionFields(
             title=title,
             theme=theme,

@@ -1,7 +1,7 @@
 import { useState } from "react";
 
 import { ChangeModal } from "@/app/pages/roles/ChangeModal";
-import { Button, ErrorState, LoadingState, TextArea, TextField } from "@/components/common";
+import { Badge, Button, ErrorState, LoadingState, TextArea, TextField } from "@/components/common";
 import { type Location, useLocations } from "@/modules/seances/seances";
 import { apiErrorMessage } from "@/modules/socle/api";
 
@@ -55,10 +55,67 @@ function LocationModal({ location, onClose }: { location?: Location; onClose: ()
   );
 }
 
-/** Salles des séances et des événements (EB-030). Pas de suppression : d'anciennes séances y sont liées. */
+/** « 3 séances et 1 événement », ou vide si rien n'utilise la salle. */
+function usage({ session_count, event_count }: Location): string {
+  return [
+    session_count > 0 && `${session_count} séance${session_count > 1 ? "s" : ""}`,
+    event_count > 0 && `${event_count} événement${event_count > 1 ? "s" : ""}`,
+  ]
+    .filter(Boolean)
+    .join(" et ");
+}
+
+type Action = "archive" | "restore" | "delete";
+
+const ACTIONS: Record<Action, { label: string; title: string; description: (used: string) => string }> = {
+  archive: {
+    label: "Archiver",
+    title: "Archiver la salle",
+    description: (used) =>
+      `Elle ne peut pas être supprimée, car elle est utilisée par : ${used}. Archivée, elle n'est plus proposée pour une nouvelle séance et reste affichée sur les anciennes.`,
+  },
+  restore: {
+    label: "Remettre en service",
+    title: "Remettre la salle en service",
+    description: () => "Elle sera de nouveau proposée pour les séances.",
+  },
+  delete: {
+    label: "Supprimer",
+    title: "Supprimer la salle",
+    description: () => "Aucune séance ne l'utilise. La suppression est définitive.",
+  },
+};
+
+function ActionModal({ location, action, onClose }: { location: Location; action: Action; onClose: () => void }) {
+  const { label, title, description } = ACTIONS[action];
+  return (
+    <ChangeModal
+      title={`${title} « ${location.name ?? location.address} »`}
+      description={description(usage(location))}
+      submitLabel={label}
+      danger={action === "delete"}
+      change={() =>
+        action === "delete"
+          ? { method: "post", path: `/lieux/${location.id}/suppression` }
+          : { method: "post", path: `/lieux/${location.id}/archivage`, body: { archived: action === "archive" } }
+      }
+      onClose={onClose}
+    />
+  );
+}
+
+/** Une salle utilisée s'archive, une salle inutilisée se supprime. */
+function actionsFor(location: Location): Action[] {
+  const free = !usage(location);
+  if (location.is_archived) return free ? ["restore", "delete"] : ["restore"];
+  return [free ? "delete" : "archive"];
+}
+
+/** Salles des séances et des événements (EB-030). */
 export function LocationsSection({ canEdit }: { canEdit: boolean }) {
   const { data, isPending, isError, error, refetch } = useLocations();
   const [open, setOpen] = useState<Location | "new" | null>(null);
+  const [pending, setPending] = useState<{ location: Location; action: Action } | null>(null);
   return (
     <section aria-labelledby="salles" className="mt-8">
       <h2 id="salles" className="mb-3 text-lg font-semibold">
@@ -84,23 +141,40 @@ export function LocationsSection({ canEdit }: { canEdit: boolean }) {
             return (
               <li key={location.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2 text-sm">
                 <div className="min-w-0 flex-1">
-                  <p className="font-semibold">{name}</p>
+                  <p className="font-semibold">
+                    {name} {location.is_archived && <Badge tone="neutral">Archivée</Badge>}
+                  </p>
                   {location.name && <p className="text-ui-text-muted">{location.address}</p>}
                   {location.instructions && (
                     <p className="whitespace-pre-line text-ui-text-muted">{location.instructions}</p>
                   )}
+                  <p className="text-ui-text-muted">
+                    {usage(location) ? `Utilisée par : ${usage(location)}` : "Jamais utilisée"}
+                  </p>
                 </div>
                 {canEdit && (
                   <Button variant="ghost" aria-label={`Modifier ${name}`} onClick={() => setOpen(location)}>
                     Modifier
                   </Button>
                 )}
+                {canEdit &&
+                  actionsFor(location).map((action) => (
+                    <Button
+                      key={action}
+                      variant="ghost"
+                      aria-label={`${ACTIONS[action].label} ${name}`}
+                      onClick={() => setPending({ location, action })}
+                    >
+                      {ACTIONS[action].label}
+                    </Button>
+                  ))}
               </li>
             );
           })}
         </ul>
       )}
       {open !== null && <LocationModal location={open === "new" ? undefined : open} onClose={() => setOpen(null)} />}
+      {pending && <ActionModal {...pending} onClose={() => setPending(null)} />}
     </section>
   );
 }
