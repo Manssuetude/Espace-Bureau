@@ -251,7 +251,7 @@ filtre sur le service `api`) :
   commit** est déployé. Le 29/12, l'erreur venait de redéploiements d'un vieux déploiement de la
   PR #4, d'avant la correction des dépendances (PR #5), qui avaient pris l'adresse
   `espace-bureau-dusky.vercel.app`. Déployer le dernier commit de `develop` avec le Deploy Hook (voir
-  « Mettre à jour la dev »). Si le commit est bien le dernier : vérifier `[project] dependencies`
+  « [Déployer la dev](#déployer-la-dev) »). Si le commit est bien le dernier : vérifier `[project] dependencies`
   de `api/pyproject.toml`, que Vercel lit avant `requirements.txt`.
 - `Démarrage refusé : … production` : `DATABASE_URL` vise le projet de production. La corriger.
 - `Démarrage refusé : … postgres` : l'URL utilise `postgres` au lieu d'`eb_api`.
