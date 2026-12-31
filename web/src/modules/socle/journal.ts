@@ -54,7 +54,7 @@ export type JournalParams = Partial<
   Record<"person" | "author" | "role" | "module" | "table" | "action" | "first_day" | "last_day" | "automatic", string>
 >;
 
-export interface FoundPerson {
+interface FoundPerson {
   id: string;
   first_name: string;
   last_name: string;

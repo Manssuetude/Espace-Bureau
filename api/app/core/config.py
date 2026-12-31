@@ -20,19 +20,16 @@ EM_PRODUCTION_URL = "https://membres.manssuetude.com"
 
 class Settings(BaseSettings):
     # hide_input_in_errors : une erreur de configuration ne recopie jamais les valeurs (mot de passe de la base).
-    model_config = SettingsConfigDict(env_file=".env", extra="ignore", hide_input_in_errors=True)
+    # env_ignore_empty : une variable laissée vide, comme dans .env.example, garde la valeur par défaut.
+    model_config = SettingsConfigDict(env_file=".env", env_ignore_empty=True, extra="ignore", hide_input_in_errors=True)
 
     environment: str = "development"
     database_url: str = ""
-    google_client_id: str = ""
     google_allowed_domain: str = "manssuetude.com"
-    google_service_account_json: str = ""
     resend_api_key: str = ""
     resend_from_email: str = ""
     # Hors production : seuls domaines qui reçoivent des mails (EB-018). Vide : manssuetude.com, resend.dev.
     email_allowed_domains: str = ""
-    stripe_secret_key: str = ""
-    stripe_webhook_secret: str = ""
     cron_secret: str = ""
     # Appels du serveur du site public (EB-044). Vide : la route est fermée.
     website_api_secret: str = ""

@@ -88,7 +88,7 @@ export interface SentInvitation {
 }
 
 /** Recherche rapide (EB-113) : ni mail ni téléphone. */
-export interface GuestSearchItem {
+interface GuestSearchItem {
   id: string;
   first_name: string;
   last_name: string;

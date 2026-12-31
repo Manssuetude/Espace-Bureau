@@ -246,18 +246,20 @@ la relie dans `bureau.google_accounts` et lui attribue le rôle admin, avec un m
 journal. Elle est rejouable sans doublon et affiche ce qu'elle a fait. Détail :
 [`api/docs/SOCLE_API.md`](api/docs/SOCLE_API.md#compte-admin-de-dev).
 
-### Créer les comptes de test de dev
-
-Trois comptes fictifs aux droits différents, `dev+tresorerie@manssuetude.com`,
-`dev+integration@manssuetude.com` et `dev+secretariat@manssuetude.com`, avec les mêmes garde-fous :
-`python -m app.cli.seed_test_accounts`. Commande complète et détail :
-[`api/docs/SOCLE_API.md`](api/docs/SOCLE_API.md#comptes-de-test-de-dev).
-
 ### Remplir la base de dev d'un jeu de test
 
-Personnes, commission, séances, sondages et questionnaires fictifs, communs à l'EB et à l'EM (COM-006) :
-`python -m app.cli.seed_dev_data`. Lancée à la main par Wilfried, sur la base de dev seulement. Commande
-complète et contenu : [`api/docs/SOCLE_API.md`](api/docs/SOCLE_API.md#jeu-de-données-de-test-de-dev).
+**Une seule commande** remet les données fictives : comptes de test aux droits différents, personnes, commission,
+séances, sondages et questionnaires, communs à l'EB et à l'EM (EB-014, COM-006).
+
+```bash
+cd api && source .venv/bin/activate
+python -m app.cli.seed_dev_data
+```
+
+Elle lit `ENVIRONMENT=development`, `DATABASE_URL` et `EM_DATABASE_URL` dans `api/.env` : demande les valeurs à
+Wilfried. Elle refuse toute autre base que la dev, n'ajoute que ce qui manque, ne modifie et ne supprime rien. À relancer
+sans risque. La base est commune à toute l'équipe : préviens avant. Contenu et limites :
+[`api/docs/SOCLE_API.md`](api/docs/SOCLE_API.md#données-de-test-de-dev).
 
 ### Lancer les deux services en local comme sur Vercel
 
@@ -374,8 +376,9 @@ puis EB, et tous les tests sur un Postgres 17 jetable ; pour faire pareil en loc
 
 ### Appliquer en dev
 
-L'auteur applique sa migration sur la base de dev **après la fusion de sa PR dans `develop`**, pas
-avant (la base de dev reflète `develop`). La CLI Supabase vise la base **locale** par défaut :
+**Wilfried applique la migration sur la base de dev avant la fusion de sa PR**, depuis la branche de
+celle-ci ([`CONTRIBUTING.md`](CONTRIBUTING.md) §4). L'auteur donne les commandes dans la PR et ne la fusionne
+qu'une fois l'application confirmée. Personne d'autre n'applique de migration, et une IA jamais. La CLI Supabase vise la base **locale** par défaut :
 `--remote` est obligatoire pour viser le projet lié.
 
 Version de la CLI Supabase : **3.8.0** (`npx supabase@3.8.0`), utilisée dans toutes les commandes
@@ -383,7 +386,7 @@ ci-dessous et dans [`supabase/README.md`](supabase/README.md). Pour changer de v
 procédure sur la dev puis mettre à jour ce numéro ici.
 
 ```bash
-git switch develop && git pull
+git fetch && git switch <branche de la PR> && git pull
 
 # 1. Lier le dépôt au projet de dev (une fois par poste ; demande le mot de passe de la base)
 npx supabase@3.8.0 link --project-ref jntenxczjjdrvcbwpylh
@@ -473,4 +476,4 @@ depuis `develop` ; commits `type(ID): message`, sans `Co-Authored-By`.
 
 ## Documentation
 
-Point d'entrée pour toute IA de code et tout nouveau développeur : [`AGENTS.md`](AGENTS.md).
+Point d'entrée pour toute IA de code et tout nouveau développeur : [`CLAUDE.md`](CLAUDE.md).

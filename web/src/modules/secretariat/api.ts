@@ -82,7 +82,7 @@ export interface MemberDetail extends Member {
   suspensions: Suspension[] | null;
 }
 
-export interface MembersPage {
+interface MembersPage {
   items: Member[];
   total: number;
   page: number;
