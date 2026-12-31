@@ -380,18 +380,20 @@ la relie dans `bureau.google_accounts` et lui attribue le rôle admin, avec un m
 journal. Elle est rejouable sans doublon et affiche ce qu'elle a fait. Détail :
 [`api/docs/SOCLE_API.md`](api/docs/SOCLE_API.md#compte-admin-de-dev).
 
-### Créer les comptes de test de dev
-
-Trois comptes fictifs aux droits différents, `dev+tresorerie@manssuetude.com`,
-`dev+integration@manssuetude.com` et `dev+secretariat@manssuetude.com`, avec les mêmes garde-fous :
-`python -m app.cli.seed_test_accounts`. Commande complète et détail :
-[`api/docs/SOCLE_API.md`](api/docs/SOCLE_API.md#comptes-de-test-de-dev).
-
 ### Remplir la base de dev d'un jeu de test
 
-Personnes, commission, séances, sondages et questionnaires fictifs, communs à l'EB et à l'EM (COM-006) :
-`python -m app.cli.seed_dev_data`. Lancée à la main par Wilfried, sur la base de dev seulement. Commande
-complète et contenu : [`api/docs/SOCLE_API.md`](api/docs/SOCLE_API.md#jeu-de-données-de-test-de-dev).
+**Une seule commande** remet les données fictives : comptes de test aux droits différents, personnes, commission,
+séances, sondages et questionnaires, communs à l'EB et à l'EM (EB-014, COM-006).
+
+```bash
+cd api && source .venv/bin/activate
+python -m app.cli.seed_dev_data
+```
+
+Elle lit `ENVIRONMENT=development`, `DATABASE_URL` et `EM_DATABASE_URL` dans `api/.env` : demande les valeurs à
+Wilfried. Elle refuse toute autre base que la dev, n'ajoute que ce qui manque, ne modifie et ne supprime rien. À relancer
+sans risque. La base est commune à toute l'équipe : préviens avant. Contenu et limites :
+[`api/docs/SOCLE_API.md`](api/docs/SOCLE_API.md#données-de-test-de-dev).
 
 ### Lancer les deux services en local comme sur Vercel
 

@@ -82,7 +82,7 @@ def compute_navigation(user: CurrentUser) -> list[str]:
 
 
 # -----------------------------------------------------------------------------
-# Comptes de dev (app.cli.bootstrap_admin, app.cli.seed_test_accounts)
+# Comptes de dev (app.cli.bootstrap_admin, app.cli.seed_dev_data)
 # -----------------------------------------------------------------------------
 
 BOOTSTRAP_REASON = "Compte admin de dev (commande bootstrap_admin)"
@@ -189,9 +189,9 @@ def bootstrap_dev_admin(repository: BootstrapWriter, email: str) -> BootstrapRes
     return ensure_dev_account(repository, account, BOOTSTRAP_REASON)
 
 
-# Comptes de test aux droits différents (EB-014, app.cli.seed_test_accounts). Personnes fictives.
+# Comptes de test aux droits différents (EB-014, app.cli.seed_dev_data). Personnes fictives.
 # Les alias dev+… arrivent dans la boîte dev@manssuetude.com : les codes de connexion s'y lisent.
-SEED_REASON = "Compte de test fictif (commande seed_test_accounts)"
+SEED_REASON = "Compte de test fictif (commande seed_dev_data)"
 TEST_ACCOUNTS = (
     DevAccount("test.tresorerie@example.test", "dev+tresorerie@manssuetude.com", "Test", "Trésorerie", "tresorier"),
     DevAccount(
