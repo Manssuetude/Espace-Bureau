@@ -157,6 +157,9 @@ l'API (`api/`, FastAPI) sont deux services du même déploiement, sur la même a
 Mise en place de l'environnement (Vercel, DNS, variables, pannes) :
 [`docs/environnement-dev.md`](docs/environnement-dev.md).
 
+**Aujourd'hui, la dev répond sur <https://espace-bureau-dusky.vercel.app>.** Le domaine `dev.bureau.manssuetude.com`
+n'est pas encore relié (EB-002) : dans la documentation, le remplacer par cette adresse.
+
 Toutes les variables, leur rôle et leur caractère secret sont décrits dans
 [`api/.env.example`](api/.env.example) et [`web/.env.example`](web/.env.example). Aucun secret
 n'est dans le dépôt : ils vivent dans Vercel et dans Bitwarden. Les variables du projet sont
