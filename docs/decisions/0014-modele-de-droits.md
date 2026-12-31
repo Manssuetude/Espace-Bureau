@@ -92,34 +92,45 @@ migration `202612312330_droits_par_defaut.sql`), qui remplace celle du 28/12.
 
 **Modification et droits spéciaux** (★)
 
-| Rôle                      | Modifie                                                                                                                   |
-| ------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| Admin                     | Tout (`is_admin`)                                                                                                         |
-| Président                 | `seances.commissions`, `annonces.association`, ★`statut_membres`, ★`valider_budget`, ★`confirmer_cloture`                 |
-| Vice-président            | `seances.commissions`, `annonces.association`                                                                             |
-| Secrétaire                | `seances.commissions`, `annonces.association`, ★`statut_membres`, `secretariat.documents`, toute la Trésorerie sauf les ★ |
-| Trésorier                 | Toute la Trésorerie sauf les ★                                                                                            |
-| Responsable de commission | Pour sa commission : `seances.ma_commission`, `annonces.commission`, `projets.actions`, `tresorerie.demandes_budget`      |
-| Responsable Intégration   | `integration.invitations`, `demandes`, `nouveaux_membres`, ★`lever_limite_invitations`, ★`statut_membres`                 |
-| Responsable Vie Asso      | `seances.evenements` (internes), `seances.awards`                                                                         |
-| Responsable Projet        | `projets.projets`, `seances.evenements_externes`                                                                          |
+| Rôle                               | Modifie                                                                                                                                                     |
+| ---------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Admin                              | Tout (`is_admin`)                                                                                                                                           |
+| Président                          | `seances.commissions`, parties des séances (ci-dessous), `annonces.association`, ★`statut_membres`, ★`valider_budget`, ★`confirmer_cloture`                 |
+| Vice-président                     | `seances.commissions`, parties des séances (ci-dessous), `annonces.association`                                                                             |
+| Secrétaire                         | `seances.commissions`, parties des séances (ci-dessous), `annonces.association`, ★`statut_membres`, `secretariat.documents`, toute la Trésorerie sauf les ★ |
+| Trésorier                          | Toute la Trésorerie sauf les ★                                                                                                                              |
+| Responsable de commission          | Pour sa commission : `seances.ma_commission`, `annonces.commission`, `projets.actions`, `tresorerie.demandes_budget`                                        |
+| Responsable Intégration            | `integration.invitations`, `demandes`, `nouveaux_membres`, ★`lever_limite_invitations`, ★`statut_membres`                                                   |
+| Responsable Vie Asso               | `seances.evenements` (internes), `seances.awards`                                                                                                           |
+| Responsable Projet                 | `projets.projets`, `seances.evenements_externes`                                                                                                            |
+| Responsable Communication Digitale | `seances.sondages`                                                                                                                                          |
 
-`tresorerie.simulations` se modifie par tous les rôles : une simulation ne change aucun vrai chiffre.
+**Parties des séances** : `seances.seances` (séances, présences, QR code), `seances.programme` (thèmes et
+vote), `seances.sondages` et `seances.apres_seance` (questionnaires). Les modifient le Président, le
+Vice-président, le Secrétaire, et le responsable de la commission qui a la capacité
+`manage_session_plan` (Activités). Le reste du travail des commissions leur reste en lecture.
+
+`tresorerie.simulations` se modifie par tous les rôles : une
+simulation ne change aucun vrai chiffre.
+
+**Menu Trésorerie** : visible avec la lecture d'au moins une partie parmi `operations`, `cotisations`,
+`budget`, `cloture` et `recouvrement`, donc pour le Président, le Vice-président, le Secrétaire, le
+Trésorier et l'admin. Les simulations et les demandes de budget des responsables ne l'ouvrent pas.
 
 **Domaine d'une commission.** Son responsable reçoit « Responsable de commission » automatiquement
 (EB-010). Le reste de son domaine vient :
 
-| Commission             | Domaine                                         | D'où vient le droit                                              |
-| ---------------------- | ----------------------------------------------- | ---------------------------------------------------------------- |
-| Activités              | Plan de séance, groupes de travail              | Capacité `manage_session_plan`, dans l'EM                        |
-| Communication Digitale | Communication, photos, comptes rendus en images | Rien pour l'instant : aucun écran ne les gère                    |
-| Intégration            | Invitations, invités, nouveaux membres, statuts | Rôle « Responsable Intégration », donné par l'admin              |
-| Partenariats           | Sa commission seulement                         | Rien de plus                                                     |
-| Process                | Tout                                            | Rôle Admin, donné par l'admin                                    |
-| Production             | Comptes rendus et contenus des séances          | Capacité `publish_minutes`, dans l'EM                            |
-| Projet                 | Projets, taskforces, événements externes        | Rôle « Responsable Projet », donné par l'admin                   |
-| Ressources             | Ressources des séances                          | Capacité `publish_session_resources`, dans l'EM                  |
-| Vie Asso               | Événements internes, Awards                     | Rôle « Responsable Vie Asso » ; Awards aussi par `manage_awards` |
+| Commission             | Domaine                                                   | D'où vient le droit                                                                                                           |
+| ---------------------- | --------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| Activités              | Plan de séance, groupes de travail, parties des séances   | Capacité `manage_session_plan`, dans l'EM et l'EB (responsable seul)                                                          |
+| Communication Digitale | Communication, photos, comptes rendus en images, sondages | Rôle « Responsable Communication Digitale » pour les sondages, donné par l'admin ; rien d'autre, aucun écran ne gère le reste |
+| Intégration            | Invitations, invités, nouveaux membres, statuts           | Rôle « Responsable Intégration », donné par l'admin                                                                           |
+| Partenariats           | Sa commission seulement                                   | Rien de plus                                                                                                                  |
+| Process                | Tout                                                      | Rôle Admin, donné par l'admin                                                                                                 |
+| Production             | Comptes rendus et contenus des séances                    | Capacité `publish_minutes`, dans l'EM                                                                                         |
+| Projet                 | Projets, taskforces, événements externes                  | Rôle « Responsable Projet », donné par l'admin                                                                                |
+| Ressources             | Ressources des séances                                    | Capacité `publish_session_resources`, dans l'EM                                                                               |
+| Vie Asso               | Événements internes, Awards                               | Rôle « Responsable Vie Asso » ; Awards aussi par `manage_awards`                                                              |
 
 Un rôle de domaine se donne et se retire à la main, dans l'écran Rôles, quand le responsable change :
 aucune donnée ne relie une commission à son domaine, et son nom ne suffit pas.
@@ -130,8 +141,7 @@ Ne sont donnés à aucun rôle par défaut, donc réservés à l'admin jusqu'à 
   EB-015 (voir « Écran Paramètres ») ;
 - ★`capacites_commissions` (onglet « Capacités ») ;
 - ★`noter_seances` (« Noter les séances ») ;
-- `seances.seances` (créer une séance, présences, QR code), `seances.programme` (thèmes, sondages),
-  `seances.apres_seance` (questionnaires) et `seances.ressources` en modification ;
+- `seances.ressources` en modification ;
 - `secretariat.membres`, `secretariat.comptes_rendus_bureau`, `secretariat.retours` et
   `engagement.indicateurs` en modification.
 

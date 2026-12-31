@@ -84,9 +84,9 @@ export function SeancesPage({ rights }: { rights: MyRights }) {
       />
       <Route
         path="sondages"
-        element={overview("programme", <PollList canCreate={canWrite(rights, "seances", "programme")} />)}
+        element={overview("sondages", <PollList canCreate={canWrite(rights, "seances", "sondages")} />)}
       />
-      <Route path="sondages/:pollId" element={guarded("programme", <PollPage />)} />
+      <Route path="sondages/:pollId" element={guarded("sondages", <PollPage />)} />
       <Route path="avis" element={overview("apres_seance", <OpinionList />)} />
       <Route path="avis/:sessionId" element={guarded("apres_seance", <OpinionsPage />)} />
       <Route

@@ -11,8 +11,8 @@ from app.main import app
 from app.modules.seances import sondages_routes
 
 ID = "00000000-0000-4000-8000-0000000000f1"
-READ = Right("seances", "programme", "read")
-ELSEWHERE = tuple(Right("seances", part, "write") for part in ("seances", "apres_seance", "commissions"))
+READ = Right("seances", "sondages", "read")
+ELSEWHERE = tuple(Right("seances", part, "write") for part in ("seances", "programme", "apres_seance", "commissions"))
 ROUTES = [
     ("GET", "/sondages", ELSEWHERE),
     ("POST", "/sondages", (READ, *ELSEWHERE)),

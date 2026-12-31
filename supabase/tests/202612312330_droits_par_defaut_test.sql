@@ -19,14 +19,15 @@ begin
   for v in
     select e.code || ' : ' || coalesce(o.parts, '(rien)')
     from (values
-      ('president', 'annonces.association, seances.commissions, secretariat.statut_membres, tresorerie.confirmer_cloture, tresorerie.simulations, tresorerie.valider_budget'),
-      ('vice_president', 'annonces.association, seances.commissions, tresorerie.simulations'),
-      ('secretaire', 'annonces.association, seances.commissions, secretariat.documents, secretariat.statut_membres, tresorerie.budget, tresorerie.cloture, tresorerie.cotisations, tresorerie.demandes_budget, tresorerie.operations, tresorerie.recouvrement, tresorerie.simulations'),
+      ('president', 'annonces.association, seances.apres_seance, seances.commissions, seances.programme, seances.seances, seances.sondages, secretariat.statut_membres, tresorerie.confirmer_cloture, tresorerie.simulations, tresorerie.valider_budget'),
+      ('vice_president', 'annonces.association, seances.apres_seance, seances.commissions, seances.programme, seances.seances, seances.sondages, tresorerie.simulations'),
+      ('secretaire', 'annonces.association, seances.apres_seance, seances.commissions, seances.programme, seances.seances, seances.sondages, secretariat.documents, secretariat.statut_membres, tresorerie.budget, tresorerie.cloture, tresorerie.cotisations, tresorerie.demandes_budget, tresorerie.operations, tresorerie.recouvrement, tresorerie.simulations'),
       ('tresorier', 'tresorerie.budget, tresorerie.cloture, tresorerie.cotisations, tresorerie.demandes_budget, tresorerie.operations, tresorerie.recouvrement, tresorerie.simulations'),
       ('responsable_commission', 'annonces.commission, projets.actions, seances.ma_commission, tresorerie.demandes_budget, tresorerie.simulations'),
       ('responsable_integration', 'integration.demandes, integration.invitations, integration.lever_limite_invitations, integration.nouveaux_membres, secretariat.statut_membres, tresorerie.simulations'),
       ('responsable_vie_asso', 'seances.awards, seances.evenements, tresorerie.simulations'),
-      ('responsable_projet', 'projets.projets, seances.evenements_externes, tresorerie.simulations')
+      ('responsable_projet', 'projets.projets, seances.evenements_externes, tresorerie.simulations'),
+      ('responsable_communication', 'seances.sondages, tresorerie.simulations')
     ) as e (code, parts)
     left join lateral (
       select string_agg(g.part, ', ' order by g.part collate "C") as parts

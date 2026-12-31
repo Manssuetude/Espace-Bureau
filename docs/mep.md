@@ -24,5 +24,5 @@ L'ordre des migrations est dans le [README](../README.md#migrations).
 À faire une fois les responsables nommés ([décision 0014](decisions/0014-modele-de-droits.md)) :
 
 - **Capacités** (fiche de la commission, onglet Capacités) : Activités, Ressources, Production, Vie Asso.
-- **Rôles** (Rôles et droits) : Responsable Intégration, Responsable Vie Asso, Responsable Projet, et
-  Admin pour le responsable Process.
+- **Rôles** (Rôles et droits) : Responsable Intégration, Responsable Vie Asso, Responsable Projet,
+  Responsable Communication Digitale, et Admin pour le responsable Process.

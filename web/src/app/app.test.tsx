@@ -175,6 +175,13 @@ test("un Trésorier ne voit que la Trésorerie", async () => {
   expect(screen.queryByRole("searchbox", { name: "Rechercher un membre" })).not.toBeInTheDocument();
 });
 
+test("simulations et demandes de budget seules : pas de menu Trésorerie", async () => {
+  const budget = [right("tresorerie", "simulations", "write"), right("tresorerie", "demandes_budget", "write")];
+  open("/tresorerie", person([...BASE, ...budget], ["accueil", "seances", "membres", "plus"]));
+  expect(await linksOf("Menu principal")).not.toContain("Trésorerie");
+  expect(screen.getByRole("heading", { name: "Accès refusé" })).toBeInTheDocument();
+});
+
 test("cloche vide, puis avec une notification non lue", async () => {
   open("/", TREASURER);
   await userEvent.click(await screen.findByRole("button", { name: "Notifications" }));

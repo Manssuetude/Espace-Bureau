@@ -39,19 +39,19 @@ const DETAIL: PollDetail = {
   permissions: { close: true },
 };
 const api = fakeApi(() => ({
-  "/me/droits": rightsOn(["programme", "write"]),
+  "/me/droits": rightsOn(["sondages", "write"]),
   "/sondages": [SUMMARY, { ...SUMMARY, id: "p2", title: "Vote fictif", is_theme_vote: true, state: "closed" }],
   "/sondages/p1": DETAIL,
 }));
 
-test("un droit sur le programme seulement ouvre les sondages, pas les séances", async () => {
+test("un droit sur les sondages seulement ouvre les sondages, pas les séances", async () => {
   open("/seances/sondages");
   const table = within(await screen.findByTestId("sondages-table"));
   expect(table.getAllByText("3 sur 40")).toHaveLength(2);
   expect(table.getByText("Vote de thèmes")).toBeInTheDocument();
   expect(api.reads).not.toContain("/seances");
-  const sections = within(screen.getByRole("navigation", { name: "Rubriques des séances" }));
-  expect(sections.getAllByRole("link").map((link) => link.textContent)).toEqual(["Thèmes", "Sondages"]);
+  // Une seule rubrique lisible : ni Thèmes, ni liens.
+  expect(screen.queryByRole("navigation", { name: "Rubriques des séances" })).not.toBeInTheDocument();
 });
 
 test("un droit sur les séances seulement refuse les sondages", async () => {
@@ -62,7 +62,7 @@ test("un droit sur les séances seulement refuse les sondages", async () => {
 });
 
 test("les deux droits : liens entre les rubriques ; en lecture, pas de création", async () => {
-  api.answers["/me/droits"] = rightsOn(["seances", "read"], ["programme", "read"]);
+  api.answers["/me/droits"] = rightsOn(["seances", "read"], ["sondages", "read"]);
   api.answers["/seances"] = [];
   open("/seances");
   const nav = within(await screen.findByRole("navigation", { name: "Rubriques des séances" }));
