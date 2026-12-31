@@ -5,7 +5,7 @@ import { canRead, type NavigationEntry, splitForPhone, visibleEntries } from "@/
 import { OfflineNotice } from "@/app/shell/AppNotices";
 import { Icon } from "@/app/shell/Icon";
 import { LogoutButton } from "@/app/shell/LogoutButton";
-import { MemberSearch } from "@/app/shell/MemberSearch";
+import { QuickSearch } from "@/app/shell/QuickSearch";
 import { NotificationBell } from "@/app/shell/NotificationBell";
 import { cx } from "@/components/common";
 import type { MyRights } from "@/modules/socle/api";
@@ -56,7 +56,10 @@ export function AppLayout({ rights, children }: { rights: MyRights; children: Re
     <div className="min-h-screen bg-ui-surface font-ui text-ui-text">
       <header className="sticky top-0 z-10 flex items-center gap-3 border-b border-ui-border bg-ui-surface px-4 py-2">
         <span className="hidden w-52 shrink-0 font-semibold md:block">Espace Bureau</span>
-        {canRead(rights, "secretariat", ["membres"]) && <MemberSearch />}
+        <QuickSearch
+          members={canRead(rights, "secretariat", ["membres"])}
+          guests={canRead(rights, "integration", ["invitations"])}
+        />
         <div className="ml-auto flex items-center gap-2">
           <NotificationBell userId={rights.user_id} />
           <LogoutButton className="hidden md:inline-flex" />

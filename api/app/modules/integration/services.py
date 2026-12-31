@@ -14,9 +14,11 @@ from app.modules.integration.schemas import (
     ExceptionRead,
     GuestPermissionsRead,
     GuestRead,
+    GuestSearchItemRead,
     GuestSummaryRead,
     InvitationRead,
 )
+from app.modules.secretariat.services import SEARCH_LIMIT, clean_query
 from app.modules.socle.notifications_repositories import NotificationRepository, to_em
 from app.modules.socle.roles_repositories import RolesRepository
 from app.modules.socle.roles_services import not_found
@@ -38,6 +40,11 @@ class Welcome:
 
 def list_guests(repository: GuestsRepository) -> list[GuestSummaryRead]:
     return [GuestSummaryRead(**row) for row in repository.list_guests()]
+
+
+def search_guests(repository: GuestsRepository, query: str) -> list[GuestSearchItemRead]:
+    """Mêmes limites que la recherche d'un membre (EB-014)."""
+    return [GuestSearchItemRead(**row) for row in repository.search(clean_query(query), SEARCH_LIMIT)]
 
 
 def read_guest(repository: GuestsRepository, user: CurrentUser, guest_id: UUID) -> GuestRead:

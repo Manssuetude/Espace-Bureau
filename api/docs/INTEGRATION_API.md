@@ -1,7 +1,7 @@
 # API Intégration : guide
 
-> Les invités : compteur d'invitations, validation et refus (EB-035). Version actuelle seulement, le parcours
-> complet vient avec le lot 2.
+> Les invités : compteur d'invitations, validation et refus (EB-035), invitations à une séance (EB-037), page
+> Intégration (EB-038) et recherche rapide (EB-113).
 
 Base : `/api/v1`
 
@@ -9,13 +9,16 @@ Toutes les routes exigent une session (`eb_session`), voir [`SOCLE_API.md`](SOCL
 
 ---
 
-## Invités (EB-035)
+## Invités (EB-035, EB-038, EB-113)
 
-Écran « Intégration » (`/integration`).
+Écran « Intégration » : « En attente » (`/integration`), « À valider » (`/integration/a-valider`), « Validés »
+(`/integration/valides`), « Refusés » (`/integration/refuses`) et la fiche (`/integration/{id}`).
 
 | Route                                          | Droit                                               |
 | ---------------------------------------------- | --------------------------------------------------- |
 | `GET /invites`                                 | `integration.invitations` lecture                   |
+| `GET /invites/valides`                         | `integration.invitations` lecture                   |
+| `GET /invites/recherche?q=`                    | `integration.invitations` lecture                   |
 | `GET /invites/{id}`                            | `integration.invitations` lecture                   |
 | `POST /invites/{id}/validation`                | `integration.invitations` modification              |
 | `POST /invites/{id}/refus`                     | `integration.invitations` modification              |
@@ -27,6 +30,11 @@ Toutes les routes exigent une session (`eb_session`), voir [`SOCLE_API.md`](SOCL
 
 - **Invité** : compte avec `role = 'guest'`. La liste comprend les refusés (`state: "refused"`), pas les personnes
   validées, qui passent dans les membres.
+- **État** : `waiting` (inscrit, jamais venu), `to_decide` (venu au moins une fois), `refused`. `session_title` et
+  `session_date` donnent la dernière séance où la personne est inscrite ; l'écran range les invités par cette séance.
+- **Validés** : personnes acceptées dans l'EB. Elles sont membres, leur fiche est celle du module Secrétariat.
+- **Recherche** : par nom ou par titre de séance, 2 à 100 caractères, 10 résultats au plus, sans accents ni
+  majuscules. Ni mail ni téléphone dans la réponse, et le texte cherché n'est jamais journalisé.
 - **Compteur** : vient de `public.guest_invitation_counts` (vue de l'EM). `received` ne compte pas les invitations
   annulées ou déclinées (`cancelled`). `invitation_limit` vaut 3, plus les levées.
 - **Valider** : `role = 'member'`, `status = 'active'`, `member_since` à maintenant, une ligne `accepted` dans
@@ -38,5 +46,37 @@ Toutes les routes exigent une session (`eb_session`), voir [`SOCLE_API.md`](SOCL
 
 **Erreurs** : `404 introuvable`, `409` (`deja_refuse`, `limite_non_atteinte`), `422 motif_obligatoire`.
 
-**Limite connue** : l'EB n'envoie pas encore d'invitation (EB-037). C'est donc l'EM qui doit refuser la quatrième,
-en lisant `remaining` dans la même vue.
+---
+
+## Invitations à une séance (EB-037)
+
+| Route                           | Droit                                  | Réponse                                   |
+| ------------------------------- | -------------------------------------- | ----------------------------------------- |
+| `GET /invitations`              | `integration.invitations` lecture      | Liens sans réponse, expirés compris       |
+| `GET /invitations/seances`      | `integration.invitations` modification | Séances à venir, avec leurs places        |
+| `POST /invitations`             | `integration.invitations` modification | `201` : `id`, `email_status`, `remaining` |
+| `POST /invitations/{id}/renvoi` | `integration.invitations` modification | `200`, mêmes champs                       |
+
+```json
+{
+  "email": "fictif@example.test",
+  "session_id": "00000000-0000-4000-8000-000000000001"
+}
+```
+
+**Règles** (celles de l'ancien admin de l'EM, `invite_service.py`)
+
+- **Lien** : `/invitation/{code}` de l'EM, valable 7 jours, écrit en UTC sans fuseau dans `session_invites` avec
+  `origin = 'integration'`. Le code ne sort jamais dans une réponse de l'API ni dans un log.
+- **Séance** à venir seulement. Une séance complète reste possible : l'écran le signale.
+- **Une invitation par adresse et par séance** : refusée si un lien est encore valable, déjà utilisé, ou si la
+  personne est inscrite. La même personne peut être invitée à une autre séance.
+- **Limite de 3** : `remaining` de `public.guest_invitation_counts`. Sans compte, la vue ne connaît pas l'adresse :
+  l'API compte alors ses invitations non annulées. Une invitation expirée compte.
+- **Refusés** : un membre, même suspendu, et un invité refusé.
+- **Mail** : un seul, avant la réponse (priorité 1 du [plan COM-014](../../docs/plan-com-014.md)). `email_status`
+  vaut `sent`, `failed`, ou `none` (adresse non autorisée hors production). L'invitation est gardée dans tous les cas.
+- **Renvoi** : même lien et même date de fin, sans toucher à la limite. Refusé si le lien n'est plus valable.
+
+**Erreurs** : `404 introuvable`, `409` (`seance_fermee`, `deja_membre`, `invite_refuse`, `deja_invite`,
+`limite_atteinte`, `lien_ferme`), `422 adresse_invalide`.

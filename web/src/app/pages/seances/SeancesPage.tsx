@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Navigate, NavLink, Route, Routes } from "react-router-dom";
+import { Navigate, Route, Routes } from "react-router-dom";
 
 import { canRead, canWrite } from "@/app/navigation";
 import { ForbiddenPage, NotFoundPage } from "@/app/pages/MessagePages";
@@ -17,7 +17,7 @@ import { SECTIONS, type Section } from "@/app/pages/seances/sections";
 import { SessionList } from "@/app/pages/seances/SessionList";
 import { SessionPage } from "@/app/pages/seances/SessionPage";
 import { ThemesPage } from "@/app/pages/seances/ThemesPage";
-import { cx } from "@/components/common";
+import { SectionLinks } from "@/app/shell/SectionLinks";
 import type { MyRights } from "@/modules/socle/api";
 
 /** Titre et liens vers les sous-pages que la personne peut lire. */
@@ -25,25 +25,7 @@ function Overview({ sections, children }: { sections: Section[]; children: React
   return (
     <>
       <h1 className="mb-3 text-2xl font-semibold">Séances</h1>
-      {sections.length > 1 && (
-        <nav aria-label="Rubriques des séances" className="mb-4 flex flex-wrap gap-2">
-          {sections.map((section) => (
-            <NavLink
-              key={section.path}
-              to={section.path}
-              end
-              className={({ isActive }) =>
-                cx(
-                  "inline-flex min-h-target items-center rounded-ui border px-4 text-sm font-semibold",
-                  isActive ? "border-ui-primary bg-ui-primary/10 text-ui-primary" : "border-ui-border text-ui-text",
-                )
-              }
-            >
-              {section.label}
-            </NavLink>
-          ))}
-        </nav>
-      )}
+      <SectionLinks label="Rubriques des séances" sections={sections} />
       {children}
     </>
   );

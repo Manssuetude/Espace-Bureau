@@ -1,4 +1,4 @@
-"""Champs des invités (EB-035)."""
+"""Champs des invités (EB-035, EB-038, EB-113)."""
 
 from datetime import date, datetime
 from typing import Literal
@@ -11,12 +11,39 @@ class GuestSummaryRead(BaseModel):
     id: UUID
     first_name: str
     last_name: str
-    # Refusé : la personne reste invitée, une nouvelle décision est possible.
-    state: Literal["pending", "refused"]
+    # En attente : pas encore venue. À décider : venue au moins une fois. Refusée : elle reste invitée,
+    # et peut encore être validée.
+    state: Literal["waiting", "to_decide", "refused"]
+    # Dernière séance où la personne est inscrite.
+    session_title: str | None
+    session_date: date | None
     received: int
     invitation_limit: int
     remaining: int
     attended_count: int
+
+
+class AcceptedGuestRead(BaseModel):
+    """Invité devenu membre : sa fiche est celle du module Secrétariat."""
+
+    id: UUID
+    first_name: str
+    last_name: str
+    decided_at: datetime
+    decided_by_name: str | None
+
+
+class GuestSearchItemRead(BaseModel):
+    """De quoi reconnaître un invité. Jamais son adresse mail ni son téléphone."""
+
+    id: UUID
+    first_name: str
+    last_name: str
+    session_title: str | None
+
+
+class GuestSearchRead(BaseModel):
+    items: list[GuestSearchItemRead]
 
 
 class InvitationRead(BaseModel):
@@ -47,6 +74,7 @@ class GuestPermissionsRead(BaseModel):
 
 class GuestRead(GuestSummaryRead):
     email: str
+    phone: str | None
     invitations: list[InvitationRead]
     decisions: list[DecisionRead]
     exceptions: list[ExceptionRead]

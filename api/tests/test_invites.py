@@ -20,6 +20,8 @@ LIFT = Right("integration", "lever_limite_invitations", "write")
 OTHER = Right("integration", "demandes", "write")
 ROUTES = [
     ("GET", "/invites", (OTHER,)),
+    ("GET", "/invites/valides", (OTHER,)),
+    ("GET", "/invites/recherche", (OTHER,)),
     ("GET", ONE, (OTHER,)),
     ("POST", f"{ONE}/validation", (READ, OTHER, LIFT)),
     ("POST", f"{ONE}/refus", (READ, OTHER, LIFT)),
@@ -44,12 +46,16 @@ def test_toutes_les_routes_sont_dans_la_liste():
     assert {(method, path.replace(ID, "{guest_id}")) for method, path, _ in ROUTES} == declared
 
 
-@pytest.mark.parametrize(("method", "path", "rights"), ROUTES)
-def test_acces(method: str, path: str, rights: tuple[Right, ...]):
-    assert call(method, path) == (401, "non_connecte")
+def sign_in(rights: tuple[Right, ...]) -> None:
     app.dependency_overrides[get_current_user] = lambda: CurrentUser(
         UUID(int=9), "fictif.a@manssuetude.com", False, rights
     )
+
+
+@pytest.mark.parametrize(("method", "path", "rights"), ROUTES)
+def test_acces(method: str, path: str, rights: tuple[Right, ...]):
+    assert call(method, path) == (401, "non_connecte")
+    sign_in(rights)
     assert call(method, path) == (403, "droit_insuffisant")
 
 

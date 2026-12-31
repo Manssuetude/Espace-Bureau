@@ -75,7 +75,7 @@ def test_l_integration_valide_un_invite_qui_devient_membre_actif(world: World, m
 def test_refuser_demande_une_raison_puis_valider_reste_possible(world: World, mails):
     path = f"/invites/{guest_with(world, 'used')}"
     world.refused(422, "motif_obligatoire", "POST", f"{path}/refus", {"reason": "  "})
-    assert world.ok("GET", path)["state"] == "pending"
+    assert world.ok("GET", path)["state"] == "waiting"
     world.ok("POST", f"{path}/refus", {"reason": "Raison fictive"})
     guest = world.ok("GET", path)
     assert (guest["state"], guest["decisions"][0]["reason"]) == ("refused", "Raison fictive")

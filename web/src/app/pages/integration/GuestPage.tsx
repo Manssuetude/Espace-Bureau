@@ -2,11 +2,13 @@ import { type ReactNode, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 
 import { InvitationCount, StateBadge } from "@/app/pages/integration/badges";
+import { InviteModal, SentNotice } from "@/app/pages/integration/InviteModal";
+import { sessionText } from "@/app/pages/integration/sessionText";
 import { NotFoundPage } from "@/app/pages/MessagePages";
 import { ChangeModal } from "@/app/pages/roles/ChangeModal";
 import { BACK_LINK, formatDay, formatMoment, fullName } from "@/app/pages/roles/labels";
 import { Button, ErrorState, LoadingState } from "@/components/common";
-import { type GuestDetail, type Invitation, useGuest } from "@/modules/integration/invites";
+import { type GuestDetail, type Invitation, type SentInvitation, useGuest } from "@/modules/integration/invites";
 import { apiErrorCode, apiErrorMessage } from "@/modules/socle/api";
 
 const INVITATION_LABELS: Record<Invitation["status"], string> = {
@@ -118,6 +120,23 @@ function History({ guest }: { guest: GuestDetail }) {
   );
 }
 
+/** « Inviter de nouveau », tant que la personne n'est pas refusée et qu'il lui reste une invitation. */
+function InviteAgain({ guest }: { guest: GuestDetail }) {
+  const [inviting, setInviting] = useState(false);
+  const [sent, setSent] = useState<SentInvitation | null>(null);
+  return (
+    <>
+      {sent && <SentNotice sent={sent} email={guest.email} />}
+      {guest.permissions.decide && guest.state !== "refused" && guest.remaining > 0 && (
+        <Button variant="secondary" className="mb-4" onClick={() => setInviting(true)}>
+          Inviter à une autre séance
+        </Button>
+      )}
+      {inviting && <InviteModal email={guest.email} onClose={() => setInviting(false)} onSent={setSent} />}
+    </>
+  );
+}
+
 /** Fiche d'un invité (EB-035). */
 export function GuestPage() {
   const { guestId = "" } = useParams();
@@ -155,9 +174,18 @@ export function GuestPage() {
           )}
         </div>
       )}
+      <InviteAgain guest={data} />
       <dl className="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-[12rem_1fr]">
         <dt className="font-semibold">Adresse mail</dt>
         <dd className="break-words">{data.email}</dd>
+        {data.phone && (
+          <>
+            <dt className="font-semibold">Téléphone</dt>
+            <dd>{data.phone}</dd>
+          </>
+        )}
+        <dt className="font-semibold">Dernière séance</dt>
+        <dd>{sessionText(data.session_title, data.session_date)}</dd>
         <dt className="font-semibold">Invitations reçues</dt>
         <dd>
           <InvitationCount guest={data} />

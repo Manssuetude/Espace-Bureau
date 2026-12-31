@@ -1,14 +1,20 @@
-"""Mail à un invité devenu membre (EB-035), au texte de l'Espace Membre, qui l'envoyait. Le vrai mail d'accueil
-viendra avec EB-040. Un seul destinataire : ce n'est pas un mail de masse."""
+"""Mails de l'Intégration, aux textes de l'Espace Membre, qui les envoyait. Un seul destinataire à la fois.
+
+- Invité devenu membre (EB-035). Le vrai mail d'accueil viendra avec EB-040.
+- Invitation à une séance (EB-037).
+"""
 
 from collections.abc import Callable
 
 from app.core.config import member_url
+from app.modules.integration.invitations_repositories import InvitationRow
 from app.modules.integration.services import Welcome
-from app.modules.socle.email_service import record_statuses, send_mail
+from app.modules.seances.seances_mails import MONTHS
+from app.modules.socle.email_service import MailStatus, record_statuses, send_mail
 from app.modules.socle.email_template import SENDER, Button, Mail, Paragraph, compose, greeting
 
 WelcomeMailer = Callable[[Welcome], None]
+InvitationMailer = Callable[[InvitationRow], MailStatus]
 
 
 def welcome_mail(welcome: Welcome) -> Mail:
@@ -35,3 +41,29 @@ def mail_welcome(welcome: Welcome) -> None:
 def get_welcome_mailer() -> WelcomeMailer:
     """À remplacer dans les tests (dependency_overrides)."""
     return mail_welcome
+
+
+def invitation_mail(invitation: InvitationRow) -> Mail:
+    day, start = invitation.session_date, invitation.start_time
+    when = f" du {day.day} {MONTHS[day.month - 1]} {day.year}" if day else ""
+    when += f" à {start:%H:%M}" if day and start else ""
+    return compose(
+        invitation.email,
+        f"Invitation à une séance - {SENDER}",
+        "Invitation à une séance",
+        [
+            greeting(None),
+            Paragraph(f"Vous êtes invité(e) à la séance « {invitation.session_title} »{when}."),
+            Button("Accepter l'invitation", member_url(f"/invitation/{invitation.code}")),
+            Paragraph("Ce lien est personnel et reste valable 7 jours."),
+        ],
+    )
+
+
+def mail_invitation(invitation: InvitationRow) -> MailStatus:
+    return send_mail(invitation_mail(invitation), "d'une invitation à une séance")
+
+
+def get_invitation_mailer() -> InvitationMailer:
+    """À remplacer dans les tests (dependency_overrides)."""
+    return mail_invitation
