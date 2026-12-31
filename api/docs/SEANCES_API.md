@@ -131,7 +131,7 @@ générale, il ne renvoie que la commission du droit. La ligne « Bureau » n'y 
 **Limites connues**
 
 - **Synchronisation du groupe Google** : EB-011.
-- **`applications_open`** : l'EM n'en tient pas compte avant EM-015.
+- **`applications_open`** : si `false`, l'EM refuse toute nouvelle candidature (EM-015).
 
 ---
 

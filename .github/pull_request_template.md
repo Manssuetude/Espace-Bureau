@@ -11,7 +11,7 @@ Identifiant du backlog (EM-xxx, EB-xxx ou COM-xxx) :
 ## Migration
 
 - [ ] Non
-- [ ] Oui : `supabase/migrations/…`. **Ne pas fusionner avant que Wilfried l'ait appliquée en dev.** `docs/schema-workspace/` est à jour.
+- [ ] Oui : `supabase/migrations/…`, commandes à lancer ci-dessous. **Wilfried l'applique en dev avant la fusion** : la PR attend sa confirmation (CONTRIBUTING, section 4). `docs/schema-workspace/` est à jour.
 
 ## Tests
 
