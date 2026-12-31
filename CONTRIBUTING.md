@@ -8,21 +8,22 @@
 
 ## 1. Branches
 
-| Branche              | Rôle                                                                                     |
-| -------------------- | ---------------------------------------------------------------------------------------- |
-| `main`               | Version stable, protégée, déployée en **production**. Personne n'y pousse directement.   |
-| `develop`            | Branche d'intégration, déployée en **dev**. Cible des PR de série.           |
-| `serie/<nom-court>` | Une série de tâches, créée depuis `develop`. Cible des PR de tâche de la série. |
-| `feature/<ID>-court` | Une fonctionnalité, une tâche de documentation ou de maintenance, créée depuis la branche de sa série. |
-| `fix/<ID>-court`     | Une correction, créée depuis la branche de sa série.                                                  |
+| Branche              | Rôle                                                                                                                     |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `main`               | Version stable, protégée, déployée en **production**. Personne n'y pousse directement.                                   |
+| `develop`            | Branche d'intégration, déployée en **dev** à la demande (section 3). Cible des PR de fin de série. Personne n'y pousse directement. |
+| `serie/<nom-court>`  | Une série de tâches, créée depuis `develop`. Cible des PR de tâche de la série.                                          |
+| `feature/<ID>-court` | Une fonctionnalité, une tâche de documentation ou de maintenance, créée depuis la branche de sa série.                   |
+| `fix/<ID>-court`     | Une correction, créée depuis la branche de sa série.                                                                     |
 
 - `<ID>` est l'identifiant de la tâche dans le backlog, **en majuscules, tel qu'il y figure** : `EM-016`, `EB-025`, `COM-008`.
 - `court` est un résumé de deux à quatre mots, en minuscules, séparés par des tirets.
 - Une branche par tâche. Elle est supprimée après fusion.
 
 ```bash
-git switch serie/annuaire && git pull
-git switch -c feature/EM-016-annuaire-membres
+git switch develop && git pull
+git switch -c serie/annuaire && git push -u origin serie/annuaire    # une fois par série
+git switch -c feature/EM-016-annuaire-membres                        # une fois par tâche
 ```
 
 Les branches créées avant cette règle (`feat/em-006-…`, `chore/em-003-…`, `front`, `back`) gardent leur nom.
@@ -53,13 +54,24 @@ docs(COM-008): add CONTRIBUTING.md
 
 ## 3. Pull requests
 
-- **Une PR de tâche vise la branche de sa série** (`serie/<nom-court>`), une PR par tâche. À la fin de la série, une seule PR de `serie/<nom-court>` vers `develop`, avec `[deploy]` dans son titre, ce qui déploie la dev une seule fois : le compte Vercel est limité à 100 déploiements par jour.
-- **Une migration à appliquer bloque sa PR** jusqu'à l'accord de Wilfried.
+- **Une PR par tâche, vers la branche de sa série** (`serie/<nom-court>`), avec l'identifiant de la tâche dans son titre.
+- **À la fin de la série, une seule PR de `serie/<nom-court>` vers `develop`**, avec `[deploy]` dans son titre : sa fusion déploie la dev. Seule cette PR porte `[deploy]`, car le compte Vercel est limité à 100 déploiements par jour, tous projets compris. Une tâche isolée est une série d'une seule tâche.
+- **Une migration n'est jamais fusionnée avant d'avoir été appliquée en dev par Wilfried** (section 4). Elle bloque sa PR, et la PR de la série avec elle.
 - Seule la livraison `develop` → `main` vise `main`. Elle est faite par Wilfried le jour de la mise en production.
 - Le modèle [`.github/pull_request_template.md`](.github/pull_request_template.md) est rempli : tâche du backlog, ce qui change, comment c'est testé, migration oui ou non, captures si un écran change.
 - Une PR reste petite : une tâche du backlog, rarement plus.
 - La CI est verte et la PR est relue avant fusion. Les conversations de relecture sont résolues.
 - Le titre suit le format des commits : `feat(EM-016): annuaire des membres`.
+
+**Déployer la dev à la main**, sans accès à Vercel : GitHub, onglet **Actions**, workflow `deploy-dev.yml` dans la liste de gauche, **Run workflow**, branche `develop`. Ou `gh workflow run deploy-dev.yml --ref develop`. Il faut le droit d'écriture sur le dépôt. À faire seulement si le déploiement de fin de série a échoué, ou si Wilfried le demande.
+
+**Tenir le [backlog](https://docs.google.com/spreadsheets/d/1Tetfd3cV0ZIY6Fl_vH0OW929VuKNFaqWArpgcHeF3aI/edit) à jour**, le jour même :
+
+| Quand                             | Statut     | Colonne « Remarque »                                            |
+| --------------------------------- | ---------- | --------------------------------------------------------------- |
+| Tu prends la tâche                | `En cours` | Rien ; ton prénom va dans « Développeur »                        |
+| Elle est bloquée                  | `Bloqué`   | La date, ce qui bloque et qui peut débloquer                    |
+| Sa série est fusionnée et vérifiée sur la dev | `Terminé`  | La date, le numéro de la PR et ce qui reste éventuellement à faire |
 
 ## 4. Migrations de la base
 
@@ -69,7 +81,12 @@ La base est partagée. Le schéma `public` appartient à l'EM (Alembic), les sch
 - Toute modification de schéma passe par une migration dans une PR. **Jamais de modification à la main dans Supabase.**
 - Une table partagée ne change pas sans l'accord des deux équipes. La référence [`docs/schema-workspace/`](https://github.com/Manssuetude/espace-membre/tree/develop/docs/schema-workspace) est mise à jour dans la même PR.
 - Une migration déjà appliquée n'est jamais modifiée : on en écrit une nouvelle.
-- En **dev**, l'auteur applique sa migration après la fusion de sa PR dans `develop`. Si l'évolution touche les deux dépôts : **EM d'abord, puis EB**.
+- En **dev**, c'est **Wilfried qui applique la migration, avant la fusion** :
+  1. l'auteur ouvre la PR, CI verte, avec les commandes à lancer dans la description, et prévient Wilfried ;
+  2. Wilfried l'applique depuis la branche de la PR et le confirme ;
+  3. la PR est fusionnée.
+- L'ancien code tourne encore sur la dev quand la migration passe : elle doit rester compatible avec lui. Retirer ou renommer une colonne prend donc deux PR.
+- Si l'évolution touche les deux dépôts : **EM d'abord, puis EB**.
 - En **production**, uniquement Wilfried, le jour de la mise en production, après sauvegarde et répétition sur une copie jetable. **Aucun développeur n'applique de migration en prod.**
 
 ## 5. Intégration continue
@@ -96,6 +113,14 @@ Pour lancer le même contrôle en local : `gitleaks git . --log-opts="--all"` (i
 - **Le `.env` local d'un développeur pointe toujours sur la dev, jamais sur la production.** Les identifiants de production ne se trouvent que dans les variables d'environnement Vercel et dans Bitwarden.
 - Aucune donnée réelle de membre dans les tests ni dans le jeu de données de dev.
 
+**Coder avec une IA** est permis, aux conditions suivantes :
+
+- **Tu restes l'auteur** : tu relis, tu comprends et tu testes tout ce que tu proposes. « L'IA l'a écrit » n'est pas une réponse en relecture.
+- **Aucun secret ni donnée de membre dans le chat** : ni contenu d'un `.env`, ni URL de base, ni export, ni capture d'écran avec de vrais noms.
+- **Aucun accès à la production**, et aucune migration appliquée par une IA, même en dev.
+- Elle lit d'abord les consignes du dépôt (`CLAUDE.md`). Pour une tâche qui touche la base, elle propose un plan avant de coder.
+- Aucune trace d'elle dans les commits ni dans les PR (section 2).
+
 ---
 
 ## 7. API et nommage : Espace Bureau
@@ -109,6 +134,17 @@ Pour lancer le même contrôle en local : `gitleaks git . --log-opts="--all"` (i
 | Écrire et appliquer une migration `bureau` ou `tresorerie`     | [README, section « Migrations »](README.md#migrations) |
 | Ce que contient la migration, réglages de session, test local | [`supabase/README.md`](supabase/README.md)            |
 | Jobs applicatifs de la CI (`web`, `api`, `sql`, `docs`)        | [`.github/workflows/ci.yml`](.github/workflows/ci.yml) |
+
+### Règles de code
+
+Le détail est dans la [charte](docs/charte-codage.md) et les [conventions](docs/conventions.md). Ce qui revient le plus en relecture :
+
+- **Droits** : l'API vérifie chaque droit. Masquer un bouton ne suffit pas.
+- **Raison** : toute modification faite par le Bureau en demande une, écrite au journal avec son auteur.
+- **Jamais de suppression** : on annule, on archive ou on suspend. Les rares exceptions sont dans la [décision 0012](docs/decisions/0012-role-eb-api.md).
+- **Écrans** : chargement, erreur, échec d'enregistrement et liste vide sont traités ; utilisables sur téléphone.
+- **Tests** : la règle, les droits et les refus. Pas de `any` en TypeScript, annotations en Python.
+- **Mails** : tout nouvel envoi groupé se code coupé, tant que COM-014 n'est pas en place ([README](README.md#mails-suspendus)).
 
 ### Taille et forme du code
 
