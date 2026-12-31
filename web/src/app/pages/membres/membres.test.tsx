@@ -10,7 +10,7 @@ import { apiClient } from "@/lib/apiClient";
 import type { Member, MemberDetail } from "@/modules/secretariat/api";
 import type { MyRights } from "@/modules/socle/api";
 
-/** Écran Membres (EB-020) et fiche (EB-021), avec une API simulée. Personnes et commissions fictives. */
+/** Écran Membres (EB-020) et fiche (EB-021), statut (EB-022), avec une API simulée. Personnes et commissions fictives. */
 
 const me = (part: string): MyRights => ({
   user_id: "u0",
@@ -51,14 +51,17 @@ const DETAIL: MemberDetail = {
     postal_code: "00000",
     city: "Ville",
   },
+  suspensions: null,
 };
 
 const realAdapter = apiClient.defaults.adapter;
 let answers: Record<string, unknown>;
+let writes: { path: string; body: unknown }[];
 let reads: { path: string; params: unknown }[];
 
 beforeEach(() => {
   reads = [];
+  writes = [];
   answers = {
     "/me/droits": me("membres"),
     "/me/notifications": { items: [], unread_count: 0 },
@@ -83,6 +86,10 @@ beforeEach(() => {
       headers: { "content-disposition": 'attachment; filename="membres-2026-12-30.xlsx"' },
       config,
     });
+    if (config.method !== "get") {
+      writes.push({ path, body: JSON.parse(String(config.data)) as unknown });
+      return reply(204, "");
+    }
     reads.push({ path, params: config.params });
     if (path in answers) return reply(200, answers[path]);
     throw new AxiosError("refus", "ERR_BAD_REQUEST", config, null, reply(404, { code: "introuvable", message: "" }));
@@ -167,10 +174,53 @@ test("fiche sans droit sur les coordonnées", async () => {
   open("/membres/m1");
   await screen.findByRole("heading", { name: "Fictive Alpha" });
   expect(screen.queryByText("Coordonnées")).not.toBeInTheDocument();
-  expect(screen.queryByRole("link", { name: "Voir ses rôles et son historique" })).not.toBeInTheDocument();
+  expect(screen.queryByRole("link", { name: "Changer ses rôles, voir son historique" })).not.toBeInTheDocument();
 });
 
 test("fiche inconnue", async () => {
   open("/membres/m9");
   expect(await screen.findByRole("heading", { name: /introuvable/i })).toBeInTheDocument();
+});
+
+test("suspendre : date et raison obligatoires", async () => {
+  answers["/membres/m1"] = { ...DETAIL, suspensions: [] };
+  open("/membres/m1");
+  await userEvent.click(await screen.findByRole("button", { name: "Suspendre" }));
+  const dialog = within(screen.getByRole("dialog"));
+  await userEvent.clear(dialog.getByLabelText(/Date de la suspension/));
+  await userEvent.click(dialog.getByRole("button", { name: "Suspendre" }));
+  expect(dialog.getByText("Indique la date de la suspension.")).toBeInTheDocument();
+  expect(dialog.getByText("Indique la raison de ce changement.")).toBeInTheDocument();
+  expect(writes).toEqual([]);
+
+  await userEvent.type(dialog.getByLabelText(/Date de la suspension/), "2026-01-15");
+  await userEvent.type(dialog.getByLabelText(/Raison/), "Raison fictive");
+  await userEvent.click(dialog.getByRole("button", { name: "Suspendre" }));
+  await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+  expect(writes).toEqual([
+    { path: "/membres/m1/suspension", body: { starts_on: "2026-01-15", reason: "Raison fictive" } },
+  ]);
+});
+
+test("réactiver un membre suspendu, avec l'historique", async () => {
+  const suspension = {
+    id: "s1",
+    starts_on: "2026-01-15",
+    reason: "Absence fictive",
+    suspended_by: "Fictif Auteur",
+    created_at: "2026-01-15T10:00:00Z",
+    ended_at: null,
+    end_reason: null,
+    ended_by: null,
+  };
+  answers["/membres/m1"] = { ...DETAIL, status: "suspended", suspensions: [suspension] };
+  open("/membres/m1");
+  expect(await screen.findByText("Raison : Absence fictive")).toBeInTheDocument();
+  await userEvent.click(screen.getByRole("button", { name: "Réactiver" }));
+  const dialog = within(screen.getByRole("dialog"));
+  await userEvent.type(dialog.getByLabelText(/Raison/), "Retour fictif");
+  await userEvent.click(dialog.getByRole("button", { name: "Réactiver" }));
+  await waitFor(() =>
+    expect(writes).toEqual([{ path: "/membres/m1/reactivation", body: { reason: "Retour fictif" } }]),
+  );
 });

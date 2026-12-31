@@ -211,6 +211,23 @@ TABLES: Mapping[str, Table] = {
         subject=("label",),
     ),
     # -- Membres --------------------------------------------------------------------------------
+    "bureau.member_suspensions": Table(
+        "membres",
+        "Suspensions",
+        {
+            "user_id": Field("Personne", "person"),
+            "starts_on": Field("Date de la suspension", "day"),
+            "reason": Field("Raison de la suspension"),
+            "suspended_by": Field("Suspendu par", "person"),
+            "ended_at": Field("Réactivé le", "moment"),
+            "ended_by": Field("Réactivé par", "person"),
+            "end_reason": Field("Raison de la réactivation"),
+        },
+        subject=(),
+        created="Membre suspendu",
+        updated="Suspension modifiée",
+        filled={"ended_at": "Membre réactivé"},
+    ),
     "public.users": Table(
         "membres",
         "Fiches des membres",

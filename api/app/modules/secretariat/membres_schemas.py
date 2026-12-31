@@ -1,11 +1,13 @@
-"""Schémas Pydantic des écrans Membres (EB-020, EB-021)."""
+"""Schémas Pydantic des écrans Membres (EB-020, EB-021, EB-022)."""
 
-from datetime import datetime
+from datetime import date, datetime
 from enum import StrEnum
 from typing import Literal
 from uuid import UUID
 
 from pydantic import BaseModel
+
+from app.modules.socle.roles_schemas import ReasonIn
 
 
 class MemberFilter(StrEnum):
@@ -65,7 +67,24 @@ class ContactRead(BaseModel):
     city: str | None
 
 
+class SuspensionRead(BaseModel):
+    id: UUID
+    starts_on: date
+    reason: str
+    suspended_by: str
+    created_at: datetime
+    ended_at: datetime | None
+    end_reason: str | None
+    ended_by: str | None
+
+
+class SuspensionIn(ReasonIn):
+    starts_on: date
+
+
 class MemberDetailRead(MemberRead):
     former_commissions: list[FormerCommissionRead]
     # Vide pour qui n'a pas à contacter les membres.
     contact: ContactRead | None
+    # Vide pour qui ne peut pas changer le statut.
+    suspensions: list[SuspensionRead] | None

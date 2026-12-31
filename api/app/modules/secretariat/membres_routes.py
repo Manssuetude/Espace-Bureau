@@ -1,4 +1,4 @@
-"""Routes des écrans Membres (EB-020, EB-021). Le texte cherché n'est jamais journalisé."""
+"""Routes des écrans Membres (EB-020, EB-021, EB-022). Le texte cherché n'est jamais journalisé."""
 
 import unicodedata
 from datetime import datetime
@@ -19,7 +19,13 @@ from app.modules.secretariat.membres_schemas import (
     MemberOrder,
     MemberRead,
     MembersPageRead,
+    SuspensionIn,
+    SuspensionRead,
 )
+from app.modules.secretariat.statuts_repositories import StatusRepository
+from app.modules.secretariat.statuts_services import CHANGE_STATUS, StatusService
+from app.modules.socle.push_service import PushSender, get_push_sender
+from app.modules.socle.roles_schemas import ReasonIn
 from app.modules.socle.roles_services import not_found
 from app.modules.socle.scheduling import paris_day
 
@@ -77,6 +83,10 @@ def export_members(
     )
 
 
+def get_status_repository(db: Session = Depends(get_db)) -> StatusRepository:
+    return StatusRepository(db)
+
+
 def can_see_contact(user: CurrentUser) -> bool:
     """Tout le Bureau lit la liste des membres : leurs coordonnées demandent un droit de modification,
     sur les fiches ou sur les statuts (par défaut : admin, président, secrétaire, Intégration)."""
@@ -88,6 +98,7 @@ def get_member(
     member_id: UUID,
     user: CurrentUser = Depends(get_current_user),
     repository: MembersRepository = Depends(get_members_repository),
+    statuses: StatusRepository = Depends(get_status_repository),
 ) -> MemberDetailRead:
     """Fiche : identité, statut, commissions, et coordonnées selon le droit. Un invité donne 404."""
     member = repository.find_member(member_id)
@@ -97,4 +108,32 @@ def get_member(
         **vars(member),
         former_commissions=[FormerCommissionRead(**row) for row in repository.list_former_commissions(member_id)],
         contact=ContactRead(**repository.find_contact(member_id)) if can_see_contact(user) else None,
+        suspensions=[SuspensionRead(**row) for row in statuses.list_suspensions(member_id)]
+        if user.has_right(*CHANGE_STATUS, "write")
+        else None,
     )
+
+
+# -- Statut (EB-022) ----------------------------------------------------------------------------
+
+can_change_status = Depends(require_right(*CHANGE_STATUS, "write"))
+
+
+def get_status_service(
+    user: CurrentUser = Depends(get_current_user),
+    db: Session = Depends(get_db),
+    now: datetime = Depends(get_now),
+    send: PushSender = Depends(get_push_sender),
+) -> StatusService:
+    return StatusService(db, user, now, send)
+
+
+@router.post("/{member_id}/suspension", status_code=204, dependencies=[can_change_status])
+def suspend_member(member_id: UUID, body: SuspensionIn, service: StatusService = Depends(get_status_service)) -> None:
+    """Date et raison obligatoires. Effet immédiat : accès coupé, commissions quittées."""
+    service.suspend(member_id, body.starts_on, body.reason)
+
+
+@router.post("/{member_id}/reactivation", status_code=204, dependencies=[can_change_status])
+def reactivate_member(member_id: UUID, body: ReasonIn, service: StatusService = Depends(get_status_service)) -> None:
+    service.reactivate(member_id, body.reason)
