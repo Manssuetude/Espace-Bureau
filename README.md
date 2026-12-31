@@ -206,19 +206,19 @@ Un push ou une fusion sur `develop` ne déploie pas : le compte Vercel est limit
 par jour, tous projets compris. La dev se déploie **à la fin d'une série**
 ([`CONTRIBUTING.md`](CONTRIBUTING.md) §3), ou quand Wilfried le demande, avec un Deploy Hook.
 
-1. Une seule fois : Vercel > `espace-bureau` > Settings > Git > **Deploy Hooks**, nom `dev`, branche
-   `develop`. Ranger l'adresse obtenue dans Bitwarden, entrée « EB dev », sous le nom
-   `VERCEL_DEPLOY_HOOK_DEV`. **C'est un secret** : qui l'a peut déployer. Jamais dans le code, dans une
-   PR ni dans une discussion. En cas de fuite, la supprimer dans Vercel et en créer une autre.
-2. À chaque déploiement, une fois la CI de `develop` verte :
+**Déployer la dev** : mettre `[deploy]` dans le titre de la PR fusionnée dans `develop`, ou lancer
+`gh workflow run deploy-dev.yml --ref develop`. Seule la PR de fin de série porte `[deploy]`. Suivre avec
+`gh run watch`. Sans `[deploy]`, le workflow apparaît « Skipped » : c'est normal.
 
-   ```bash
-   read -rs VERCEL_DEPLOY_HOOK_DEV   # coller l'adresse, puis Entrée : rien ne s'affiche
-   curl -fsS -X POST "$VERCEL_DEPLOY_HOOK_DEV"
-   ```
+Le workflow [`deploy-dev.yml`](.github/workflows/deploy-dev.yml) ne fait que demander le déploiement : vert,
+il ne prouve pas que le build a réussi. Vérifier dans Vercel > Deployments que le nouveau déploiement est
+« Ready » sur le dernier commit de `develop`, puis que `/api/health` répond.
 
-3. Dans Vercel > Deployments, vérifier que le nouveau déploiement affiche le dernier commit de
-   `develop`, puis que `/api/health` répond.
+**Réglage, une seule fois** : Vercel > `espace-bureau` > Settings > Git > **Deploy Hooks**, nom `dev`, branche
+`develop`. Mettre l'adresse obtenue dans GitHub > Settings > Secrets and variables > Actions, secret
+`VERCEL_DEPLOY_HOOK_DEV`, et dans Bitwarden, entrée « EB dev ». **C'est un secret** : qui l'a peut déployer.
+Jamais dans le code, dans une PR ni dans une discussion. En cas de fuite, la supprimer dans Vercel et en
+créer une autre.
 
 Le hook construit toujours le dernier commit de `develop`. Le bouton **Redeploy** reconstruit le commit
 de la ligne choisie, même ancien, et lui donne l'adresse de dev : ne l'utiliser que sur la ligne la plus
