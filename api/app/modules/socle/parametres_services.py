@@ -13,6 +13,7 @@ from app.modules.socle.parametres_registry import (
     GENERAL,
     SETTINGS,
     TABS,
+    Amount,
     Choice,
     Integer,
     InvalidValueError,
@@ -55,8 +56,8 @@ def _read(setting: Setting, stored: StoredSetting | None, user: CurrentUser) -> 
         help=setting.help,
         pending=setting.pending,
         type=kind.type,
-        min=kind.min if isinstance(kind, Integer) else None,
-        max=kind.max if isinstance(kind, Integer) else None,
+        min=kind.min if isinstance(kind, Integer | Amount) else None,
+        max=kind.max if isinstance(kind, Integer | Amount) else None,
         max_length=kind.max_length if isinstance(kind, Text) else None,
         options=[ChoiceOptionRead(value=value, label=label) for value, label in kind.options.items()]
         if isinstance(kind, Choice)

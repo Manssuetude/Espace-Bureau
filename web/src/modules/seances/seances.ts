@@ -57,6 +57,14 @@ export interface SessionForm {
   themes: string[];
 }
 
+/** Salle (EB-030). `name` vide : ancienne salle connue par sa seule adresse. */
+export interface Location {
+  id: string;
+  name: string | null;
+  address: string;
+  instructions: string | null;
+}
+
 export function useSeancesQuery<T>(path: string) {
   return useQuery({
     queryKey: ["seances", path],
@@ -71,3 +79,4 @@ export const useRegistrants = (id: string) =>
   useSeancesQuery<{ members: Registrant[]; guests: Registrant[] }>(`/seances/${id}/inscrits`);
 export const downloadRegistrants = (id: string) =>
   downloadFile(`/api/v1/seances/${id}/inscrits/export`, "inscrits.xlsx");
+export const useLocations = () => useSeancesQuery<Location[]>("/lieux");

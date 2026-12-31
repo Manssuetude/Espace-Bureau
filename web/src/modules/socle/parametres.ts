@@ -12,7 +12,8 @@ export interface Setting {
   help: string;
   /** La valeur n'a pas encore d'effet : phrase à montrer. */
   pending: string | null;
-  type: "integer" | "text" | "flag" | "choice";
+  /** `amount` : valeur et bornes en centimes entiers. */
+  type: "integer" | "amount" | "text" | "flag" | "choice";
   min: number | null;
   max: number | null;
   max_length: number | null;

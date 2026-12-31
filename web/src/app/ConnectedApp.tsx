@@ -44,7 +44,7 @@ function pageOf(entry: NavigationEntry, rights: MyRights): ReactNode {
     return <JournalPage />;
   }
   if (entry.id === "parametres") {
-    return <ParametresPage />;
+    return <ParametresPage rights={rights} />;
   }
   return <ComingSoonPage entry={entry} />;
 }

@@ -16,15 +16,15 @@ function SettingField({ setting, draft, error, onChange }: SettingRowProps) {
   if (typeof draft === "boolean") {
     return <Checkbox label={label} hint={hint} checked={draft} onChange={(event) => onChange(event.target.checked)} />;
   }
-  const shared = { label, hint, error, value: draft };
+  const shared = { label: setting.type === "amount" ? `${label} (€)` : label, hint, error, value: draft };
   if (setting.type === "choice") {
     return <Select {...shared} options={setting.options ?? []} onChange={(event) => onChange(event.target.value)} />;
   }
-  if (setting.type === "integer") {
+  if (setting.type === "integer" || setting.type === "amount") {
     return (
       <TextField
         {...shared}
-        inputMode="numeric"
+        inputMode={setting.type === "amount" ? "decimal" : "numeric"}
         autoComplete="off"
         className="max-w-xs"
         onChange={(event) => onChange(event.target.value)}
@@ -55,12 +55,12 @@ export function SettingRow(props: SettingRowProps) {
             ? `Modifié le ${formatMoment(setting.updated_at)} par ${setting.updated_by_name}`
             : "Jamais modifié"}
         </span>
-        {setting.can_edit && draft !== toDraft(setting.default) && (
+        {setting.can_edit && draft !== toDraft(setting, setting.default) && (
           <Button
             variant="ghost"
             size="sm"
             aria-label={`Valeur par défaut : ${setting.label}`}
-            onClick={() => onChange(toDraft(setting.default))}
+            onClick={() => onChange(toDraft(setting, setting.default))}
           >
             Valeur par défaut
           </Button>
