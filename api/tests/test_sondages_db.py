@@ -9,8 +9,8 @@ from sqlalchemy import text
 
 from app.modules.socle.scheduling import paris_day
 from tests.db_world import World, needs_database
-from tests.test_seances_db import create as create_session
-from tests.test_seances_db import register
+from tests.seances_world import create as create_session
+from tests.seances_world import register
 
 pytestmark = needs_database
 

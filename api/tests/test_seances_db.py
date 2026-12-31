@@ -1,12 +1,9 @@
 """Séances (EB-025), sur une vraie base jetable et avec le rôle eb_api. Données fictives, aucun mail réel."""
 
-import json
-from datetime import UTC, datetime, timedelta
-from io import BytesIO
-from uuid import UUID, uuid4
+from datetime import timedelta
+from uuid import uuid4
 
 import pytest
-from openpyxl import load_workbook
 from sqlalchemy import text
 
 from app.core import database
@@ -15,24 +12,22 @@ from app.modules.seances import seances_mails
 from app.modules.seances.seances_mails import get_cancellation_mailer, mail_cancellation
 from app.modules.seances.seances_services import Cancellation
 from app.modules.socle.email_service import MailStatus
-from app.modules.socle.scheduling import paris_day
 from tests.db_world import World, needs_database
+from tests.seances_world import (
+    BODY,
+    SOON,
+    TODAY,
+    create,
+    finish,
+    get,
+    journal,
+    new_theme,
+    register,
+    seances_role,
+    set_session,
+)
 
 pytestmark = needs_database
-
-TODAY = paris_day(datetime.now(UTC))
-SOON = (TODAY + timedelta(days=30)).isoformat()
-BODY = {
-    "title": "Séance fictive",
-    "description": "",
-    "type": "group",
-    "date": SOON,
-    "start_time": "18:30",
-    "end_time": "20:30",
-    "is_online": False,
-    "location_id": None,
-    "max_participants": 30,
-}
 
 
 @pytest.fixture
@@ -40,58 +35,6 @@ def cancellations(world: World):
     sent: list[Cancellation] = []
     app.dependency_overrides[get_cancellation_mailer] = lambda: sent.append
     yield sent
-
-
-def new_theme(title: str | None = None) -> dict:
-    """Chaque séance a un nouveau thème."""
-    return {"title": title or f"Thème {uuid4().hex[:8]}", "description": "Description fictive"}
-
-
-def create(world: World, theme: str | None = None, **more) -> str:
-    return world.ok("POST", "/seances", {**BODY, "new_theme": new_theme(theme), **more})["id"]
-
-
-def get(world: World, session: str) -> dict:
-    return world.ok("GET", f"/seances/{session}")
-
-
-def register(world: World, session: str, person: UUID, rating: int | None = None) -> None:
-    with world.engine.begin() as db:
-        db.execute(
-            text(
-                "insert into public.session_registrations (id, session_id, user_id, source, rating, registered_at) "
-                "values (gen_random_uuid(), :s, :u, 'app', :rating, timezone('utc', now()))"
-            ),
-            {"s": session, "u": person, "rating": rating},
-        )
-
-
-def set_session(world: World, session: str, assignment: str, **params) -> None:
-    with world.engine.begin() as db:
-        world.audit(db, None)
-        sql = f"update public.sessions set {assignment} where id = :id"  # noqa: S608 : texte des tests
-        db.execute(text(sql), {"id": session, **params})
-
-
-def finish(world: World, session: str) -> None:
-    set_session(world, session, "date = date - 60")
-
-
-def seances_role(world: World, level: str) -> UUID:
-    return world.person_with("seances", "seances", level)
-
-
-def journal(world: World, session: str) -> list:
-    with world.engine.connect() as db:
-        return list(
-            db.execute(
-                text(
-                    "select action, reason, actor_user_id from bureau.audit_log "
-                    "where table_name = 'sessions' and row_id = :id order by id"
-                ),
-                {"id": session},
-            )
-        )
 
 
 # -- Création et lecture ------------------------------------------------------------------------
@@ -365,37 +308,3 @@ def test_quota_du_jour_garde_une_reserve_de_connexion(world: World, engine, monk
     assert emails_left_today() == 5
     count_sent_emails(10)
     assert emails_left_today() == 0
-
-
-# -- Inscrits (EB-026) --------------------------------------------------------------------------
-
-
-def test_inscrits_membres_et_invites_separes_sans_avis(world: World):
-    session, reader = create(world), seances_role(world, "read")
-    member, formula = world.person("Membre"), world.person("=1+1")
-    guest = world.person("Invitée", role="guest")
-    for person in (member, formula, guest):
-        register(world, session, person, rating=5)
-
-    path = f"/seances/{session}/inscrits"
-    found = world.ok("GET", path, by=reader)
-    assert [person["last_name"] for person in found["members"]] == ["=1+1", "Membre"]
-    assert [person["user_id"] for person in found["guests"]] == [str(guest)]
-    # Ni note, ni commentaire, ni adresse : les avis restent anonymes.
-    assert set(found["guests"][0]) == {"user_id", "first_name", "last_name", "registered_at", "source"}
-    assert "@" not in json.dumps(found)
-
-    book = load_workbook(BytesIO(world.call("GET", f"{path}/export", by=reader).content))
-    assert book.sheetnames == ["Membres", "Invités"]
-    rows = list(book["Membres"].iter_rows(min_row=2))
-    assert [(row[0].value, row[0].data_type) for row in rows] == [("=1+1", "s"), ("Membre", "s")]
-    assert [cell.value for cell in book["Invités"][1]] == ["Nom", "Prénom", "Inscription le", "Inscription faite"]
-    assert book["Invités"]["D2"].value == "Dans l'Espace Membre"
-
-
-def test_inscrits_d_une_seance_vide_ou_inconnue(world: World):
-    session = create(world)
-    assert world.ok("GET", f"/seances/{session}/inscrits") == {"members": [], "guests": []}
-    assert world.call("GET", f"/seances/{session}/inscrits/export").status_code == 200
-    for path in (f"/seances/{uuid4()}/inscrits", f"/seances/{uuid4()}/inscrits/export"):
-        world.refused(404, "introuvable", "GET", path)
