@@ -86,6 +86,7 @@ Parties et droits spéciaux : `bureau.rights_catalog` (liste complète dans la d
 9. [Journal d'audit](#9-journal-daudit-eb-012)
 10. [Paramètres par module](#10-paramètres-par-module-eb-015)
 11. [Notifications des appareils](#11-notifications-des-appareils-eb-016)
+12. [Mails](#12-mails-eb-018)
 
 ---
 
@@ -531,6 +532,34 @@ send_push(DeviceRepository(db), get_push_sender(), [user_id], PushMessage("Titre
 
 À appeler après avoir enregistré le reste : l'envoi valide la transaction. Titre de 80 caractères au
 plus, texte de 200, adresse d'une page de l'EB. Un appareil en échec n'arrête pas les autres.
+
+---
+
+## 12. Mails (EB-018)
+
+`POST /api/v1/mails/essai` : admin, à sa propre adresse. **404 hors dev**. Sans corps. Renvoie
+`{ "result": "envoye" }`, `"ecarte"` (domaine absent d'`EMAIL_ALLOWED_DOMAINS`) ou `"echec"`.
+
+### Envoyer depuis un module
+
+```python
+mail = compose(
+    person.email,
+    "Sujet",
+    "Titre du mail",
+    [greeting(person.name), Paragraph("Texte"), Quote("Raison", reason), Button("Voir", member_url("/sessions"))],
+)
+status = send_mail(mail, "d'une annulation")  # ou send_mails([...], "…") pour plusieurs personnes
+record_statuses([(notification_id, status)])
+```
+
+- Un module n'écrit jamais de HTML et n'appelle jamais Resend : `compose` met en page et échappe ce qui
+  est saisi, et `send_mail` filtre les domaines, envoie et compte dans le quota du jour.
+- `purpose` complète « Envoi … » dans les logs. N'y mettre ni nom, ni adresse, ni contenu.
+- `MailStatus` : `SENT`, `FAILED`, ou `SKIPPED` quand le domaine n'est pas autorisé hors production. La
+  notification liée garde alors `email_status = none`.
+- Un mail en échec ne lève jamais d'erreur : envoyer après avoir enregistré l'action.
+- Aucun mail de masse avant COM-014 : [README, « Mails suspendus »](../../README.md#mails-suspendus).
 
 ---
 

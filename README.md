@@ -39,8 +39,8 @@ uvicorn app.main:app --reload                 # http://localhost:8000/api/docs
 
 En local, Vite relaie `/api` vers uvicorn : front et API sont sur la même adresse, comme sur
 Vercel, et `VITE_API_BASE_URL` et `CORS_ORIGINS` restent vides. Pour se connecter, ouvrir
-`http://localhost:5173/connexion` avec une adresse qui a accès à l'EB : sans clé Resend, le code
-s'affiche dans la console d'uvicorn (`[connexion] code pour d***@manssuetude.com : …`).
+`http://localhost:5173/connexion` avec une adresse qui a accès à l'EB : sans clé Resend, le mail
+qui contient le code s'affiche dans la console d'uvicorn (`[mail] Ton code de connexion…`).
 
 ## Organisation du dépôt
 
@@ -160,6 +160,7 @@ projets EM) :
    | `AUTH_SECRET`           | générée comme à l'étape 2, **propre à la dev**                                  | **oui**   |
    | `RESEND_API_KEY`        | clé du compte Resend de dev (Bitwarden)                                         | **oui**   |
    | `RESEND_FROM_EMAIL`     | adresse d'envoi vérifiée dans le compte Resend de dev                           | non       |
+   | `EMAIL_ALLOWED_DOMAINS` | `manssuetude.com,resend.dev` : seuls domaines qui reçoivent des mails en dev    | non       |
    | `GOOGLE_ALLOWED_DOMAIN` | `manssuetude.com`                                                               | non       |
    | `ALERT_EMAIL`           | `dev@manssuetude.com`                                                           | non       |
    | `VAPID_PRIVATE_KEY`     | affichée par la commande de la section « App installable », **propre à la dev** | **oui**   |
@@ -307,6 +308,19 @@ En cas d'échec : `503 envoi_indisponible`, clé ou adresse Resend absente ; `50
 connexion_indisponible`, `AUTH_SECRET` absent ; aucun mail reçu, lire les logs du service `api`
 (« Envoi du code de connexion refusé par Resend (statut …) » : adresse d'envoi non vérifiée dans
 Resend). Ni l'adresse complète ni le code n'apparaissent dans les logs.
+
+## Mails
+
+Tout mail part par un seul service, [`email_service.py`](api/app/modules/socle/email_service.py), avec un
+seul modèle, [`email_template.py`](api/app/modules/socle/email_template.py) (EB-018). Pour en ajouter un,
+voir le [guide d'API du socle](api/docs/SOCLE_API.md#12-mails-eb-018).
+
+- **Hors production**, seuls les domaines d'`EMAIL_ALLOWED_DOMAINS` reçoivent des mails. Vide, ce sont
+  `manssuetude.com` et `resend.dev`. En production, la variable n'est jamais lue.
+- **Logo** : chargé depuis `WEB_BASE_URL`. Si cette adresse n'est pas en ligne, le mail affiche
+  « Manssuétude » à la place.
+- **Vérifier en dev** : « Outils de dev », « M'envoyer un mail », avec le compte `dev@manssuetude.com`
+  (page visible avec `VITE_SHOW_DEV_PAGES`).
 
 ### Lancer les tâches planifiées à la main en dev (EB-019)
 

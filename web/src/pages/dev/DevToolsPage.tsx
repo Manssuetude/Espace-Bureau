@@ -2,6 +2,7 @@ import { Icon } from "@/app/shell/Icon";
 import { Badge, Banner, Button, EmptyState, LoadingState, type Tone } from "@/components/common";
 import { apiErrorCode, apiErrorMessage } from "@/modules/socle/api";
 import { type PushReport, useSendTestPush } from "@/modules/socle/appareils";
+import { MAIL_RESULTS, useSendTestMail } from "@/modules/socle/mails";
 import { type TaskOutcome, type TimedRun, useRunScheduledTasks } from "@/modules/socle/scheduledTasks";
 
 const STATUS: Record<TaskOutcome["status"], { label: string; tone: Tone }> = {
@@ -104,7 +105,34 @@ function PushTest() {
   );
 }
 
-/** Outils de dev (EB-019, EB-016) : admin seulement, jamais dans le build de production (src/app/devPages.ts). */
+function MailTest() {
+  const test = useSendTestMail();
+  return (
+    <>
+      <h2 className="mt-10 text-lg font-semibold">Mails</h2>
+      <p className="mb-4 mt-1 text-sm text-ui-text-muted">
+        Envoie un mail de test à ton adresse, avec le modèle de l'association, et à personne d'autre.
+      </p>
+      <Button loading={test.isPending} onClick={() => test.mutate()}>
+        M'envoyer un mail
+      </Button>
+      <div className="mt-6">
+        {test.isError && (
+          <Banner tone="danger" title="Le mail n'est pas parti">
+            {apiErrorMessage(test.error, "L'API n'a pas répondu. Réessaie.")}
+          </Banner>
+        )}
+        {test.isSuccess && (
+          <Banner tone={MAIL_RESULTS[test.data].tone} title={MAIL_RESULTS[test.data].title}>
+            {MAIL_RESULTS[test.data].detail}
+          </Banner>
+        )}
+      </div>
+    </>
+  );
+}
+
+/** Outils de dev (EB-019, EB-016, EB-018) : admin seulement, jamais dans le build de production (src/app/devPages.ts). */
 export default function DevToolsPage() {
   const run = useRunScheduledTasks();
   return (
@@ -128,6 +156,7 @@ export default function DevToolsPage() {
         {run.isSuccess && <RunResult run={run.data} />}
       </div>
       <PushTest />
+      <MailTest />
     </section>
   );
 }

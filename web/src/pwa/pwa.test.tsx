@@ -119,6 +119,7 @@ beforeEach(() => {
       "/me/notifications": { items: [], unread_count: 0 },
       "/me/appareils/cle": { public_key: KEY },
       "/me/appareils/essai": { sent: 1, failed: 0, removed: 2 },
+      "/mails/essai": { result: "ecarte" },
     };
     return reply(200, answers[path] ?? "");
   };
@@ -275,6 +276,12 @@ test("outils de dev : envoi de test et son résultat", async () => {
   await userEvent.click(await screen.findByRole("button", { name: "M'envoyer une notification" }));
   expect(await screen.findByText("Envoi réussi")).toBeInTheDocument();
   expect(screen.getByText(/Appareils prévenus : 1\. En échec : 0\. Expirés et retirés : 2\./)).toBeInTheDocument();
+});
+
+test("outils de dev : mail de test et son résultat", async () => {
+  open("/dev/outils");
+  await userEvent.click(await screen.findByRole("button", { name: "M'envoyer un mail" }));
+  expect(await screen.findByText("Mail écarté")).toBeInTheDocument();
 });
 
 test("hors ligne à l'ouverture : le dit, et reprend seul au retour du réseau", async () => {

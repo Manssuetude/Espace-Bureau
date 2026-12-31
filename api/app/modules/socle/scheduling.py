@@ -7,7 +7,8 @@ from zoneinfo import ZoneInfo
 
 from app.core.config import get_settings
 from app.core.scheduler import DailyTask, RunReport
-from app.modules.socle.email_service import DeliveryMode, count_sent_email, delivery_mode, send_email
+from app.modules.socle.email_service import MailStatus, send_mail
+from app.modules.socle.mails import alert_mail
 
 logger = logging.getLogger(__name__)
 
@@ -44,18 +45,7 @@ def alert_body(report: RunReport) -> tuple[str, str]:
 
 
 def send_alert(to: str, subject: str, text: str) -> bool:
-    """Envoi de l'alerte par le service Resend d'EB-006 ; console en local sans clé."""
-    mode = delivery_mode()
-    if mode is DeliveryMode.CONSOLE:
-        print(f"[alerte] {subject}\n{text}", flush=True)  # noqa: T201 : local seulement
-        return True
-    if mode is DeliveryMode.UNAVAILABLE:
-        logger.warning("alerte des tâches planifiées non envoyée : Resend non configuré")
-        return False
-    sent = send_email(to, subject, text, None, "de l'alerte des tâches planifiées")
-    if sent:
-        count_sent_email()
-    return sent
+    return send_mail(alert_mail(to, subject, text), "de l'alerte des tâches planifiées") is MailStatus.SENT
 
 
 def alert_on_failure(report: RunReport, send: AlertSender) -> bool:

@@ -1,22 +1,24 @@
-"""Envoi du code de connexion (EB-006) : Resend, ou la console du serveur en local.
+"""Service d'envoi des mails de l'EB (EB-018) : tout mail de l'app passe par `send_mail` ou `send_mails`.
 
-- RESEND_API_KEY et RESEND_FROM_EMAIL renseignés : envoi par Resend.
-- Sinon, en local seulement (ENVIRONMENT=development et hors Vercel) : le code s'affiche dans la
+- RESEND_API_KEY et RESEND_FROM_EMAIL renseignés : envoi par Resend, compté dans le quota du jour.
+- Sinon, en local seulement (ENVIRONMENT=development et hors Vercel) : le mail s'affiche dans la
   console du serveur, pour tester sans compte Resend.
-- Sinon : l'envoi est refusé (503 `envoi_indisponible`), y compris sur l'EB de dev déployée.
+- Sinon : rien ne part. Le code de connexion répond alors 503 `envoi_indisponible`.
 
-Ni l'adresse complète ni le code ne vont dans les logs, sauf le code en console locale.
+Hors production, seuls les domaines d'EMAIL_ALLOWED_DOMAINS reçoivent des mails : la base de dev a des
+membres. Les logs disent quel envoi a échoué, jamais l'adresse ni le contenu.
 """
 
 import logging
 import os
-from dataclasses import dataclass
 from enum import Enum
+from uuid import UUID
 
 import httpx
 
 from app.core.config import get_settings
 from app.core.errors import ApiError
+from app.modules.socle.email_template import SENDER, Mail
 
 logger = logging.getLogger(__name__)
 
@@ -27,24 +29,23 @@ MAX_PER_BATCH = 100
 # (code par mail) après un envoi groupé, en attendant le garde-fou commun (COM-014).
 DAILY_QUOTA = 100
 LOGIN_RESERVE = 20
-# Hors production, un envoi groupé ne part que vers ces domaines : la base de dev a des membres.
-TEST_DOMAINS = ("manssuetude.com", "resend.dev")
+# Hors production, quand EMAIL_ALLOWED_DOMAINS est vide : un oubli n'écrit jamais aux membres.
+DEFAULT_TEST_DOMAINS = "manssuetude.com,resend.dev"
 TIMEOUT_SECONDS = 10
-SUBJECT = "Ton code de connexion à l'Espace Bureau"
-
-
-@dataclass(frozen=True)
-class Mail:
-    to: str
-    subject: str
-    text: str
-    html: str
 
 
 class DeliveryMode(Enum):
     RESEND = "resend"
     CONSOLE = "console"
     UNAVAILABLE = "unavailable"
+
+
+class MailStatus(Enum):
+    """`value` : valeur de public.notifications.email_status."""
+
+    SENT = "sent"
+    SKIPPED = "none"  # domaine non autorisé hors production : aucun mail prévu, pas une erreur
+    FAILED = "failed"
 
 
 def sending_unavailable() -> ApiError:
@@ -65,77 +66,61 @@ def delivery_mode() -> DeliveryMode:
     return DeliveryMode.UNAVAILABLE
 
 
-def _bodies(code: str) -> tuple[str, str]:
-    text = (
-        f"Ton code de connexion à l'Espace Bureau : {code}\n\n"
-        "Il est valable 10 minutes et ne sert qu'une fois. "
-        "Si tu n'as rien demandé, ignore ce message."
-    )
-    html = (
-        "<p>Ton code de connexion à l'Espace Bureau :</p>"
-        f'<p style="font-size:24px;font-weight:bold;letter-spacing:4px">{code}</p>'
-        "<p>Il est valable 10 minutes et ne sert qu'une fois. "
-        "Si tu n'as rien demandé, ignore ce message.</p>"
-    )
-    return text, html
-
-
-def send_email(to: str, subject: str, text: str, html: str | None, purpose: str) -> bool:
-    """Envoi par Resend. `purpose` sert aux logs, qui ne contiennent ni l'adresse ni le contenu."""
+def may_receive(email: str) -> bool:
+    """Toujours vrai en production, où EMAIL_ALLOWED_DOMAINS n'est jamais lue. Domaine exact."""
     settings = get_settings()
-    payload: dict[str, object] = {"from": settings.resend_from_email, "to": [to], "subject": subject, "text": text}
-    if html is not None:
-        payload["html"] = html
-    try:
-        response = httpx.post(
-            RESEND_URL,
-            headers={"Authorization": f"Bearer {settings.resend_api_key}"},
-            json=payload,
-            timeout=TIMEOUT_SECONDS,
-        )
-    except httpx.HTTPError:
-        logger.warning("Envoi %s échoué : Resend injoignable.", purpose)
-        return False
-    if response.status_code >= 300:
-        logger.warning("Envoi %s refusé par Resend (statut %s).", purpose, response.status_code)
-        return False
-    return True
+    if settings.environment.strip().lower() == "production":
+        return True
+    raw = settings.email_allowed_domains.strip() or DEFAULT_TEST_DOMAINS
+    allowed = {domain.strip().lower().lstrip("@") for domain in raw.split(",") if domain.strip()}
+    return email.strip().rpartition("@")[2].lower() in allowed
 
 
-def deliver_email(to: str, subject: str, text: str, html: str, purpose: str) -> bool:
-    """Mail à un membre : Resend, ou la console en local. Faux si l'envoi est indisponible ou échoue."""
+def send_mail(mail: Mail, purpose: str) -> MailStatus:
+    """Un mail à une personne. `purpose` complète « Envoi … » dans les logs."""
+    return send_mails([mail], purpose)[0]
+
+
+def send_mails(mails: list[Mail], purpose: str) -> list[MailStatus]:
+    """Un mail par personne, par paquets de 100. Donne le résultat de chacun, dans le même ordre."""
     mode = delivery_mode()
     if mode is DeliveryMode.CONSOLE:
-        print(f"[mail] {subject}\n{text}", flush=True)  # noqa: T201 : local seulement
-        return True
+        for mail in mails:
+            print(f"[mail] {mail.subject}\n{mail.text}", flush=True)  # noqa: T201 : local seulement
+        return [MailStatus.SENT] * len(mails)
     if mode is DeliveryMode.UNAVAILABLE:
         logger.warning("Envoi %s impossible : Resend non configuré.", purpose)
-        return False
-    return send_email(to, subject, text, html, purpose)
+        return [MailStatus.FAILED] * len(mails)
+    allowed = [index for index, mail in enumerate(mails) if may_receive(mail.to)]
+    if len(allowed) < len(mails):
+        logger.info("Envoi %s : %s mails écartés (EMAIL_ALLOWED_DOMAINS).", purpose, len(mails) - len(allowed))
+    statuses = [MailStatus.SKIPPED] * len(mails)
+    for start in range(0, len(allowed), MAX_PER_BATCH):
+        chunk = allowed[start : start + MAX_PER_BATCH]
+        for index, sent in zip(chunk, _post([mails[index] for index in chunk], purpose), strict=True):
+            statuses[index] = MailStatus.SENT if sent else MailStatus.FAILED
+    if MailStatus.SENT in statuses:
+        count_sent_emails(statuses.count(MailStatus.SENT))
+    return statuses
 
 
-def _may_receive(email: str) -> bool:
-    return get_settings().environment == "production" or email.rpartition("@")[2].lower() in TEST_DOMAINS
+def _payload(mail: Mail) -> dict[str, object]:
+    sender = get_settings().resend_from_email
+    return {
+        "from": sender if "<" in sender else f"{SENDER} <{sender}>",
+        "to": [mail.to],
+        "subject": mail.subject,
+        "text": mail.text,
+        "html": mail.html,
+    }
 
 
-def _send_batch(mails: list[Mail], purpose: str) -> list[bool]:
+def _post(mails: list[Mail], purpose: str) -> list[bool]:
     """Un appel à Resend. Une adresse refusée n'empêche pas les autres (validation permissive)."""
-    settings = get_settings()
+    headers = {"Authorization": f"Bearer {get_settings().resend_api_key}", "x-batch-validation": "permissive"}
     try:
         response = httpx.post(
-            RESEND_BATCH_URL,
-            headers={"Authorization": f"Bearer {settings.resend_api_key}", "x-batch-validation": "permissive"},
-            json=[
-                {
-                    "from": settings.resend_from_email,
-                    "to": [mail.to],
-                    "subject": mail.subject,
-                    "text": mail.text,
-                    "html": mail.html,
-                }
-                for mail in mails
-            ],
-            timeout=TIMEOUT_SECONDS,
+            RESEND_BATCH_URL, headers=headers, json=[_payload(mail) for mail in mails], timeout=TIMEOUT_SECONDS
         )
         if response.status_code >= 300:
             logger.warning("Envoi %s refusé par Resend (statut %s).", purpose, response.status_code)
@@ -147,32 +132,6 @@ def _send_batch(mails: list[Mail], purpose: str) -> list[bool]:
     if refused:
         logger.warning("Envoi %s : %s adresses refusées par Resend.", purpose, len(refused))
     return [index not in refused for index in range(len(mails))]
-
-
-def deliver_batch(mails: list[Mail], purpose: str) -> list[bool]:
-    """Envoi groupé, compté dans le quota du jour. Dit pour chaque mail s'il est parti."""
-    mode = delivery_mode()
-    if mode is DeliveryMode.CONSOLE:
-        for mail in mails:
-            print(f"[mail] {mail.subject}\n{mail.text}", flush=True)  # noqa: T201 : local seulement
-        return [True] * len(mails)
-    if mode is DeliveryMode.UNAVAILABLE:
-        logger.warning("Envoi %s impossible : Resend non configuré.", purpose)
-        return [False] * len(mails)
-    allowed = [index for index, mail in enumerate(mails) if _may_receive(mail.to)]
-    sent = [False] * len(mails)
-    for start in range(0, len(allowed), MAX_PER_BATCH):
-        chunk = allowed[start : start + MAX_PER_BATCH]
-        for index, ok in zip(chunk, _send_batch([mails[index] for index in chunk], purpose), strict=True):
-            sent[index] = ok
-    if any(sent):
-        count_sent_email(sum(sent))
-    return sent
-
-
-def send_with_resend(email: str, code: str) -> bool:
-    text, html = _bodies(code)
-    return send_email(email, SUBJECT, text, html, "du code de connexion")
 
 
 def emails_left_today() -> int:
@@ -191,7 +150,7 @@ def emails_left_today() -> int:
     return max(0, DAILY_QUOTA - LOGIN_RESERVE - used)
 
 
-def count_sent_email(count: int = 1) -> None:
+def count_sent_emails(count: int) -> None:
     """Compteur Resend du jour (décision 0010). Ne fait jamais échouer un envoi."""
     from app.core import database
     from app.modules.socle.login_repositories import LoginRepository
@@ -205,6 +164,17 @@ def count_sent_email(count: int = 1) -> None:
         logger.warning("Compteur de mails du jour non incrémenté.")
 
 
-def print_to_console(masked_email: str, code: str) -> None:
-    # print et non logger : uniquement en local, jamais sur Vercel (delivery_mode le garantit).
-    print(f"[connexion] code pour {masked_email} : {code}", flush=True)  # noqa: T201
+def record_statuses(statuses: list[tuple[UUID, MailStatus]]) -> None:
+    """Note le résultat sur chaque notification. Ne fait jamais échouer l'action déjà enregistrée."""
+    from app.core import database
+    from app.modules.socle.notifications_repositories import NotificationRepository
+
+    if database.engine is None:
+        return
+    try:
+        with database.engine.begin() as connection:
+            notifications = NotificationRepository(connection)
+            for notification_id, status in statuses:
+                notifications.set_email_status(notification_id, status.value)
+    except Exception:  # noqa: BLE001
+        logger.warning("Statut des mails non enregistré sur les notifications.")

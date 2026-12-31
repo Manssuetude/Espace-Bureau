@@ -4,14 +4,13 @@ Personnes et commissions fictives. Aucun mail ni notification d'appareil réel.
 """
 
 from datetime import UTC, datetime, timedelta
-from types import SimpleNamespace
 from uuid import UUID, uuid4
 
 import pytest
 from sqlalchemy import text
 
+from app.core.config import get_settings
 from app.main import app
-from app.modules.seances import candidatures_mails
 from app.modules.seances.candidatures_mails import decision_mail, get_decision_mailer
 from app.modules.seances.candidatures_services import Decision, remind_pending
 from app.modules.socle.notifications_repositories import NotificationRepository
@@ -228,20 +227,20 @@ PAGE = "/association/commissions/c1"
 )
 def test_lien_du_mail_vers_la_commission(monkeypatch, base_url: str, expected: str):
     """EM_BASE_URL est prioritaire ; vide, c'est l'adresse de production."""
-    monkeypatch.setattr(candidatures_mails, "get_settings", lambda: SimpleNamespace(em_base_url=base_url))
-    _, plain, html = decision_mail(Decision(uuid4(), "x@example.test", "Fictive", "A", PAGE, None))
-    assert f"Voir la commission : {expected}{PAGE}\n" in plain
-    assert f'href="{expected}{PAGE}"' in html
+    monkeypatch.setattr(get_settings(), "em_base_url", base_url)
+    mail = decision_mail(Decision(uuid4(), "x@example.test", "Fictive", "A", PAGE, None))
+    assert f"Voir la commission : {expected}{PAGE}\n" in mail.text
+    assert f'href="{expected}{PAGE}"' in mail.html
 
 
 def test_mail_echappe_les_textes_saisis(world: World):
     decision = Decision(uuid4(), "x@example.test", "Fictive <b>", "A <i>", PAGE, "<script>alert(1)</script>")
-    subject, plain, html = decision_mail(decision)
-    assert subject == "Candidature non retenue - Commission A <i> - Manssuétude"
-    assert "Motif : <script>" in plain
-    assert "<script>" not in html and "<i>" not in html and "<b>" not in html
-    subject, _, _ = decision_mail(Decision(uuid4(), "x@example.test", "Fictive", "A", PAGE, None))
-    assert subject.startswith("Candidature approuvée")
+    mail = decision_mail(decision)
+    assert mail.subject == "Candidature non retenue - Commission A <i> - Manssuétude"
+    assert "Motif : <script>" in mail.text
+    assert "<script>" not in mail.html and "<i>" not in mail.html and "<b>" not in mail.html
+    mail = decision_mail(Decision(uuid4(), "x@example.test", "Fictive", "A", PAGE, None))
+    assert mail.subject.startswith("Candidature approuvée")
 
 
 def test_statut_du_mail_enregistre(world: World):
