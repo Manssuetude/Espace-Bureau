@@ -515,12 +515,12 @@ libellés du journal en découlent.
 | `seances.places_par_defaut` (30)                   | 1 à 200                        | `seances.seances`              | Non         | Création d'une séance     |
 | `seances.types_seance` (3 types)                   | 1 à 20 éléments                | `seances.seances`              | Non         | Création d'une séance     |
 | `seances.loyer_habituel_centimes` (12000)          | 0 à 100000 centimes            | `seances.seances`              | Non         | Avec EB-086               |
-| `seances.duree_qr_minutes` (60)                    | 5 à 240                        | `seances.seances`              | Non         | Avec EB-028               |
+| `seances.duree_qr_minutes` (60)                    | 5 à 240                        | `seances.seances`              | Non         | QR de présence            |
 | `seances.rappel_candidature_responsable_jours` (7) | 1 à 90                         | `seances.commissions`          | Non         | Rappel d'EB-023           |
 | `seances.rappel_candidature_bureau_jours` (14)     | 1 à 90                         | `seances.commissions`          | Non         | Rappel d'EB-023           |
 | `seances.texte_refus_candidature`                  | 1 à 500 caractères             | `seances.commissions`          | Non         | Proposé au refus          |
 | `seances.message_seance_complete`                  | 1 à 500 caractères             | `seances.seances`              | Oui         | Inscription dans l'EM     |
-| `seances.message_scan_non_inscrit`                 | 1 à 500 caractères             | `seances.seances`              | Oui         | Avec EM-017               |
+| `seances.message_scan_non_inscrit`                 | 1 à 500 caractères             | `seances.seances`              | Oui         | Scan dans l'EM            |
 | `integration.rappel_invites_jours` (30)            | 1 à 180                        | `integration.invitations`      | Non         | Rappel d'EB-039           |
 | `integration.suivi_nouveaux_membres_mois` (3)      | 1 à 12                         | `integration.nouveaux_membres` | Non         | Suivi d'EB-042            |
 | `integration.alerte_nouveaux_membres_jours` (30)   | 1 à 180                        | `integration.nouveaux_membres` | Non         | Alerte d'EB-042           |
