@@ -73,7 +73,7 @@ def test_mail_d_annulation_echappe_ce_qui_est_saisi(monkeypatch):
     mail = cancellation_mail(Cancellation(UUID(ID), "Titre <i>", start, "Salle <u>fermée", [recipient]), recipient)
     assert mail.subject == "Séance annulée : Titre <i> - Manssuétude"
     assert "du 1 février 2027 à 18:30" in mail.text
-    assert f"https://membre.manssuetude.com/sessions/{ID}" in mail.text
+    assert f"https://membres.manssuetude.com/sessions/{ID}" in mail.text
     assert "Raison : Salle <u>fermée" in mail.text
     assert not any(tag in mail.html for tag in ("<b>", "<i>", "<u>"))
 
