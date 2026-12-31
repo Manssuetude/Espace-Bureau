@@ -90,7 +90,7 @@ def test_pourcent_et_souligne_sans_sens_particulier(world: World, tag: str):
 def test_fiche_et_coordonnees_selon_le_droit(world: World, tag: str):
     by, person = secretary(world), world.person(f"{tag} Fiche")
     reader = world.person("lecteur")
-    world.assign(reader, world.role_id("tresorier"))
+    world.assign(reader, world.role_id("responsable_vie_asso"))
     commission = world.commission(person)
     with world.engine.begin() as db:
         world.audit(db, person)

@@ -60,6 +60,11 @@ def load_current_user(repository: AccessReader, email: str) -> CurrentUser:
 NAVIGATION = ("accueil", "seances", "membres", "tresorerie", "plus")
 
 
+# La Trésorerie se montre à qui en lit les chiffres : ni les simulations ni les demandes de budget,
+# données aux responsables, n'ouvrent ce menu (COM-016). Même liste dans web/src/app/navigation.ts.
+TREASURY_MENU_PARTS = ("operations", "cotisations", "budget", "cloture", "recouvrement")
+
+
 def compute_navigation(user: CurrentUser) -> list[str]:
     def reads_module(module: str) -> bool:
         return user.is_admin or any(
@@ -70,7 +75,7 @@ def compute_navigation(user: CurrentUser) -> list[str]:
         "accueil": True,
         "seances": reads_module("seances"),
         "membres": user.has_right("secretariat", "membres", "read"),
-        "tresorerie": reads_module("tresorerie"),
+        "tresorerie": any(user.has_right("tresorerie", part, "read") for part in TREASURY_MENU_PARTS),
         "plus": True,
     }
     return [entry for entry in NAVIGATION if visible[entry]]

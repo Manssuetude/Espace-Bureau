@@ -108,6 +108,13 @@ class WriteRepository(SqlRepository):
                       select 1 from public.commission_members cm
                       where cm.commission_id = c.id and cm.user_id = u.id and cm.left_at is null)
                   ))
+                  or (:module = 'seances' and :part in ('seances', 'programme', 'sondages', 'apres_seance') and exists (
+                    select 1 from public.commission_permissions p
+                    join public.commissions c on c.id = p.commission_id and c.status = 'active'
+                    join public.commission_members cm
+                      on cm.commission_id = c.id and cm.role = 'leader' and cm.left_at is null
+                    where p.capability = 'manage_session_plan' and p.revoked_at is null and cm.user_id = u.id
+                  ))
                 )
                 """
             ),

@@ -2,7 +2,7 @@
 export const SECTIONS = [
   { path: "/seances", label: "Séances", part: "seances" },
   { path: "/seances/themes", label: "Thèmes", part: "programme" },
-  { path: "/seances/sondages", label: "Sondages", part: "programme" },
+  { path: "/seances/sondages", label: "Sondages", part: "sondages" },
   { path: "/seances/avis", label: "Avis", part: "apres_seance" },
   { path: "/seances/questionnaires", label: "Questionnaires", part: "apres_seance" },
   { path: "/seances/awards", label: "Awards", part: "awards" },

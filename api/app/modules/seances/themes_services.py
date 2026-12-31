@@ -13,7 +13,8 @@ from app.core.errors import ApiError
 from app.core.security import CurrentUser
 from app.modules.seances.ecriture import SeancesWriter
 from app.modules.seances.sondages_repositories import NewPoll, NewQuestion, PollsRepository
-from app.modules.seances.sondages_services import DAYS_TO_ANSWER, PART
+from app.modules.seances.sondages_services import DAYS_TO_ANSWER
+from app.modules.seances.sondages_services import THEMES_PART as PART
 from app.modules.seances.themes_repositories import ThemesRepository
 from app.modules.seances.themes_schemas import ThemeDecisionIn, ThemePeriodRead, ThemeVoteRead
 from app.modules.socle.roles_services import invalid, not_found

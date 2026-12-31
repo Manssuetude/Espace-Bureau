@@ -17,7 +17,7 @@ pytestmark = needs_database
 
 def test_reglages(world: World):
     by, reader = secretary(world), world.person("lecture")
-    world.assign(reader, world.role_id("tresorier"))
+    world.assign(reader, world.role_id("responsable_vie_asso"))
     commission = create(world, world.person("responsable"), by)
     other = get(world, create(world, world.person("autre")))["name"]
     path = f"/commissions/{commission}"
@@ -133,7 +133,7 @@ def test_onglets_en_lecture(world: World):
     assert {item["label"] for item in capabilities} == {
         "Activités",
         "Ressources",
-        "Restitution / Production",
+        "Production",
         "Gestion des Awards",
     }
     assert [item["capability"] for item in capabilities if item["is_active"]] == ["manage_awards"]

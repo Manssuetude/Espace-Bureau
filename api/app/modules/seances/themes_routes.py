@@ -7,15 +7,17 @@ from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
-from app.core.security import CurrentUser, get_current_user, get_now
-from app.modules.seances.sondages_routes import can_read_program, can_write_program
+from app.core.security import CurrentUser, get_current_user, get_now, require_right
 from app.modules.seances.themes_repositories import ThemesRepository
 from app.modules.seances.themes_schemas import OpenWindowIn, ThemeDecisionIn, ThemePeriodRead, ThemeRead, ThemeVoteIn
-from app.modules.seances.themes_services import ThemesService, read_period
+from app.modules.seances.themes_services import PART, ThemesService, read_period
 from app.modules.socle.roles_schemas import CreatedRead, ReasonIn
 from app.modules.socle.scheduling import paris_day
 
 router = APIRouter(prefix="/themes", tags=["seances"])
+
+can_read_program = require_right("seances", PART, "read")
+can_write_program = require_right("seances", PART, "write")
 
 
 def get_themes_service(

@@ -11,7 +11,8 @@ import {
 } from "@/modules/seances/commissions";
 
 const HELP: Record<string, string> = {
-  manage_session_plan: "Fait le plan des séances et les groupes de travail.",
+  manage_session_plan:
+    "Fait le plan des séances et les groupes de travail. Son responsable gère aussi les séances, thèmes, sondages et questionnaires ici.",
   publish_session_resources: "Publie les ressources des séances.",
   publish_minutes: "Publie les comptes rendus.",
   manage_awards: "Gère les Awards, ici aussi pour ceux qui ont accès à l'Espace Bureau.",

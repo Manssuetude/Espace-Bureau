@@ -80,8 +80,8 @@ Recherche rapide d'un membre par son nom, depuis l'en-tête de l'app. Lecture se
 
 Les champs de la liste, plus `former_commissions` (lignes fermées) et `contact`.
 
-- **Coordonnées** : `contact` porte les deux mails, le téléphone et l'adresse. Tout le Bureau lit la
-  liste des membres ; les coordonnées demandent en plus la modification de `membres` ou de
+- **Coordonnées** : `contact` porte les deux mails, le téléphone et l'adresse. Lire la
+  liste des membres ne suffit pas : les coordonnées demandent en plus la modification de `membres` ou de
   `statut_membres` (par défaut : admin, président, secrétaire, responsable de l'Intégration). Sinon
   `contact` est vide et la requête ne les lit pas.
 - **Lecture seule** : aucune route de l'EB ne les modifie. Seul le membre le fait, dans l'EM.

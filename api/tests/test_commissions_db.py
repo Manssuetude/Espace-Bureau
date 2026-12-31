@@ -18,7 +18,7 @@ pytestmark = needs_database
 
 def test_une_secretaire_cree_puis_archive_et_un_membre_sans_droit_est_refuse(world: World):
     by, leader, other = secretary(world), world.person("responsable"), world.person("sans droit")
-    world.assign(other, world.role_id("tresorier"))
+    world.assign(other, world.role_id("responsable_vie_asso"))
     body = fields(leader, name="  Fictive   acceptation " + uuid4().hex[:6])
 
     world.refused(422, "donnees_invalides", "POST", "/commissions", {**body, "description": "  "}, by=by)

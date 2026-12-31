@@ -77,7 +77,7 @@ def test_resultats_en_totaux_sans_votant(world: World):
         world.audit(db, None)
         db.execute(text("update public.poll_options set votes = 99"))
 
-    found = get(world, poll, by=world.person_with("seances", "programme", "read"))
+    found = get(world, poll, by=world.person_with("seances", "sondages", "read"))
     question = found["questions"][0]
     assert {option["label"]: option["votes"] for option in question["options"]} == {"Lundi": 1, "Mardi": 3}
     # Trois personnes, quatre réponses.
@@ -126,7 +126,7 @@ def test_cloture_avec_raison_une_seule_fois(world: World):
     path = f"/sondages/{poll}/cloture"
     assert get(world, poll)["permissions"] == {"close": True}
     world.refused(422, "motif_obligatoire", "POST", path, {"reason": ""})
-    world.refused(403, "droit_insuffisant", "POST", path, by=world.person_with("seances", "programme", "read"))
+    world.refused(403, "droit_insuffisant", "POST", path, by=world.person_with("seances", "sondages", "read"))
     world.ok("POST", path, {"reason": "Réponses suffisantes"})
     assert (get(world, poll)["state"], get(world, poll)["permissions"]) == ("closed", {"close": False})
     line = world.one(

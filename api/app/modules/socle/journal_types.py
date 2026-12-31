@@ -80,7 +80,7 @@ LEVELS = {"none": "Aucun", "read": "Lecture", "write": "Modification"}
 CAPABILITIES: Mapping[str, str] = {
     "manage_session_plan": "Activités",
     "publish_session_resources": "Ressources",
-    "publish_minutes": "Restitution / Production",
+    "publish_minutes": "Production",
     "manage_awards": "Gestion des Awards",
 }
 QUESTION_TYPES: Mapping[str, str] = {
