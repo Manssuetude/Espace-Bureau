@@ -24,15 +24,11 @@ class Settings(BaseSettings):
 
     environment: str = "development"
     database_url: str = ""
-    google_client_id: str = ""
     google_allowed_domain: str = "manssuetude.com"
-    google_service_account_json: str = ""
     resend_api_key: str = ""
     resend_from_email: str = ""
     # Hors production : seuls domaines qui reçoivent des mails (EB-018). Vide : manssuetude.com, resend.dev.
     email_allowed_domains: str = ""
-    stripe_secret_key: str = ""
-    stripe_webhook_secret: str = ""
     cron_secret: str = ""
     # Appels du serveur du site public (EB-044). Vide : la route est fermée.
     website_api_secret: str = ""

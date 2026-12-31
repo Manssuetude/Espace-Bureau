@@ -4,12 +4,12 @@ import { apiClient } from "@/lib/apiClient";
 
 /** Appels de connexion et de session (EB-006). Le cookie eb_session est géré par le navigateur. */
 
-export interface CodeRequestResponse {
+interface CodeRequestResponse {
   message: string;
   expires_in: number;
 }
 
-export interface LoginResponse {
+interface LoginResponse {
   email: string;
 }
 

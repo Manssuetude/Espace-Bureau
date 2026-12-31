@@ -12,7 +12,7 @@ import {
 } from "@/modules/socle/api";
 import { disablePush } from "@/pwa/push";
 
-export const MY_RIGHTS_KEY = ["me", "droits"] as const;
+const MY_RIGHTS_KEY = ["me", "droits"] as const;
 const NOTIFICATIONS_KEY = ["me", "notifications"] as const;
 
 /**
