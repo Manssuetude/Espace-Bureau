@@ -252,8 +252,8 @@ garde son auteur. Aucune alerte n'est envoyée.
 
 ## 7. `GET /api/v1/me/notifications`
 
-Cloche (EB-014) : les 20 dernières notifications de la personne connectée, et seulement les
-siennes, lues dans `public.notifications`. Lecture seule.
+Cloche (EB-014, COM-013) : les 20 dernières notifications de la personne connectée qui visent l'EB
+(`target_app` = `eb` ou `both`), de la plus récente à la plus ancienne.
 
 **Réponse 200**
 
@@ -266,6 +266,7 @@ siennes, lues dans `public.notifications`. Lecture seule.
       "type": "test",
       "title": "Titre fictif",
       "body": null,
+      "link": "/membres",
       "read_at": null,
       "created_at": "2026-12-30T09:00:00Z"
     }
@@ -275,11 +276,39 @@ siennes, lues dans `public.notifications`. Lecture seule.
 ```
 
 - `unread_count` compte toutes les non lues, même au-delà des 20 affichées.
-- **À régler avec COM-013**, qui créera les notifications : la table n'a aucune colonne pour dire si
-  une notification vise l'EM ou l'EB. La cloche montre donc les deux, et `link` n'est pas renvoyé.
-  Marquer comme lu arrive aussi avec COM-013.
+- `link` est la page de l'EB (`link_eb` en base). Vide si la notification n'en a pas, ou si la valeur
+  n'est pas une page de l'app.
 
-**Erreurs** : `401 non_connecte`, `403 acces_refuse`.
+### Marquer comme lu
+
+| Route                                    | Corps       | Effet                                          |
+| ---------------------------------------- | ----------- | ---------------------------------------------- |
+| `POST /api/v1/me/notifications/{id}/lue` | aucun       | Une notification. La première date reste       |
+| `POST /api/v1/me/notifications/lues`     | `{ until }` | Toutes les non lues créées jusqu'à cet instant |
+
+Réponse **204**. `until` est le `created_at` de la plus récente affichée, renvoyé tel quel : une
+notification arrivée depuis reste non lue. Une ligne `both` lue ici l'est aussi dans l'EM.
+
+### Créer une notification depuis un module
+
+```python
+NotificationRepository(db).create(user_id, "commissions", "mon_type", "Titre", "Texte", to_eb("/commissions"))
+```
+
+- `to_eb(page)` l'affiche dans l'EB, `to_em(page)` dans l'EM, `Target("both", link=…, link_eb=…)` dans
+  les deux. La page commence par `/` : l'adresse d'un site est refusée.
+- `source_app` vaut toujours `eb`. `email_priority` et `email_expires_at` seront remplies avec COM-014.
+
+| Notification                 | S'affiche dans                      |
+| ---------------------------- | ----------------------------------- |
+| Décision sur une candidature | EM                                  |
+| Séance annulée               | EM                                  |
+| Invité devenu membre         | EM                                  |
+| Rappel de candidature        | EB (responsable, Bureau), EM (vice) |
+| Responsable ou vice suspendu | EB (admins)                         |
+
+**Erreurs** : `401 non_connecte`, `403 acces_refuse`, `404 introuvable` (inconnue, à quelqu'un d'autre
+ou visible seulement dans l'EM), `422 donnees_invalides`.
 
 ---
 

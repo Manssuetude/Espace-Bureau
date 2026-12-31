@@ -1,10 +1,13 @@
 import { useCallback, useRef, useState } from "react";
 
+import { Link } from "react-router-dom";
+
 import { Icon } from "@/app/shell/Icon";
 import { PushSetting } from "@/app/shell/PushSetting";
 import { useDismiss } from "@/app/shell/useDismiss";
-import { cx, EmptyState, ErrorState, LoadingState } from "@/components/common";
-import { useMyNotifications } from "@/modules/socle/hooks";
+import { Button, cx, EmptyState, ErrorState, LoadingState } from "@/components/common";
+import type { MyNotification, MyNotifications } from "@/modules/socle/api";
+import { useMarkAllNotificationsRead, useMarkNotificationRead, useMyNotifications } from "@/modules/socle/hooks";
 
 const DATE_FORMAT = new Intl.DateTimeFormat("fr-FR", {
   dateStyle: "medium",
@@ -12,10 +15,92 @@ const DATE_FORMAT = new Intl.DateTimeFormat("fr-FR", {
   timeZone: "Europe/Paris",
 });
 
-/**
- * Cloche en lecture seule (EB-014). Marquer comme lu, ouvrir un lien et distinguer l'EM de l'EB
- * arrivent avec COM-013.
- */
+/** Une ligne : ouvre sa page et devient lue. Sans page, le clic la marque seulement comme lue. */
+function NotificationItem({
+  item,
+  onRead,
+  onLeave,
+}: {
+  item: MyNotification;
+  onRead: () => void;
+  onLeave: () => void;
+}) {
+  const unread = item.read_at === null;
+  const className = "block w-full px-4 py-3 text-left text-sm text-ui-text no-underline";
+  const content = (
+    <>
+      <span className={cx("block", unread && "font-semibold")}>
+        {item.title}
+        {unread && <span className="sr-only"> (non lue)</span>}
+      </span>
+      {item.body && <span className="block text-ui-text-label">{item.body}</span>}
+      <span className="block text-xs text-ui-text-muted">{DATE_FORMAT.format(new Date(item.created_at))}</span>
+    </>
+  );
+  if (item.link !== null) {
+    const open = () => {
+      if (unread) onRead();
+      onLeave();
+    };
+    return (
+      <Link to={item.link} className={cx(className, "hover:bg-ui-surface-muted")} onClick={open}>
+        {content}
+      </Link>
+    );
+  }
+  if (unread) {
+    return (
+      <button
+        type="button"
+        title="Marquer comme lue"
+        className={cx(className, "hover:bg-ui-surface-muted")}
+        onClick={onRead}
+      >
+        {content}
+      </button>
+    );
+  }
+  return <div className={className}>{content}</div>;
+}
+
+function NotificationList({ data, onLeave }: { data: MyNotifications; onLeave: () => void }) {
+  const markRead = useMarkNotificationRead();
+  const markAll = useMarkAllNotificationsRead();
+  const [latest] = data.items;
+  if (!latest) {
+    return <EmptyState title="Aucune notification" />;
+  }
+  return (
+    <>
+      {data.unread_count > 0 && (
+        <div className="border-b border-ui-border px-4 py-2 text-right">
+          <Button
+            size="sm"
+            variant="secondary"
+            loading={markAll.isPending}
+            onClick={() => markAll.mutate(latest.created_at)}
+          >
+            Tout marquer comme lu
+          </Button>
+        </div>
+      )}
+      {(markRead.isError || markAll.isError) && (
+        <p role="alert" className="px-4 py-2 text-sm text-ui-danger">
+          Le changement n'a pas abouti. Réessaie.
+        </p>
+      )}
+      <ul className="divide-y divide-ui-border">
+        {data.items.map((item) => (
+          <li key={item.id}>
+            <NotificationItem item={item} onRead={() => markRead.mutate(item.id)} onLeave={onLeave} />
+          </li>
+        ))}
+      </ul>
+    </>
+  );
+}
+
+/** Cloche (EB-014, COM-013) : les 20 dernières notifications qui visent l'EB. */
 export function NotificationBell({ userId }: { userId: string }) {
   const [open, setOpen] = useState(false);
   const container = useRef<HTMLDivElement>(null);
@@ -49,21 +134,8 @@ export function NotificationBell({ userId }: { userId: string }) {
             <LoadingState />
           ) : isError ? (
             <ErrorState onRetry={() => void refetch()} />
-          ) : data.items.length === 0 ? (
-            <EmptyState title="Aucune notification" />
           ) : (
-            <ul className="divide-y divide-ui-border">
-              {data.items.map((item) => (
-                <li key={item.id} className="px-4 py-3 text-sm">
-                  <p className={cx(item.read_at === null && "font-semibold")}>
-                    {item.title}
-                    {item.read_at === null && <span className="sr-only"> (non lue)</span>}
-                  </p>
-                  {item.body && <p className="text-ui-text-label">{item.body}</p>}
-                  <p className="text-xs text-ui-text-muted">{DATE_FORMAT.format(new Date(item.created_at))}</p>
-                </li>
-              ))}
-            </ul>
+            <NotificationList data={data} onLeave={close} />
           )}
           <PushSetting userId={userId} />
         </section>

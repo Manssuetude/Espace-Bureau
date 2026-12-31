@@ -87,7 +87,8 @@ générale, il ne renvoie que la commission du droit. La ligne « Bureau » n'y 
   journal d'audit ; `commission_applications` n'y est pas, faute de trigger.
 - **Rappels** : tâche quotidienne `rappels_candidatures`. Après 7 jours au responsable et au vice,
   après 14 jours aux personnes qui peuvent modifier toutes les commissions (délais en paramètres).
-  Un seul rappel par candidature et par niveau : `notifications.link` porte la candidature.
+  Un seul rappel par candidature et par niveau : le lien porte la candidature. Le vice le voit dans
+  l'EM (`/association/commissions/{id}?candidature={id}`), les autres dans l'EB (COM-013).
 - **Ajouter un membre** : refusé si cette personne a une candidature en attente, à traiter d'abord.
 - **EM-069** : le vice traitera les mêmes candidatures dans l'EM, avec les règles de
   `candidatures_services.py`.

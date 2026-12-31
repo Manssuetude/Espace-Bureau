@@ -30,7 +30,8 @@ def status(world: World, person: UUID) -> str:
 def notices(world: World, person: UUID) -> list:
     with world.engine.connect() as db:
         rows = db.execute(
-            text("select type, body, link from public.notifications where recipient_id = :u"), {"u": person}
+            text("select type, body, link, target_app, link_eb from public.notifications where recipient_id = :u"),
+            {"u": person},
         )
         return list(rows)
 
@@ -123,6 +124,7 @@ def test_admin_prevenu_seulement_pour_un_responsable_ou_un_vice(world: World):
     suspend(world, leader)
     new = [row for row in notices(world, world.admin) if row.type == "commission_lead_suspended"]
     assert len(new) == 2
+    assert {(row.target_app, row.link, row.link_eb) for row in new} == {("eb", None, "/commissions")}
     assert sorted("(vice-responsable)" in row.body for row in new) == [False, True]
     assert all("Absence fictive" not in row.body for row in new)
 

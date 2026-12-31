@@ -57,8 +57,8 @@ de Resend supprime la limite du jour.
 - Un code de connexion n'est jamais reporté.
 - Chaque lot porte une clé `Idempotency-Key` : une relance n'envoie pas deux fois.
 
-Les colonnes `source_app`, `email_priority` et `email_expires_at` de `public.notifications` arrivent
-avec COM-013 (migration de l'EM).
+Les colonnes `source_app`, `email_priority` et `email_expires_at` de `public.notifications` existent
+(COM-013). L'EB remplit `source_app` ; les deux autres restent à remplir ici.
 
 ## Mails reçus
 
