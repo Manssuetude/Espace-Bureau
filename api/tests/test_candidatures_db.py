@@ -15,8 +15,8 @@ from app.modules.seances.candidatures_mails import decision_mail, get_decision_m
 from app.modules.seances.candidatures_services import Decision, remind_pending
 from app.modules.socle.notifications_repositories import NotificationRepository
 from app.modules.socle.push_service import Delivery
+from tests.commissions_world import create, get, roles_of, secretary
 from tests.db_world import World, needs_database
-from tests.test_commissions_db import create, get, roles_of, secretary
 
 pytestmark = needs_database
 
