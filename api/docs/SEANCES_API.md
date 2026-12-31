@@ -2,7 +2,7 @@
 
 > Séances, événements, programme, ressources, commissions, Awards. En place : les commissions
 > (EB-010), leurs candidatures (EB-023), les séances (EB-025, EB-026), les salles (EB-030), les
-> sondages (EB-032) et les thèmes (EB-031).
+> sondages (EB-032), les thèmes (EB-031), les avis et les questionnaires (EB-033).
 
 Base : `/api/v1`
 
@@ -283,3 +283,68 @@ flowchart LR
 
 **Erreurs** : `404 introuvable`, `409` (`periode_ouverte`, `periode_fermee`, `aucune_periode`, `deja_decide`,
 `theme_en_vote`, `vote_en_cours`), `422` (`motif_obligatoire`, `donnees_invalides`).
+
+---
+
+## 6. Avis (EB-033)
+
+Écran `/seances/avis`. Lecture seule : un avis s'écrit dans l'EM.
+
+| Route                    | Droit                          |
+| ------------------------ | ------------------------------ |
+| `GET /avis`              | `seances.apres_seance` lecture |
+| `GET /seances/{id}/avis` | `seances.apres_seance` lecture |
+
+- **`GET /avis`** : séances terminées, avec leur nombre d'avis et leur moyenne (`bureau.v_sessions`).
+- **`GET /seances/{id}/avis`** : nombre d'avis par note et commentaires avec leur note.
+- **Anonyme** : ni nom, ni date, ni identifiant. Les commentaires sont triés par note, puis sur leur texte.
+- **Limite** : avec un ou deux avis, on peut deviner l'auteur. L'API n'impose pas de minimum.
+
+**Erreurs** : `404 introuvable`.
+
+---
+
+## 7. Questionnaires (EB-033)
+
+Écran `/seances/questionnaires`.
+
+| Route                               | Droit                               |
+| ----------------------------------- | ----------------------------------- |
+| `GET /questionnaires`               | `seances.apres_seance` lecture      |
+| `GET /questionnaires/{id}`          | `seances.apres_seance` lecture      |
+| `GET /questionnaires/{id}/reponses` | `seances.apres_seance` lecture      |
+| `POST /questionnaires`              | `seances.apres_seance` modification |
+| `POST /questionnaires/{id}/cloture` | `seances.apres_seance` modification |
+
+```json
+{
+  "title": "Bilan fictif",
+  "description": "",
+  "end_date": "2027-01-14",
+  "questions": [
+    {
+      "question": "Reviendras-tu ?",
+      "type": "single_choice",
+      "required": true,
+      "options": ["Oui", "Non"]
+    },
+    {
+      "question": "Une idée ?",
+      "type": "text",
+      "required": false,
+      "options": []
+    }
+  ]
+}
+```
+
+- **Types** : `single_choice`, `multiple_choice` (de 2 à 20 choix), `text`, `rating` (1 à 5), `number`, `date`.
+- **Publié aussitôt**, pour tous les membres, jusqu'à `end_date` inclus (un an au plus). L'écran montre un
+  aperçu avant. Pas de brouillon : modifier les questions demanderait d'en supprimer.
+- **Réponses sans nom**, réunies par question et triées sur leur valeur. Les brouillons ne comptent pas.
+- **L'EM garde qui a répondu** (`questionnaire_responses.user_id`) : l'anonymat dans la base est une décision
+  en attente.
+- **Clore** demande une raison.
+- **Aucun mail** : [README, « Mails suspendus »](../../README.md#mails-suspendus).
+
+**Erreurs** : `404 introuvable`, `409 questionnaire_clos`, `422` (`motif_obligatoire`, `donnees_invalides`).

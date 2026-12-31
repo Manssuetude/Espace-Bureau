@@ -28,6 +28,9 @@ reconnaissait à son titre.
 - **Annulation** : `bureau.session_cancellations` garde la raison, l'auteur et la date, écrits avec le statut.
   L'EM lit la raison et la date par `bureau.v_annulations_seances`
   ([décision 0017](0017-vues-em-api.md)), jamais l'auteur.
+- **Avis et questionnaires** : l'API ne renvoie ni nom, ni date, ni identifiant de réponse. Les réponses sont
+  réunies par question, pour qu'on ne puisse pas relier celles d'une même personne. L'anonymat des
+  questionnaires dans la base n'est pas encore tranché : aucune colonne n'est créée.
 - **Mails** : aucun mail de masse avant le garde-fou de quota (COM-014,
   [décision 0010](0010-resend-garde-fou.md)). Seule exception : une séance annulée prévient ses inscrits.
 

@@ -3,8 +3,12 @@ import { Navigate, NavLink, Route, Routes } from "react-router-dom";
 
 import { canRead, canWrite } from "@/app/navigation";
 import { ForbiddenPage, NotFoundPage } from "@/app/pages/MessagePages";
+import { OpinionList } from "@/app/pages/seances/OpinionList";
+import { OpinionsPage } from "@/app/pages/seances/OpinionsPage";
 import { PollList } from "@/app/pages/seances/PollList";
 import { PollPage } from "@/app/pages/seances/PollPage";
+import { QuestionnaireList } from "@/app/pages/seances/QuestionnaireList";
+import { QuestionnairePage } from "@/app/pages/seances/QuestionnairePage";
 import { SECTIONS, type Section } from "@/app/pages/seances/sections";
 import { SessionList } from "@/app/pages/seances/SessionList";
 import { SessionPage } from "@/app/pages/seances/SessionPage";
@@ -76,6 +80,16 @@ export function SeancesPage({ rights }: { rights: MyRights }) {
         element={overview("programme", <PollList canCreate={canWrite(rights, "seances", "programme")} />)}
       />
       <Route path="sondages/:pollId" element={guarded("programme", <PollPage />)} />
+      <Route path="avis" element={overview("apres_seance", <OpinionList />)} />
+      <Route path="avis/:sessionId" element={guarded("apres_seance", <OpinionsPage />)} />
+      <Route
+        path="questionnaires"
+        element={overview(
+          "apres_seance",
+          <QuestionnaireList canCreate={canWrite(rights, "seances", "apres_seance")} />,
+        )}
+      />
+      <Route path="questionnaires/:questionnaireId" element={guarded("apres_seance", <QuestionnairePage />)} />
       <Route path=":sessionId" element={guarded("seances", <SessionPage />)} />
       <Route path="*" element={<NotFoundPage />} />
     </Routes>
