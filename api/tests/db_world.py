@@ -5,15 +5,21 @@ Tests sautés sans EB_TEST_DATABASE_URL ; la CI les lance dans le job `sql`.
 """
 
 import os
+from collections.abc import Iterator
+from contextlib import contextmanager
+from urllib.parse import urlsplit
 from uuid import UUID, uuid4
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import text
+from sqlalchemy import Connection, text
 
+from app.core.database import build_engine
 from app.main import app
 
 DATABASE_URL = os.environ.get("EB_TEST_DATABASE_URL", "")
+# Même base, avec le rôle de l'Espace Membre : `eb_api` ne peut ni voter ni répondre à la place d'un membre.
+EM_DATABASE_URL = os.environ.get("EM_TEST_DATABASE_URL", "")
 needs_database = pytest.mark.skipif(not DATABASE_URL, reason="EB_TEST_DATABASE_URL absente")
 REASON = "Test sur base jetable"
 
@@ -36,6 +42,21 @@ class World:
             )
         self.admin = self.person("admin")
         self.make_admin(self.admin)
+
+    @contextmanager
+    def as_member(self, person: UUID) -> Iterator[Connection]:
+        """Écrit comme l'API de l'Espace Membre, au nom de cette personne."""
+        assert urlsplit(EM_DATABASE_URL).hostname in ("localhost", "127.0.0.1", "::1"), "EM_TEST_DATABASE_URL absente"
+        engine = build_engine(EM_DATABASE_URL)
+        try:
+            with engine.begin() as db:
+                db.execute(
+                    text("select set_config('app.name', 'em', true), set_config('app.actor_user_id', :actor, true)"),
+                    {"actor": str(person)},
+                )
+                yield db
+        finally:
+            engine.dispose()
 
     def audit(self, db, actor: UUID | None) -> None:
         db.execute(
@@ -131,3 +152,10 @@ class World:
 
     def assign(self, user_id: UUID, role_id: str, **more) -> str:
         return self.ok("POST", "/attributions", {"user_id": str(user_id), "role_id": role_id, **more})["id"]
+
+    def person_with(self, module: str, part: str, level: str) -> UUID:
+        """Une personne dont le seul droit est celui-ci."""
+        person, role = self.person(f"{part}-{level}"), self.role()
+        self.ok("PATCH", f"/roles/{role}/droits", {"rights": [{"module": module, "part": part, "level": level}]})
+        self.assign(person, role)
+        return person

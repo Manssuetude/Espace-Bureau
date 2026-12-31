@@ -73,10 +73,7 @@ def finish(world: World, session: str) -> None:
 
 
 def seances_role(world: World, level: str) -> UUID:
-    person, role = world.person(f"seances-{level}"), world.role()
-    world.ok("PATCH", f"/roles/{role}/droits", {"rights": [{"module": "seances", "part": "seances", "level": level}]})
-    world.assign(person, role)
-    return person
+    return world.person_with("seances", "seances", level)
 
 
 def journal(world: World, session: str) -> list:

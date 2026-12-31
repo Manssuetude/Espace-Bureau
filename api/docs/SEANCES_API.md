@@ -2,7 +2,7 @@
 
 > Séances, événements, programme, ressources, commissions, Awards. En place : les commissions
 > (EB-010), leurs candidatures (EB-023) et les séances (EB-025,
-> EB-026).
+> EB-026), les salles (EB-030) et les sondages (EB-032).
 
 Base : `/api/v1`
 
@@ -196,3 +196,45 @@ Dans l'écran Paramètres, onglet Séances (`/parametres?onglet=seances`). Les �
 
 Les autres paramètres des séances (loyer habituel, durée du QR, places, messages) sont dans le registre :
 [`SOCLE_API.md`](SOCLE_API.md), section 10.
+
+---
+
+## 4. Sondages (EB-032)
+
+Écran `/seances/sondages`.
+
+| Route                         | Droit                            |
+| ----------------------------- | -------------------------------- |
+| `GET /sondages`               | `seances.programme` lecture      |
+| `GET /sondages/{id}`          | `seances.programme` lecture      |
+| `POST /sondages`              | `seances.programme` modification |
+| `POST /sondages/{id}/cloture` | `seances.programme` modification |
+
+```json
+{
+  "title": "Sondage fictif",
+  "description": "",
+  "session_id": null,
+  "live_results": true,
+  "questions": [
+    {
+      "question": "Quel jour ?",
+      "single_response": true,
+      "options": ["Lundi", "Mardi"]
+    }
+  ]
+}
+```
+
+- **Toujours anonyme** : l'API écrit `anonymous = true` et ne renvoie que des totaux, comptés sur
+  `poll_votes`. Aucune route ne dit qui a répondu ou non.
+- **Une semaine** : ouvert le jour même, dernier jour pour répondre sept jours plus tard, à l'heure de Paris.
+- **`session_id`** : seules les personnes inscrites à cette séance le voient dans l'EM. Vide : tous les
+  membres.
+- **`live_results`** : les membres voient les totaux pendant le vote, sinon après la clôture. Le Bureau les
+  voit toujours.
+- **Pas de modification ni de suppression** : des réponses peuvent déjà exister. Clore demande une raison.
+- **Aucun mail** à l'ouverture, ni rappel : [README, « Mails suspendus »](../../README.md#mails-suspendus).
+- **`is_theme_vote`** : lu dans `bureau.theme_votes`, jamais déduit du titre.
+
+**Erreurs** : `404 introuvable`, `409 sondage_clos`, `422` (`motif_obligatoire`, `donnees_invalides`).

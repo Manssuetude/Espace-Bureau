@@ -1,3 +1,4 @@
+import type { PollState } from "@/modules/seances/sondages";
 import type { SessionStatus, SessionSummary, SessionType } from "@/modules/seances/seances";
 
 export const TYPE_LABELS: Record<SessionType, string> = {
@@ -14,6 +15,13 @@ export const STATUS_LABELS: Record<SessionStatus, string> = {
   cancelled: "Annulée",
 };
 
+export const POLL_STATES: Record<PollState, string> = {
+  draft: "Brouillon",
+  scheduled: "Pas encore ouvert",
+  open: "En cours",
+  closed: "Terminé",
+};
+
 export const optionsOf = <T extends string>(labels: Record<T, string>) =>
   (Object.entries(labels) as [T, string][]).map(([value, label]) => ({ value, label }));
 
@@ -27,3 +35,6 @@ export function hoursOf({ start_time, end_time }: Pick<SessionSummary, "start_ti
 export function placeOf({ is_online, location_name }: Pick<SessionSummary, "is_online" | "location_name">): string {
   return is_online ? "En ligne" : (location_name ?? "Non renseignée");
 }
+
+/** Part entière, en pour cent. */
+export const percent = (count: number, total: number) => (total === 0 ? 0 : Math.round((count * 100) / total));
