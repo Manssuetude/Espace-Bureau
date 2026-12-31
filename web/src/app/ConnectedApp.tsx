@@ -13,6 +13,7 @@ import { ParametresPage } from "@/app/pages/parametres/ParametresPage";
 import { PlusPage } from "@/app/pages/PlusPage";
 import { RolesPage } from "@/app/pages/roles/RolesPage";
 import { usePwa } from "@/app/usePwa";
+import { IntegrationPage } from "@/app/pages/integration/IntegrationPage";
 import { SeancesPage } from "@/app/pages/seances/SeancesPage";
 import { AppLayout } from "@/app/shell/AppLayout";
 import { LoadingState } from "@/components/common";
@@ -39,6 +40,9 @@ function pageOf(entry: NavigationEntry, rights: MyRights): ReactNode {
   }
   if (entry.id === "membres") {
     return <MembersPage rights={rights} />;
+  }
+  if (entry.id === "integration") {
+    return <IntegrationPage rights={rights} />;
   }
   if (entry.id === "journal") {
     return <JournalPage />;
