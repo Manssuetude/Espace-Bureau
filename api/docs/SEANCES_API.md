@@ -147,8 +147,9 @@ générale, il ne renvoie que la commission du droit. La ligne « Bureau » n'y 
 - **Mails d'annulation** : un seul envoi groupé, avant la réponse. Il s'arrête à 80 mails par jour, pour
   garder 20 codes de connexion sur les 100 de Resend. `cancellation.not_mailed` nomme les personnes à
   prévenir autrement. Hors production, seules les adresses `@manssuetude.com` et `@resend.dev` reçoivent.
-- **Journal** : une création reçoit une raison automatique. La raison d'une annulation est relue dans le
-  journal ; elle est vide si l'ancien admin de l'EM a annulé.
+- **Journal** : une création reçoit une raison automatique. La raison d'une annulation est gardée dans
+  `bureau.session_cancellations`, avec l'auteur et la date ; elle est vide si l'ancien admin de l'EM a annulé.
+- **Espace Membre** : il lit la raison et la date par `bureau.v_annulations_seances`, jamais l'auteur.
 
 **Erreurs** : `404 introuvable`, `409` (`seance_terminee`, `seance_annulee`, `places_insuffisantes`),
 `422` (`motif_obligatoire`, `donnees_invalides`).
