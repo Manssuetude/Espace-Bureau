@@ -108,6 +108,11 @@ export function SessionPage() {
           </Button>
         </div>
       )}
+      {data.permissions.edit && (
+        <p className="mb-4">
+          <Link to={`/seances/${data.id}/qr`}>QR de présence</Link>
+        </p>
+      )}
       <Tabs
         id="seance"
         label="Séance"
