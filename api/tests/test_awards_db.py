@@ -62,9 +62,12 @@ class Awards:
 
 @pytest.fixture
 def awards(world: World):
-    """Chaque test part de l'édition 2027, sans prix, avec le rôle em_api, seul à pouvoir supprimer."""
-    with world.as_member(world.admin) as db:
-        db.execute(text("delete from public.award_categories"))
+    """Chaque test part de l'édition 2027, sans prix. Un prix ne se supprime pas : les anciens changent d'édition."""
+    with world.engine.begin() as db:
+        world.audit(db, world.admin)
+        db.execute(
+            text("update public.award_categories set edition_year = edition_year - 10 where edition_year > 2020")
+        )
         db.execute(
             text(
                 "insert into public.award_settings (id, edition_year) values (1, 2027) on conflict (id) do update "
@@ -117,13 +120,9 @@ def test_la_capacite_seule_n_ouvre_pas_l_eb(world: World, awards: Awards):
 
 def test_le_calendrier_change_la_phase_et_coupe_les_mails(world: World, awards: Awards):
     awards.category()
-    with world.as_member(world.admin) as db:
-        db.execute(
-            text(
-                "insert into public.award_settings (id, email_mode) values (1, 'on') "
-                "on conflict (id) do update set email_mode = 'on'"
-            )
-        )
+    with world.engine.begin() as db:
+        world.audit(db, world.admin)
+        db.execute(text("update public.award_settings set email_mode = 'on' where id = 1"))
     phases = []
     for phase in range(5):
         awards.go(phase)
@@ -276,7 +275,7 @@ def test_deuxieme_edition_sans_toucher_a_la_premiere(world: World, awards: Award
 
     world.ok("POST", "/awards/editions", body)
     found = world.ok("GET", "/awards")
-    assert (found["edition_year"], found["is_current"], found["editions"]) == (2028, True, [2028, 2027])
+    assert (found["edition_year"], found["is_current"], found["editions"][:2]) == (2028, True, [2028, 2027])
     assert (found["phase"], found["vote_end_at"], found["ceremony_session_id"]) == ("not_started", None, None)
     assert (found["nominator_count"], found["voter_count"]) == (0, 0)
     # Les prix choisis, recréés : même nom, nouvelle fiche, sans proposition.

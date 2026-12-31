@@ -134,6 +134,25 @@ RAPPEL_INVITES = Setting(
     "notifications, seulement quand un nouvel invité dépasse ce délai.",
 )
 
+NOUVEAUX_MEMBRES_MOIS = Setting(
+    "integration",
+    "suivi_nouveaux_membres_mois",
+    "Nouveaux membres : durée du suivi (mois)",
+    Integer(min=1, max=12),
+    3,
+    part="nouveaux_membres",
+    help="Compté depuis la date d'entrée du membre.",
+)
+NOUVEAUX_MEMBRES_ALERTE = Setting(
+    "integration",
+    "alerte_nouveaux_membres_jours",
+    "Nouveau membre sans progrès : alerte à l'Intégration (jours)",
+    Integer(min=1, max=180),
+    30,
+    part="nouveaux_membres",
+    help="Compté depuis la dernière étape faite, sinon depuis la date d'entrée. Une seule notification groupée.",
+)
+
 # Textes d'après le chapitre 5 des cahiers des charges (EB-041).
 FIELDS_HELP = "[prénom] et [lien Espace Membre] sont remplis à l'envoi."
 MAIL1_WHEN = "Mail n°1, envoyé quand l'Intégration valide un invité."
@@ -177,6 +196,7 @@ MAIL2_OBJET = Setting(
     part="invitations",
     help=f"{MAIL2_WHEN} {FIELDS_HELP}",
     pending=MAIL2_PENDING,
+    read_by_em=True,
 )
 MAIL2_TEXTE = Setting(
     "integration",
@@ -194,6 +214,7 @@ MAIL2_TEXTE = Setting(
     part="invitations",
     help=FIELDS_HELP,
     pending=MAIL2_PENDING,
+    read_by_em=True,
 )
 MAIL2_DOCUMENTS = Setting(
     "integration",
@@ -204,6 +225,7 @@ MAIL2_DOCUMENTS = Setting(
     part="invitations",
     help="Liens Google Drive affichés sous le texte. Vérifie que le nouveau membre peut les ouvrir.",
     pending=MAIL2_PENDING,
+    read_by_em=True,
 )
 
 SETTINGS_LIST = (
@@ -215,6 +237,8 @@ SETTINGS_LIST = (
     RAPPEL_CANDIDATURE_BUREAU,
     TEXTE_REFUS_CANDIDATURE,
     RAPPEL_INVITES,
+    NOUVEAUX_MEMBRES_MOIS,
+    NOUVEAUX_MEMBRES_ALERTE,
     MAIL1_OBJET,
     MAIL1_TEXTE,
     MAIL1_DOCUMENTS,

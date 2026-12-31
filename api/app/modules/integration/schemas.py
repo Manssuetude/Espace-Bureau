@@ -79,3 +79,25 @@ class GuestRead(GuestSummaryRead):
     decisions: list[DecisionRead]
     exceptions: list[ExceptionRead]
     permissions: GuestPermissionsRead
+
+
+class NewMemberRead(BaseModel):
+    """Étapes d'arrivée d'un membre (EB-042). Dit quels champs du profil manquent, jamais leur contenu."""
+
+    id: UUID
+    first_name: str
+    last_name: str
+    member_since: date
+    first_login: bool
+    profile: bool
+    missing_fields: list[Literal["telephone", "date_naissance", "contact_urgence", "photo", "bio"]]
+    first_session: bool
+    commission: bool
+    last_progress_on: date
+    is_stalled: bool
+
+
+class NewMembersRead(BaseModel):
+    months: int
+    alert_days: int
+    items: list[NewMemberRead]

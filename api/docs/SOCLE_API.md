@@ -229,6 +229,7 @@ dans sa transaction et une fois par jour (Europe/Paris).
 | `test_journal`             | 10    | Une ligne de log ; sa ligne de suivi, auditée, est la trace du passage                                       |
 | `rappels_candidatures`     | 50    | Rappelle les candidatures sans réponse, une fois au responsable et au vice, puis une fois au Bureau (EB-023) |
 | `rappel_invites`           | 60    | Rappelle à l'Intégration les invités sans décision, en une notification groupée (EB-039)                     |
+| `suivi_nouveaux_membres`   | 65    | Note les progrès des nouveaux membres, puis signale à l'Intégration ceux qui n'avancent plus (EB-042)        |
 | `sessions_expirees`        | 100   | Révoque (`revoked_at`) les sessions expirées ou inactives depuis 24 h                                        |
 | `effacement_demandes_site` | 110   | Efface les données des demandes du site, 3 ans après le dernier contact (EB-044)                             |
 
@@ -509,22 +510,24 @@ libellés du journal en découlent.
 
 ### Paramètres en place
 
-| Paramètre                                          | Bornes                         | Partie                    | Lu par l'EM | Effet                     |
-| -------------------------------------------------- | ------------------------------ | ------------------------- | ----------- | ------------------------- |
-| `seances.places_par_defaut` (30)                   | 1 à 200                        | `seances.seances`         | Non         | Création d'une séance     |
-| `seances.types_seance` (3 types)                   | 1 à 20 éléments                | `seances.seances`         | Non         | Création d'une séance     |
-| `seances.loyer_habituel_centimes` (12000)          | 0 à 100000 centimes            | `seances.seances`         | Non         | Avec EB-086               |
-| `seances.duree_qr_minutes` (60)                    | 5 à 240                        | `seances.seances`         | Non         | Avec EB-028               |
-| `seances.rappel_candidature_responsable_jours` (7) | 1 à 90                         | `seances.commissions`     | Non         | Rappel d'EB-023           |
-| `seances.rappel_candidature_bureau_jours` (14)     | 1 à 90                         | `seances.commissions`     | Non         | Rappel d'EB-023           |
-| `seances.texte_refus_candidature`                  | 1 à 500 caractères             | `seances.commissions`     | Non         | Proposé au refus          |
-| `seances.message_seance_complete`                  | 1 à 500 caractères             | `seances.seances`         | Oui         | Inscription dans l'EM     |
-| `seances.message_scan_non_inscrit`                 | 1 à 500 caractères             | `seances.seances`         | Oui         | Avec EM-017               |
-| `integration.rappel_invites_jours` (30)            | 1 à 180                        | `integration.invitations` | Non         | Rappel d'EB-039           |
-| `integration.mail_validation_objet`, `_texte`      | 1 à 150 et 1 à 5000 caractères | `integration.invitations` | Non         | Mail n°1 (EB-041)         |
-| `integration.mail_validation_documents`            | 0 à 10 liens                   | `integration.invitations` | Non         | Mail n°1 (EB-041)         |
-| `integration.mail_premiers_pas_objet`, `_texte`    | 1 à 150 et 1 à 5000 caractères | `integration.invitations` | Avec EB-042 | Mail n°2, envoyé par l'EM |
-| `integration.mail_premiers_pas_documents`          | 0 à 10 liens                   | `integration.invitations` | Avec EB-042 | Mail n°2, envoyé par l'EM |
+| Paramètre                                          | Bornes                         | Partie                         | Lu par l'EM | Effet                     |
+| -------------------------------------------------- | ------------------------------ | ------------------------------ | ----------- | ------------------------- |
+| `seances.places_par_defaut` (30)                   | 1 à 200                        | `seances.seances`              | Non         | Création d'une séance     |
+| `seances.types_seance` (3 types)                   | 1 à 20 éléments                | `seances.seances`              | Non         | Création d'une séance     |
+| `seances.loyer_habituel_centimes` (12000)          | 0 à 100000 centimes            | `seances.seances`              | Non         | Avec EB-086               |
+| `seances.duree_qr_minutes` (60)                    | 5 à 240                        | `seances.seances`              | Non         | Avec EB-028               |
+| `seances.rappel_candidature_responsable_jours` (7) | 1 à 90                         | `seances.commissions`          | Non         | Rappel d'EB-023           |
+| `seances.rappel_candidature_bureau_jours` (14)     | 1 à 90                         | `seances.commissions`          | Non         | Rappel d'EB-023           |
+| `seances.texte_refus_candidature`                  | 1 à 500 caractères             | `seances.commissions`          | Non         | Proposé au refus          |
+| `seances.message_seance_complete`                  | 1 à 500 caractères             | `seances.seances`              | Oui         | Inscription dans l'EM     |
+| `seances.message_scan_non_inscrit`                 | 1 à 500 caractères             | `seances.seances`              | Oui         | Avec EM-017               |
+| `integration.rappel_invites_jours` (30)            | 1 à 180                        | `integration.invitations`      | Non         | Rappel d'EB-039           |
+| `integration.suivi_nouveaux_membres_mois` (3)      | 1 à 12                         | `integration.nouveaux_membres` | Non         | Suivi d'EB-042            |
+| `integration.alerte_nouveaux_membres_jours` (30)   | 1 à 180                        | `integration.nouveaux_membres` | Non         | Alerte d'EB-042           |
+| `integration.mail_validation_objet`, `_texte`      | 1 à 150 et 1 à 5000 caractères | `integration.invitations`      | Non         | Mail n°1 (EB-041)         |
+| `integration.mail_validation_documents`            | 0 à 10 liens                   | `integration.invitations`      | Non         | Mail n°1 (EB-041)         |
+| `integration.mail_premiers_pas_objet`, `_texte`    | 1 à 150 et 1 à 5000 caractères | `integration.invitations`      | Oui         | Mail n°2, envoyé par l'EM |
+| `integration.mail_premiers_pas_documents`          | 0 à 10 liens                   | `integration.invitations`      | Oui         | Mail n°2, envoyé par l'EM |
 
 ### Ajouter un paramètre
 
