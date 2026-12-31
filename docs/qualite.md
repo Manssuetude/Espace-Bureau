@@ -50,7 +50,7 @@ Une tâche est terminée quand **tout** est vrai :
 - [ ] La documentation est à jour : règle du module, guide d'API, décision si structurante.
 - [ ] Pour un écran : utilisable sur téléphone (thème clair seulement jusqu'à la refonte, COM-027).
 - [ ] Pour une migration : testée en local avec son script de `supabase/tests/`, appliquée en dev
-      après fusion ([README, section « Migrations »](../README.md#migrations)), documentation du
+      par Wilfried avant la fusion ([README, section « Migrations »](../README.md#migrations)), documentation du
       module mise à jour.
 - [ ] La PR est relue et approuvée.
 

@@ -508,8 +508,9 @@ puis EB, et tous les tests sur un Postgres 17 jetable ; pour faire pareil en loc
 
 ### Appliquer en dev
 
-L'auteur applique sa migration sur la base de dev **après la fusion de sa PR dans `develop`**, pas
-avant (la base de dev reflète `develop`). La CLI Supabase vise la base **locale** par défaut :
+**Wilfried applique la migration sur la base de dev avant la fusion de sa PR**, depuis la branche de
+celle-ci ([`CONTRIBUTING.md`](CONTRIBUTING.md) §4). L'auteur donne les commandes dans la PR et ne la fusionne
+qu'une fois l'application confirmée. Personne d'autre n'applique de migration, et une IA jamais. La CLI Supabase vise la base **locale** par défaut :
 `--remote` est obligatoire pour viser le projet lié.
 
 Version de la CLI Supabase : **3.8.0** (`npx supabase@3.8.0`), utilisée dans toutes les commandes
@@ -517,7 +518,7 @@ ci-dessous et dans [`supabase/README.md`](supabase/README.md). Pour changer de v
 procédure sur la dev puis mettre à jour ce numéro ici.
 
 ```bash
-git switch develop && git pull
+git fetch && git switch <branche de la PR> && git pull
 
 # 1. Lier le dépôt au projet de dev (une fois par poste ; demande le mot de passe de la base)
 npx supabase@3.8.0 link --project-ref jntenxczjjdrvcbwpylh
