@@ -46,7 +46,7 @@ def decision_mail(decision: Decision) -> tuple[str, str, str]:
     return subject, text, html
 
 
-def _record_status(notification_id: UUID, status: str) -> None:
+def record_status(notification_id: UUID, status: str) -> None:
     from app.core import database
     from app.modules.socle.notifications_repositories import NotificationRepository
 
@@ -65,7 +65,7 @@ def mail_decision(decision: Decision) -> None:
     sent = deliver_email(decision.email, subject, text, html, "d'une décision de candidature")
     if sent:
         count_sent_email()
-    _record_status(decision.notification_id, "sent" if sent else "failed")
+    record_status(decision.notification_id, "sent" if sent else "failed")
 
 
 def get_decision_mailer() -> DecisionMailer:
