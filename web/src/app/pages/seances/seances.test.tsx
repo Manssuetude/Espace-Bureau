@@ -3,7 +3,7 @@ import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { AxiosError, type AxiosResponse, type InternalAxiosRequestConfig } from "axios";
 import { MemoryRouter } from "react-router-dom";
-import { afterEach, beforeEach, expect, test } from "vitest";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
 import { todayInParis } from "@/app/pages/roles/labels";
 import { addMonths, monthLabel, weeksOf } from "@/app/pages/seances/month";
@@ -77,7 +77,7 @@ beforeEach(() => {
       data,
       status,
       statusText: "",
-      headers: {},
+      headers: { "content-disposition": 'attachment; filename="inscrits-2026-12-31.xlsx"' },
       config,
     });
     const refuse = (status: number, data: unknown) =>
@@ -256,4 +256,25 @@ test("séance annulée : raison, personnes à prévenir, plus de bouton", async 
 test("séance inconnue : page introuvable", async () => {
   open("/seances/inconnue");
   expect(await screen.findByRole("heading", { name: /introuvable/i })).toBeInTheDocument();
+});
+
+test("inscrits : membres et invités séparés, export au nom donné par l'API", async () => {
+  const person = { user_id: "u1", first_name: "Fictif", last_name: "Membre", registered_at: null, source: "app" };
+  answers["/seances/s1/inscrits"] = {
+    members: [person],
+    guests: [{ ...person, user_id: "u2", last_name: "Invité", source: "on_site" }],
+  };
+  answers["/seances/s1/inscrits/export"] = new Blob(["fictif"]);
+  open("/seances/s1");
+  await userEvent.click(await screen.findByRole("tab", { name: "Inscrits (2)" }));
+  expect(within(await screen.findByRole("list", { name: "Membres" })).getAllByRole("listitem")).toHaveLength(1);
+  expect(within(screen.getByRole("list", { name: "Invités" })).getByText("Sur place")).toBeInTheDocument();
+
+  const link = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => undefined);
+  URL.createObjectURL = vi.fn(() => "blob:fictif");
+  URL.revokeObjectURL = vi.fn();
+  await click("Exporter en Excel");
+  await waitFor(() => expect(link).toHaveBeenCalledTimes(1));
+  expect((link.mock.contexts[0] as HTMLAnchorElement).download).toBe("inscrits-2026-12-31.xlsx");
+  link.mockRestore();
 });

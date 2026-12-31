@@ -28,9 +28,9 @@ from app.modules.socle.push_service import PushSender, get_push_sender
 from app.modules.socle.roles_schemas import ReasonIn
 from app.modules.socle.roles_services import not_found
 from app.modules.socle.scheduling import paris_day
+from app.utils.excel import excel_response
 
 PAGE_SIZE = 25
-EXCEL = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 
 router = APIRouter(
     prefix="/membres", tags=["secretariat"], dependencies=[Depends(require_right("secretariat", "membres", "read"))]
@@ -75,12 +75,7 @@ def export_members(
 ) -> Response:
     """La liste filtrée entière, en Excel."""
     rows = repository.list_members(query, filtre.value, ordre is MemberOrder.DESCENDING)
-    name = f"membres-{paris_day(now).isoformat()}.xlsx"
-    return Response(
-        members_workbook(rows),
-        media_type=EXCEL,
-        headers={"Content-Disposition": f'attachment; filename="{name}"', "Cache-Control": "no-store"},
-    )
+    return excel_response(members_workbook(rows), f"membres-{paris_day(now).isoformat()}.xlsx")
 
 
 def get_status_repository(db: Session = Depends(get_db)) -> StatusRepository:

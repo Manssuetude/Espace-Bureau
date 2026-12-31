@@ -1,7 +1,8 @@
 # API Séances : guide
 
 > Séances, événements, programme, ressources, commissions, Awards. En place : les commissions
-> (EB-010), leurs candidatures (EB-023) et les séances (EB-025).
+> (EB-010), leurs candidatures (EB-023) et les séances (EB-025,
+> EB-026).
 
 Base : `/api/v1`
 
@@ -99,19 +100,21 @@ générale, il ne renvoie que la commission du droit. La ligne « Bureau » n'y 
 
 ---
 
-## 2. Séances (EB-025)
+## 2. Séances (EB-025, EB-026)
 
 Écran « Séances » (`/seances`). Règles communes du domaine :
 [décision 0020](../../docs/decisions/0020-domaine-seances.md).
 
-| Route                           | Droit                          |
-| ------------------------------- | ------------------------------ |
-| `GET /seances`                  | `seances.seances` lecture      |
-| `GET /seances/{id}`             | `seances.seances` lecture      |
-| `GET /seances/formulaire`       | `seances.seances` modification |
-| `POST /seances`                 | `seances.seances` modification |
-| `PATCH /seances/{id}`           | `seances.seances` modification |
-| `POST /seances/{id}/annulation` | `seances.seances` modification |
+| Route                               | Droit                          |
+| ----------------------------------- | ------------------------------ |
+| `GET /seances`                      | `seances.seances` lecture      |
+| `GET /seances/{id}`                 | `seances.seances` lecture      |
+| `GET /seances/{id}/inscrits`        | `seances.seances` lecture      |
+| `GET /seances/{id}/inscrits/export` | `seances.seances` lecture      |
+| `GET /seances/formulaire`           | `seances.seances` modification |
+| `POST /seances`                     | `seances.seances` modification |
+| `PATCH /seances/{id}`               | `seances.seances` modification |
+| `POST /seances/{id}/annulation`     | `seances.seances` modification |
 
 ```json
 {
@@ -147,6 +150,8 @@ générale, il ne renvoie que la commission du droit. La ligne « Bureau » n'y 
 - **Mails d'annulation** : un seul envoi groupé, avant la réponse. Il s'arrête à 80 mails par jour, pour
   garder 20 codes de connexion sur les 100 de Resend. `cancellation.not_mailed` nomme les personnes à
   prévenir autrement. Hors production, seules les adresses `@manssuetude.com` et `@resend.dev` reçoivent.
+- **Liste des inscrits** : `members` et `guests` séparés, triés par nom. Ni coordonnée, ni note, ni
+  commentaire. L'export Excel a une feuille pour chacun.
 - **Journal** : une création reçoit une raison automatique. La raison d'une annulation est relue dans le
   journal ; elle est vide si l'ancien admin de l'EM a annulé.
 
