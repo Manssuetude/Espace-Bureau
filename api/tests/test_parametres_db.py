@@ -9,8 +9,8 @@ from sqlalchemy.orm import Session
 from app.modules.socle.parametres_registry import PLACES_PAR_DEFAUT, SETTINGS, SETTINGS_LIST, Flag, Setting
 from app.modules.socle.parametres_services import get_setting
 from tests.db_world import REASON, World, needs_database
-from tests.test_seances_db import BODY as SESSION
-from tests.test_seances_db import create as create_session
+from tests.seances_world import BODY as SESSION
+from tests.seances_world import create as create_session
 
 pytestmark = needs_database
 SCAN = "message_scan_non_inscrit"

@@ -11,8 +11,8 @@ from sqlalchemy.orm import Session
 from app.modules.seances.questionnaires_repositories import QuestionnairesRepository
 from app.modules.socle.scheduling import paris_day
 from tests.db_world import World, needs_database
-from tests.test_seances_db import create as create_session
-from tests.test_seances_db import finish, register
+from tests.seances_world import create as create_session
+from tests.seances_world import finish, register
 
 pytestmark = needs_database
 

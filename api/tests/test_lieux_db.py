@@ -5,7 +5,7 @@ from uuid import uuid4
 from sqlalchemy import text
 
 from tests.db_world import World, needs_database
-from tests.test_seances_db import BODY, create
+from tests.seances_world import BODY, create
 
 pytestmark = needs_database
 
