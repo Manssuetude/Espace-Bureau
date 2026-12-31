@@ -225,6 +225,19 @@ TABLES: Mapping[str, Table] = {
         subject=("label",),
     ),
     # -- Membres --------------------------------------------------------------------------------
+    "bureau.session_cancellations": Table(
+        "seances",
+        "Annulations de séances",
+        {
+            "session_id": HIDDEN,
+            "reason": Field("Raison de l'annulation"),
+            "cancelled_by": Field("Annulée par", "person"),
+            "cancelled_at": Field("Annulée le", "moment"),
+        },
+        subject=(),
+        created="Raison d'annulation enregistrée",
+        updated="Raison d'annulation modifiée",
+    ),
     "bureau.member_suspensions": Table(
         "membres",
         "Suspensions",

@@ -76,15 +76,15 @@ L'EB lit le schéma `public` (propriété de l'Espace Membre) sans jamais le mod
 les colonnes nécessaires à chaque module. Toute faille de sécurité touchant le schéma `public` est
 signalée à l'équipe Espace Membre, pas corrigée ici.
 
-Dans l'autre sens, l'API EM se connecte avec le rôle `em_api` et ne lit de l'EB que 5 vues :
+Dans l'autre sens, l'API EM se connecte avec le rôle `em_api` et ne lit de l'EB que 6 vues :
 `tresorerie.v_situation_membre`, `tresorerie.v_mois_dus`, `tresorerie.v_historique_cotisations`,
-`bureau.v_public_bureau` et `bureau.v_parametres_em` (textes réglés par le Bureau, sans donnée
-personnelle). Elle n'a aucun droit sur les tables de `bureau` et `tresorerie`
+`bureau.v_public_bureau`, `bureau.v_parametres_em` (textes réglés par le Bureau, sans donnée
+personnelle) et `bureau.v_annulations_seances` (raison et date d'annulation d'une séance, sans l'auteur). Elle n'a aucun droit sur les tables de `bureau` et `tresorerie`
 ([décision 0017](decisions/0017-vues-em-api.md)).
 
 - Les vues de `tresorerie` contiennent **tous les membres** : l'API EM filtre toujours sur le membre connecté.
 - Elles sont en `security_invoker = false`. Le Security Advisor de Supabase les signale
-  (« Security Definer View ») : **c'est voulu, pour ces 5 vues seulement**. La même alerte sur une
+  (« Security Definer View ») : **c'est voulu, pour ces 6 vues seulement**. La même alerte sur une
   autre vue est une anomalie à corriger.
 - `anon` et `authenticated` n'ont aucun droit dessus.
 

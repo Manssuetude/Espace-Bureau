@@ -12,14 +12,14 @@ from app.modules.socle.email_service import count_sent_email, deliver_email
 logger = logging.getLogger(__name__)
 
 SENDER = "Manssuétude"
-EM_PRODUCTION_URL = "https://membre.manssuetude.com"
+EM_PRODUCTION_URL = "https://membres.manssuetude.com"
 DecisionMailer = Callable[[Decision], None]
 
 
 def decision_mail(decision: Decision) -> tuple[str, str, str]:
     """Sujet, texte et HTML. Le nom, la commission et la raison sont saisis par des personnes : échappés."""
     name = " ".join(decision.commission_name.split())
-    link = f"{(get_settings().em_base_url or EM_PRODUCTION_URL).rstrip('/')}/commissions"
+    link = f"{(get_settings().em_base_url or EM_PRODUCTION_URL).rstrip('/')}{decision.link}"
     if decision.rejection_reason is None:
         subject = f"Candidature approuvée - Commission {name} - {SENDER}"
         title = "Candidature approuvée !"
@@ -27,8 +27,8 @@ def decision_mail(decision: Decision) -> tuple[str, str, str]:
             f"Félicitations ! Votre candidature pour rejoindre la commission « {name} » a été approuvée. "
             "Vous êtes maintenant membre de cette commission."
         )
-        text_end = f"Voir les commissions : {link}"
-        html_end = f'<p><a href="{escape(link)}">Voir les commissions</a></p>'
+        text_end = f"Voir la commission : {link}"
+        html_end = f'<p><a href="{escape(link)}">Voir la commission</a></p>'
     else:
         subject = f"Candidature non retenue - Commission {name} - {SENDER}"
         title = "Candidature non retenue"

@@ -75,7 +75,7 @@ générale, il ne renvoie que la commission du droit. La ligne « Bureau » n'y 
   du paramètre `seances.texte_refus_candidature` (`rejection_template` de la fiche). Le membre peut
   candidater de nouveau.
 - **Prévenir** : une ligne dans `public.notifications`, puis un mail aux textes de l'EM, envoyé après
-  la réponse. `email_status` dit s'il est parti (`sent`, `failed`). Un mail en échec n'annule rien.
+  la réponse. Les deux mènent à `/association/commissions/{id}` dans l'EM. `email_status` dit s'il est parti (`sent`, `failed`). Un mail en échec n'annule rien.
 - **Trace** : auteur, date et raison sont dans la candidature. L'entrée dans l'équipe est dans le
   journal d'audit ; `commission_applications` n'y est pas, faute de trigger.
 - **Rappels** : tâche quotidienne `rappels_candidatures`. Après 7 jours au responsable et au vice,
@@ -152,8 +152,9 @@ générale, il ne renvoie que la commission du droit. La ligne « Bureau » n'y 
   prévenir autrement. Hors production, seules les adresses `@manssuetude.com` et `@resend.dev` reçoivent.
 - **Liste des inscrits** : `members` et `guests` séparés, triés par nom. Ni coordonnée, ni note, ni
   commentaire. L'export Excel a une feuille pour chacun.
-- **Journal** : une création reçoit une raison automatique. La raison d'une annulation est relue dans le
-  journal ; elle est vide si l'ancien admin de l'EM a annulé.
+- **Journal** : une création reçoit une raison automatique. La raison d'une annulation est gardée dans
+  `bureau.session_cancellations`, avec l'auteur et la date ; elle est vide si l'ancien admin de l'EM a annulé.
+- **Espace Membre** : il lit la raison et la date par `bureau.v_annulations_seances`, jamais l'auteur.
 
 **Erreurs** : `404 introuvable`, `409` (`seance_terminee`, `seance_annulee`, `places_insuffisantes`),
 `422` (`motif_obligatoire`, `donnees_invalides`).
