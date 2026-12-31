@@ -4,7 +4,7 @@ import { useSearchParams } from "react-router-dom";
 import { canRead, canWrite } from "@/app/navigation";
 import { LocationsSection } from "@/app/pages/parametres/LocationsSection";
 import { SettingRow } from "@/app/pages/parametres/SettingRow";
-import { type Draft, parseDraft, showValue, toDraft } from "@/app/pages/parametres/values";
+import { type Draft, parseDraft, sameValue, showValue, toDraft } from "@/app/pages/parametres/values";
 import { ChangeModal } from "@/app/pages/roles/ChangeModal";
 import { Banner, Button, EmptyState, ErrorState, LoadingState, TabPanel, Tabs } from "@/components/common";
 import { apiErrorMessage, type MyRights } from "@/modules/socle/api";
@@ -33,7 +33,7 @@ function SettingsForm({
     };
   });
   const invalid = rows.some((row) => row.setting.can_edit && row.error);
-  const changed = rows.filter((row) => row.setting.can_edit && (row.error || row.value !== row.setting.value));
+  const changed = rows.filter((row) => row.setting.can_edit && (row.error || !sameValue(row.value, row.setting.value)));
   const set = (setting: Setting, draft: Draft) => setDrafts({ ...drafts, [setting.key]: draft });
 
   if (rows.length === 0) {

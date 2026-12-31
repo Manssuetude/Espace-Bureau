@@ -307,3 +307,50 @@ test("un droit sur les commissions seulement ne montre pas les salles", async ()
   await screen.findByLabelText("Nombre de places par défaut");
   expect(screen.queryByRole("heading", { name: "Salles" })).not.toBeInTheDocument();
 });
+
+test("types de séance : renommer, désactiver et ajouter ; un type utilisé ne se supprime pas", async () => {
+  const user = userEvent.setup();
+  const value = [
+    { value: "group", label: "Groupe fictif", active: true },
+    { value: "conference", label: "Conférence fictive", active: true },
+  ];
+  const TYPES: Setting = {
+    ...PLACES,
+    key: "types_seance",
+    label: "Types de séance",
+    type: "list",
+    max_length: 50,
+    value,
+    default: value,
+  };
+  tabs = [{ module: "seances", label: "Séances", settings: [TYPES] }];
+  open();
+  await user.click(await screen.findByRole("button", { name: "Ajouter" }));
+  expect(screen.getByText("Chaque nom a de 1 à 50 caractères.")).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Enregistrer" })).toBeDisabled();
+  await user.type(screen.getByLabelText("Nom 3"), "groupe FICTIF");
+  expect(screen.getByText("Deux noms sont identiques.")).toBeInTheDocument();
+  await user.clear(screen.getByLabelText("Nom 3"));
+  await user.type(screen.getByLabelText("Nom 3"), "Débat fictif");
+  await user.clear(screen.getByLabelText("Nom 1"));
+  await user.type(screen.getByLabelText("Nom 1"), "Cercle fictif");
+  await user.click(screen.getByLabelText("Proposé : Conférence fictive"));
+  await user.click(screen.getByRole("button", { name: "Enregistrer" }));
+  const dialog = within(await screen.findByRole("dialog"));
+  expect(dialog.getByText("Avant : Groupe fictif, Conférence fictive")).toBeInTheDocument();
+  expect(dialog.getByText("Après : Cercle fictif, Conférence fictive (désactivé), Débat fictif")).toBeInTheDocument();
+  await user.type(dialog.getByLabelText(/Raison/), "Liste revue");
+  refusal = { status: 409, code: "type_utilise", message: "Déjà utilisé par une séance : « X »." };
+  await user.click(dialog.getByRole("button", { name: "Enregistrer" }));
+  expect(await dialog.findByText(/Déjà utilisé par une séance/)).toBeInTheDocument();
+  expect(sent[0]?.body).toEqual({
+    values: {
+      types_seance: [
+        { value: "group", label: "Cercle fictif", active: true },
+        { value: "conference", label: "Conférence fictive", active: false },
+        { value: null, label: "Débat fictif", active: true },
+      ],
+    },
+    reason: "Liste revue",
+  });
+});

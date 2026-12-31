@@ -25,7 +25,7 @@ class Awards:
         dates = {
             name: (self.now + timedelta(days=step - phase, hours=-1)).isoformat() for step, name in enumerate(STEPS)
         }
-        return {"edition_year": 2027, "ceremony_session_id": None, **dates, **changes}
+        return {"ceremony_session_id": None, **dates, **changes}
 
     def go(self, phase: int) -> None:
         self.world.ok("PUT", "/awards/calendrier", self.calendar(phase))
@@ -62,9 +62,16 @@ class Awards:
 
 @pytest.fixture
 def awards(world: World):
-    """Chaque test part sans prix, avec le rôle em_api, seul à pouvoir supprimer."""
+    """Chaque test part de l'édition 2027, sans prix, avec le rôle em_api, seul à pouvoir supprimer."""
     with world.as_member(world.admin) as db:
         db.execute(text("delete from public.award_categories"))
+        db.execute(
+            text(
+                "insert into public.award_settings (id, edition_year) values (1, 2027) on conflict (id) do update "
+                "set edition_year = 2027, teasing_start_at = null, nomination_start_at = null, "
+                "nomination_end_at = null, vote_start_at = null, vote_end_at = null, ceremony_session_id = null"
+            )
+        )
     return Awards(world)
 
 
@@ -249,8 +256,86 @@ def test_egalite_ceremonie_et_publication(world: World, awards: Awards):
     world.refused(409, "rien_a_publier", "POST", "/awards/publication")
 
 
+def test_deuxieme_edition_sans_toucher_a_la_premiere(world: World, awards: Awards):
+    category, _, candidates = with_finalists(awards)
+    commissions, unawarded = awards.category("commission"), awards.category()
+    assert awards.detail(category)["edition_year"] == 2027
+    body = {"edition_year": 2028, "category_ids": [str(category), str(commissions)]}
+    awards.go(3)
+    awards.vote(category, candidates[0], world.person("votante"))
+    world.refused(409, "edition_en_cours", "POST", "/awards/editions", body)
+    awards.go(4)
+    world.refused(409, "edition_en_cours", "POST", "/awards/editions", body)
+    world.ok("PUT", "/awards/ceremonie", ceremony_choice(world))
+    world.ok("POST", "/awards/publication")
+    world.refused(422, "motif_obligatoire", "POST", "/awards/editions", {**body, "reason": " "})
+    world.refused(422, "donnees_invalides", "POST", "/awards/editions", {**body, "edition_year": 2027})
+    world.refused(422, "donnees_invalides", "POST", "/awards/editions", {**body, "edition_year": 2072})
+    world.refused(422, "donnees_invalides", "POST", "/awards/editions", {**body, "category_ids": [str(uuid4())]})
+    before = snapshot(world)
+
+    world.ok("POST", "/awards/editions", body)
+    found = world.ok("GET", "/awards")
+    assert (found["edition_year"], found["is_current"], found["editions"]) == (2028, True, [2028, 2027])
+    assert (found["phase"], found["vote_end_at"], found["ceremony_session_id"]) == ("not_started", None, None)
+    assert (found["nominator_count"], found["voter_count"]) == (0, 0)
+    # Les prix choisis, recréés : même nom, nouvelle fiche, sans proposition.
+    copies = {item["name"]: item for item in found["categories"]}
+    assert set(copies) == {awards.detail(category)["name"], awards.detail(commissions)["name"]}
+    assert all(item["edition_year"] == 2028 and item["nomination_count"] == 0 for item in copies.values())
+    assert str(category) not in [item["id"] for item in found["categories"]]
+
+    # Tout le cycle de la nouvelle édition laisse l'ancienne intacte.
+    awards.go(0)
+    world.ok("POST", "/awards/revelations")
+    awards.go(1)
+    world.ok("POST", "/awards/nominations/cloture")
+    world.ok("POST", "/awards/nominations/reouverture")
+    world.commission()
+    assert awards.detail(awards.category("commission"))["edition_year"] == 2028
+    assert snapshot(world) == before
+
+    past = world.ok("GET", "/awards?edition=2027")
+    assert (past["is_current"], past["can_manage"], past["voter_count"]) == (False, False, 1)
+    status = {item["id"]: item["status"] for item in past["categories"]}
+    assert (status[str(category)], status[str(unawarded)]) == ("results_published", "not_awarded")
+    detail = awards.detail(category)
+    assert detail["can_manage"] is False
+    assert sorted((item["votes"], item["is_winner"]) for item in detail["finalists"]) == [(0, False), (1, True)]
+    change = {"name": "Autre", "description": "", "icon": ""}
+    world.refused(409, "edition_passee", "PATCH", f"/awards/prix/{unawarded}", change)
+    finalists = {"user_ids": [str(world.admin)]}
+    world.refused(409, "edition_passee", "POST", f"/awards/prix/{unawarded}/finalistes", finalists)
+    world.refused(404, "introuvable", "GET", "/awards?edition=2021")
+
+
+def ceremony_choice(world: World) -> dict:
+    """Tranche chaque égalité pour le premier de la liste."""
+    items = world.ok("GET", "/awards/ceremonie")
+    return {
+        "order": [item["id"] for item in items],
+        "choices": {item["id"]: item["tied_ids"][:1] for item in items if item["tied_ids"]},
+    }
+
+
+def snapshot(world: World) -> list:
+    """Prix, finalistes et lauréats de 2027, tels quels."""
+    with world.engine.connect() as db:
+        return [
+            db.execute(text(sql)).scalars().all()
+            for sql in (
+                "select to_jsonb(c) from public.award_categories c where edition_year = 2027 order by id",
+                "select to_jsonb(a) from public.award_candidates a join public.award_categories c "
+                "on c.id = a.category_id where edition_year = 2027 order by a.id",
+                "select to_jsonb(w) from public.award_winners w join public.award_categories c "
+                "on c.id = w.category_id where edition_year = 2027 order by w.id",
+            )
+        ]
+
+
 def test_lecture_seule(world: World, awards: Awards):
     reader = world.person_with("seances", "awards", "read")
     assert world.ok("GET", "/awards", by=reader)["can_manage"] is False
     world.refused(403, "droit_insuffisant", "GET", "/awards/ceremonie", by=reader)
+    world.refused(403, "droit_insuffisant", "POST", "/awards/editions", {"edition_year": 2028}, by=reader)
     world.refused(403, "droit_insuffisant", "POST", "/awards/publication", by=reader)

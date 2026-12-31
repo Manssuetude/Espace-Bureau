@@ -1,5 +1,7 @@
 """Paramètres (EB-015) sur une vraie base jetable (tests/db_world.py). Personnes fictives."""
 
+import json
+
 import pytest
 from sqlalchemy import text
 from sqlalchemy.orm import Session
@@ -7,6 +9,8 @@ from sqlalchemy.orm import Session
 from app.modules.socle.parametres_registry import PLACES_PAR_DEFAUT, SETTINGS, SETTINGS_LIST, Flag, Setting
 from app.modules.socle.parametres_services import get_setting
 from tests.db_world import REASON, World, needs_database
+from tests.test_seances_db import BODY as SESSION
+from tests.test_seances_db import create as create_session
 
 pytestmark = needs_database
 SCAN = "message_scan_non_inscrit"
@@ -156,3 +160,52 @@ def test_registre_et_vue_de_l_em_concordent(world: World):
     # Valeurs posées par la migration, avant tout test.
     assert {row.key: row.value for row in first} == {key: value for (_, key), value in expected.items()}
     assert {(item.module, item.part) for item in SETTINGS.values() if item.part} <= parts
+
+
+# -- Types de séance ----------------------------------------------------------------------------
+
+
+def test_types_de_seance_ajoutes_renommes_desactives_jamais_supprimes_si_utilises(world: World):
+    path, name = "/parametres/seances", "seances.types_seance"
+    default = SETTINGS["seances", "types_seance"].default
+    assert "individual" not in [item["value"] for item in default]
+    person, _ = editor(world)
+
+    def save(types: list[dict]) -> None:
+        world.ok("PATCH", path, {"values": {"types_seance": types}, "reason": "Types revus"}, by=person)
+
+    def offered() -> list[str]:
+        return [item["label"] for item in world.ok("GET", "/seances/formulaire")["types"]]
+
+    try:
+        save([*default, {"value": None, "label": "Débat fictif", "active": True}])
+        assert offered() == ["Séance de groupe", "Atelier pratique", "Conférence", "Débat fictif"]
+        added = settings(world)[name]["value"][-1]
+        assert added["value"] == "debat_fictif"
+        session = create_session(world, type="debat_fictif")
+        # Renommé et désactivé : la séance le garde, il n'est plus proposé.
+        save([*default, {**added, "label": "Échange fictif", "active": False}])
+        assert world.ok("GET", f"/seances/{session}")["type_label"] == "Échange fictif"
+        assert "Échange fictif" not in offered()
+        body = {**SESSION, "new_theme": {"title": "Refusé", "description": "Fictive"}, "type": "debat_fictif"}
+        world.refused(422, "donnees_invalides", "POST", "/seances", body)
+        # Utilisé, même par une séance annulée : pas de suppression.
+        world.ok("POST", f"/seances/{session}/annulation")
+        world.refused(409, "type_utilise", "PATCH", path, {"values": {"types_seance": default}})
+        # Journal en clair : la liste, et le type de la séance.
+        fields = world.ok("GET", f"/journal/{lines(world, person)[0]['id']}")["fields"]
+        assert any("Échange fictif (désactivé)" in (field["after"] or "") for field in fields)
+        # Jamais utilisé : supprimé.
+        unused = {"value": None, "label": "Jamais utilisé", "active": True}
+        current = settings(world)[name]["value"]
+        save([*current, unused])
+        save(current)
+        reader = world.person_with("seances", "seances", "read")
+        world.refused(403, "droit_insuffisant", "PATCH", path, {"values": {"types_seance": default}}, by=reader)
+    finally:
+        with world.engine.begin() as db:
+            world.audit(db, world.admin)
+            db.execute(
+                text("update bureau.settings set value = cast(:value as jsonb) where key = 'types_seance'"),
+                {"value": json.dumps(default)},
+            )

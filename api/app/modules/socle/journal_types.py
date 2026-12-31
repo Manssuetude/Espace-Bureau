@@ -17,6 +17,7 @@ Kind = Literal[
     "part",
     "setting",
     "setting_value",
+    "session_type",
     "masked",
     "hidden",
 ]
@@ -80,12 +81,6 @@ CAPABILITIES: Mapping[str, str] = {
     "publish_session_resources": "Ressources",
     "publish_minutes": "Restitution / Production",
     "manage_awards": "Gestion des Awards",
-}
-SESSION_TYPES: Mapping[str, str] = {
-    "workshop": "Atelier pratique",
-    "conference": "Conférence",
-    "group": "Séance de groupe",
-    "individual": "Séance individuelle",
 }
 QUESTION_TYPES: Mapping[str, str] = {
     "text": "Texte",

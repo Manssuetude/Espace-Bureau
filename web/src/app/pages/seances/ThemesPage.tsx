@@ -33,9 +33,19 @@ const TONES: Record<ThemeStatus, Tone> = {
   current: "info",
 };
 
-type OpenModal = "open" | "close" | "vote" | { theme: Theme; decision: Decision } | { plan: string } | null;
+type Winner = { theme_id: string; title: string };
+type OpenModal = "open" | "close" | "vote" | { theme: Theme; decision: Decision } | { plan: Winner } | null;
 
-function Vote({ vote, onPlan }: { vote: ThemeVote; onPlan?: (title: string) => void }) {
+function Vote({
+  vote,
+  planned,
+  onPlan,
+}: {
+  vote: ThemeVote;
+  /** Thèmes qui ont déjà une séance. */
+  planned: string[];
+  onPlan?: (winner: Winner) => void;
+}) {
   const winners = vote.options.filter((option) => vote.winner_ids.includes(option.theme_id));
   return (
     <section aria-label="Dernier vote" className="mt-6 rounded-ui border border-ui-border p-4">
@@ -53,10 +63,13 @@ function Vote({ vote, onPlan }: { vote: ThemeVote; onPlan?: (title: string) => v
           {winners.length > 1 && "Égalité : au Bureau de choisir parmi les thèmes en tête."}
         </Banner>
       )}
-      {onPlan && winners.length > 0 && (
+      {winners.some((winner) => planned.includes(winner.theme_id)) && (
+        <p className="mt-3 text-sm">La séance de ce vote est créée.</p>
+      )}
+      {onPlan && !winners.some((winner) => planned.includes(winner.theme_id)) && winners.length > 0 && (
         <div className="mt-3 flex flex-wrap gap-2">
           {winners.map((winner) => (
-            <Button key={winner.theme_id} onClick={() => onPlan(winner.title)}>
+            <Button key={winner.theme_id} onClick={() => onPlan(winner)}>
               {winners.length === 1 ? "Créer la séance" : `Créer la séance : ${winner.title}`}
             </Button>
           ))}
@@ -90,7 +103,8 @@ export function ThemesPage({ canManage, canPlan }: { canManage: boolean; canPlan
     );
   const { window, vote } = period.data;
   const voting = vote?.state === "open" ? vote.options.map((option) => option.theme_id) : [];
-  const approved = (data ?? []).filter((theme) => theme.status === "approved");
+  const approved = (data ?? []).filter((theme) => theme.status === "approved" && theme.session_count === 0);
+  const planned = (data ?? []).filter((theme) => theme.session_count > 0).map((theme) => theme.id);
 
   const columns: DataColumn<Theme>[] = [
     {
@@ -184,7 +198,7 @@ export function ThemesPage({ canManage, canPlan }: { canManage: boolean; canPlan
           )}
         </div>
       )}
-      {vote && <Vote vote={vote} onPlan={canPlan ? (plan) => setModal({ plan }) : undefined} />}
+      {vote && <Vote vote={vote} planned={planned} onPlan={canPlan ? (plan) => setModal({ plan }) : undefined} />}
       <DataView
         id="themes"
         className="mt-6"
@@ -204,7 +218,7 @@ export function ThemesPage({ canManage, canPlan }: { canManage: boolean; canPlan
       {modal && typeof modal === "object" && "theme" in modal && <DecisionModal {...modal} onClose={close} />}
       {modal && typeof modal === "object" && "plan" in modal && (
         <SessionFormModal
-          initialTheme={modal.plan}
+          winner={modal.plan}
           onClose={close}
           onDone={(id) => id !== null && navigate(`/seances/${id}`)}
         />

@@ -5,14 +5,15 @@ import { downloadFile } from "@/lib/download";
 
 /** Séances (EB-025). Les écritures passent par ChangeModal. Dates et heures à l'heure de Paris. */
 
-export type SessionType = "workshop" | "conference" | "group" | "individual";
 export type SessionStatus = "upcoming" | "ongoing" | "completed" | "cancelled";
 
 export interface SessionSummary {
   id: string;
   title: string;
   theme: string | null;
-  type: SessionType;
+  /** Code du paramètre « Types de séance ». À l'écran : `type_label`. */
+  type: string;
+  type_label: string;
   /** AAAA-MM-JJ. Vide pour une ancienne séance sans date. */
   date: string | null;
   /** HH:MM:SS */
@@ -54,7 +55,8 @@ export interface Registrant {
 export interface SessionForm {
   default_places: number;
   locations: { id: string; name: string }[];
-  themes: string[];
+  /** Types proposés, le premier par défaut. */
+  types: { value: string; label: string }[];
 }
 
 /** Salle (EB-030). `name` vide : ancienne salle connue par sa seule adresse. */

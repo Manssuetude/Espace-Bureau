@@ -15,14 +15,18 @@ from app.modules.seances.seances_schemas import (
     CancellationRead,
     RegistrantRead,
     RegistrantsRead,
+    SessionFieldsIn,
     SessionFormRead,
     SessionIn,
     SessionPermissionsRead,
     SessionRead,
+    SessionSummaryRead,
     SessionUpdateIn,
 )
+from app.modules.seances.themes_repositories import ThemesRepository
+from app.modules.seances.themes_services import read_vote
 from app.modules.socle.notifications_repositories import NotificationRepository
-from app.modules.socle.parametres_registry import PLACES_PAR_DEFAUT
+from app.modules.socle.parametres_registry import PLACES_PAR_DEFAUT, TYPES_SEANCE, session_type_label
 from app.modules.socle.parametres_services import get_setting
 from app.modules.socle.roles_services import invalid, not_found
 
@@ -63,8 +67,16 @@ def read_form(repository: SeancesRepository) -> SessionFormRead:
     return SessionFormRead(
         default_places=get_setting(repository.db, PLACES_PAR_DEFAUT),
         locations=repository.list_location_options(),
-        themes=repository.list_theme_titles(),
+        types=[item for item in get_setting(repository.db, TYPES_SEANCE) if item["active"]],
     )
+
+
+def read_sessions(repository: SeancesRepository) -> list[SessionSummaryRead]:
+    types = get_setting(repository.db, TYPES_SEANCE)
+    return [
+        SessionSummaryRead(**row, type_label=session_type_label(types, row["type"]))
+        for row in repository.list_sessions()
+    ]
 
 
 def read_session(repository: SeancesRepository, user: CurrentUser, session_id: UUID) -> SessionRead:
@@ -82,6 +94,7 @@ def read_session(repository: SeancesRepository, user: CurrentUser, session_id: U
         )
     return SessionRead(
         **row,
+        type_label=session_type_label(get_setting(repository.db, TYPES_SEANCE), row["type"]),
         cancellation=cancellation,
         permissions=SessionPermissionsRead(
             edit=user.has_right("seances", PART, "write") and row["status"] in ("upcoming", "ongoing")
@@ -107,13 +120,45 @@ class SeancesService:
     def __init__(self, db: Session, user: CurrentUser, now: datetime) -> None:
         self.writer = SeancesWriter(db, user, now)
         self.repository = SeancesRepository(db)
+        self.themes = ThemesRepository(db)
         self.notifications = NotificationRepository(db)
         self.now = now
 
-    def _fields(self, body: SessionIn, before: SessionRow | None) -> SessionFields:
+    def _unused(self, title: str, session_id: UUID | None = None) -> str:
+        if self.themes.has_session(title, session_id):
+            raise ApiError(409, "theme_deja_utilise", "Une séance a déjà ce thème : chaque séance a un nouveau thème.")
+        return title
+
+    def _new_theme(self, body: SessionIn) -> str:
+        """Crée le thème saisi, ou reprend le gagnant du dernier vote. Renvoie son titre."""
+        if (body.new_theme is None) == (body.winning_theme_id is None):
+            raise invalid("Écris le thème de la séance, ou pars du thème gagnant d'un vote.")
+        if body.new_theme is not None:
+            title, description = " ".join(body.new_theme.title.split()), body.new_theme.description.strip()
+            if not title or not description:
+                raise invalid("Le thème a un titre et une description.")
+            self._unused(title)
+            self.themes.create_theme(title, description, self.writer.actor_id)
+            return title
+        vote = read_vote(self.repository.db, self.writer.today)
+        theme = self.themes.find_theme(body.winning_theme_id) if body.winning_theme_id else None
+        if vote is None or theme is None or body.winning_theme_id not in vote.winner_ids:
+            raise invalid("Ce thème n'a pas gagné le dernier vote.")
+        return self._unused(theme["title"])
+
+    def _check_type(self, code: str, before: SessionRow | None) -> None:
+        """Une séance garde son type, même désactivé ou retiré de la liste depuis."""
+        if before is not None and code == before.type:
+            return
+        types = get_setting(self.repository.db, TYPES_SEANCE)
+        if code not in [item["value"] for item in types if item["active"]]:
+            raise invalid("Choisis un des types de séance proposés.")
+
+    def _fields(self, body: SessionFieldsIn, theme: str | None, before: SessionRow | None) -> SessionFields:
         title = " ".join(body.title.split())
         if not title:
             raise invalid("Le titre est obligatoire.")
+        self._check_type(body.type, before)
         start, end = body.start_time.replace(tzinfo=None), body.end_time.replace(tzinfo=None)
         if end <= start:
             raise invalid("L'heure de fin doit être après l'heure de début.")
@@ -127,7 +172,7 @@ class SeancesService:
             raise invalid("Cette salle n'existe pas.")
         return SessionFields(
             title=title,
-            theme=" ".join(body.theme.split()) or None,
+            theme=theme,
             description=body.description.strip() or None,
             type=body.type,
             date=body.date,
@@ -150,14 +195,17 @@ class SeancesService:
 
     def create(self, body: SessionIn) -> UUID:
         self.writer.begin(PART, CREATED_REASON)
-        session_id = self.repository.create_session(self._fields(body, None))
+        session_id = self.repository.create_session(self._fields(body, self._new_theme(body), None))
         self.writer.commit()
         return session_id
 
     def update(self, session_id: UUID, body: SessionUpdateIn) -> None:
         self.writer.begin(PART, body.reason)
         before = self._open_session(session_id)
-        fields = self._fields(body, before)
+        theme = " ".join(body.theme.split()) or None
+        if theme and theme.casefold() != (before.theme or "").casefold():
+            self._unused(theme, session_id)
+        fields = self._fields(body, theme, before)
         if fields.max_participants < before.registered_count:
             raise ApiError(
                 409,

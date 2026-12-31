@@ -9,6 +9,7 @@ from sqlalchemy import text
 
 from app.modules.socle.scheduling import paris_day
 from tests.db_world import World, needs_database
+from tests.test_seances_db import BODY as SESSION
 from tests.test_seances_db import create as create_session
 from tests.test_sondages_db import get as get_poll
 from tests.test_sondages_db import set_poll, vote
@@ -155,10 +156,11 @@ def test_accepter_puis_ecarter_avec_raison(world: World):
 def test_seances_comptees_sur_le_titre_sauf_annulees(world: World):
     title = f"Titre {uuid4().hex[:8]}"
     theme = propose(world, title)
-    create_session(world, theme=title.upper())
     cancelled = create_session(world, theme=title)
-    assert find(world, theme)["session_count"] == 2
+    assert find(world, theme)["session_count"] == 1
     world.ok("POST", f"/seances/{cancelled}/annulation")
+    assert find(world, theme)["session_count"] == 0
+    create_session(world, theme=title.upper())
     assert find(world, theme)["session_count"] == 1
 
 
@@ -231,6 +233,24 @@ def test_egalite_et_vote_vide(world: World):
     assert (found["poll_id"], found["winner_ids"]) == (poll, [])
 
 
+def test_seance_du_theme_gagnant(world: World):
+    open_window(world)
+    winner, loser = (propose(world, status="approved") for _ in range(2))
+    poll = start_vote(world, winner, loser)
+    detail = get_poll(world, poll)
+    vote(world, detail, world.person("votant"), detail["questions"][0]["options"][0]["label"])
+    body = {**SESSION, "winning_theme_id": winner}
+    # Pas de gagnant avant la fin du vote.
+    world.refused(422, "donnees_invalides", "POST", "/seances", body)
+    world.ok("POST", f"/sondages/{poll}/cloture")
+    world.refused(422, "donnees_invalides", "POST", "/seances", {**body, "winning_theme_id": loser})
+    before = world.one("select count(*) as n from public.themes").n
+    session = world.ok("POST", "/seances", body)["id"]
+    assert world.ok("GET", f"/seances/{session}")["theme"] == find(world, winner)["title"]
+    assert world.one("select count(*) as n from public.themes").n == before
+    world.refused(409, "theme_deja_utilise", "POST", "/seances", body)
+
+
 def test_un_seul_vote_a_la_fois_et_themes_figes(world: World):
     open_window(world)
     themes = [propose(world, status="approved") for _ in range(2)]
@@ -243,9 +263,11 @@ def test_vote_refuse_sans_rien_creer(world: World):
     window = open_window(world)
     good, pending = propose(world, status="approved"), propose(world)
     title = f"Doublon {uuid4().hex[:8]}"
+    used = propose(world, status="approved")
+    create_session(world, theme=find(world, used)["title"])
     twins = [propose(world, name, status="approved") for name in (title, f" {title.upper()} ")]
     before = world.one("select count(*) as n from public.polls").n
-    for ids in ([good], [good, good], [good, str(uuid4())], [good, pending], twins):
+    for ids in ([good], [good, good], [good, str(uuid4())], [good, pending], [good, used], twins):
         world.refused(422, "donnees_invalides", "POST", "/themes/vote", {"theme_ids": ids})
     assert world.one("select count(*) as n from public.polls").n == before
     found = period(world)["window"]

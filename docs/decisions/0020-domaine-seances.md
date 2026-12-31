@@ -25,6 +25,11 @@ reconnaissait à son titre.
 - **Votes de thèmes** : `bureau.theme_votes` relie le sondage à sa période de propositions, et
   `bureau.theme_vote_options` relie chaque choix à son thème. Écrits dans la même transaction que le
   sondage. En cas d'égalité, le Bureau choisit.
+- **Un thème par séance** : il est saisi et créé avec elle, ou vient du gagnant d'un vote. On ne reprend pas
+  un thème existant.
+- **Types de séance** : une liste réglée dans Paramètres (`bureau.settings`, `seances.types_seance`), et non
+  dans le code. `public.sessions.type` garde le code, sans contrainte dans la base. L'EM ne montre pas le
+  type aux membres : `v_parametres_em` ne change pas.
 - **Annulation** : `bureau.session_cancellations` garde la raison, l'auteur et la date, écrits avec le statut.
   L'EM lit la raison et la date par `bureau.v_annulations_seances`
   ([décision 0017](0017-vues-em-api.md)), jamais l'auteur.

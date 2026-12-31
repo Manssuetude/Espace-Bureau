@@ -7,6 +7,7 @@ les contrôles et le libellé du journal en découlent. Un paramètre lu par l'E
 Ne jamais y mettre un secret (variables d'environnement) ni une donnée personnelle.
 """
 
+import re
 import unicodedata
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
@@ -118,7 +119,55 @@ class Choice:
         return self.options.get(str(value), str(value))
 
 
-Kind = Integer | Amount | Text | Flag | Choice
+def _new_code(label: str, taken: set[str]) -> str:
+    """« Atelier d'été » devient `atelier_d_ete`. Le code ne change plus, même si le libellé change."""
+    plain = unicodedata.normalize("NFKD", label).encode("ascii", "ignore").decode().lower()
+    base = re.sub(r"[^a-z0-9]+", "_", plain).strip("_")[:40] or "type"
+    code, number = base, 2
+    while code in taken:
+        code, number = f"{base}_{number}", number + 1
+    return code
+
+
+@dataclass(frozen=True)
+class OptionList:
+    """Liste modifiable de valeurs, chacune avec un code fixe, un libellé et un état. Sans code : une nouvelle."""
+
+    max_items: int = 20
+    max_length: int = 50
+    type: str = field(default="list", init=False)
+
+    def check(self, value: Any) -> list[dict[str, Any]]:
+        if not isinstance(value, list) or not 1 <= len(value) <= self.max_items:
+            raise InvalidValueError(f"une liste de 1 à {self.max_items} éléments est attendue.")
+        if any(not isinstance(item, dict) or not isinstance(item.get("active"), bool) for item in value):
+            raise InvalidValueError("chaque élément a un nom et un état.")
+        labels = []
+        for item in value:
+            raw = item.get("label")
+            labels.append(Text(self.max_length).check(" ".join(raw.split()) if isinstance(raw, str) else raw))
+        if len({label.casefold() for label in labels}) < len(labels):
+            raise InvalidValueError("deux éléments ont le même nom.")
+        if not any(item["active"] for item in value):
+            raise InvalidValueError("garde au moins un élément actif.")
+        codes = [item["value"] for item in value if item.get("value") is not None]
+        if any(not isinstance(code, str) or not re.fullmatch(r"[a-z0-9_]{1,50}", code) for code in codes):
+            raise InvalidValueError("un code n'est pas valable.")
+        taken = set(codes)
+        if len(taken) < len(codes):
+            raise InvalidValueError("deux éléments ont le même code.")
+        cleaned = []
+        for item, label in zip(value, labels, strict=True):
+            code = item.get("value") or _new_code(label, taken)
+            taken.add(code)
+            cleaned.append({"value": code, "label": label, "active": item["active"]})
+        return cleaned
+
+    def show(self, value: Any) -> str:
+        return ", ".join(item["label"] + ("" if item["active"] else " (désactivé)") for item in value)
+
+
+Kind = Integer | Amount | Text | Flag | Choice | OptionList
 
 
 @dataclass(frozen=True)
@@ -127,7 +176,7 @@ class Setting:
     key: str
     label: str
     kind: Kind
-    default: int | str | bool
+    default: int | str | bool | list[dict[str, Any]]
     # Partie du module dont le droit donne la lecture ou la modification. Vide : admin (Général).
     part: str | None = None
     help: str = ""
@@ -145,6 +194,28 @@ PLACES_PAR_DEFAUT = Setting(
     part="seances",
     help="Proposé à la création d'une séance, et modifiable pour chacune.",
 )
+
+TYPES_SEANCE = Setting(
+    "seances",
+    "types_seance",
+    "Types de séance",
+    OptionList(),
+    # Le premier type actif est proposé à la création. Codes écrits dans public.sessions.type.
+    [
+        {"value": "group", "label": "Séance de groupe", "active": True},
+        {"value": "workshop", "label": "Atelier pratique", "active": True},
+        {"value": "conference", "label": "Conférence", "active": True},
+    ],
+    part="seances",
+    help="Un type désactivé n'est plus proposé, mais reste affiché sur ses séances. "
+    "Un type déjà utilisé ne se supprime pas.",
+)
+
+
+def session_type_label(types: list[dict[str, Any]], code: str) -> str:
+    """Un type retiré de la liste, comme l'ancienne séance individuelle, reste lisible."""
+    return next((item["label"] for item in types if item["value"] == code), f"Ancien type ({code})")
+
 
 LOYER_HABITUEL = Setting(
     "seances",
@@ -197,6 +268,7 @@ TEXTE_REFUS_CANDIDATURE = Setting(
 
 SETTINGS_LIST = (
     PLACES_PAR_DEFAUT,
+    TYPES_SEANCE,
     LOYER_HABITUEL,
     DUREE_QR,
     RAPPEL_CANDIDATURE_RESPONSABLE,

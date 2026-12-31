@@ -50,6 +50,8 @@ class SessionRow:
     end_time: time | None
     status: str
     registered_count: int
+    type: str
+    theme: str | None
 
 
 @dataclass(frozen=True)
@@ -120,13 +122,6 @@ class SeancesRepository:
             "select id, coalesce(nullif(btrim(name), ''), address) as name from public.locations order by 2, id"
         )
 
-    def list_theme_titles(self) -> list[str]:
-        return list(
-            self.db.execute(
-                text("select distinct btrim(title) from public.themes where status = 'approved' order by 1")
-            ).scalars()
-        )
-
     # -- Écriture -----------------------------------------------------------------------------
     def lock_session(self, session_id: UUID) -> SessionRow | None:
         """Même verrou que l'inscription dans l'Espace Membre : personne ne s'inscrit entre-temps."""
@@ -137,7 +132,8 @@ class SeancesRepository:
         row = self.db.execute(
             text(
                 "select s.id, btrim(s.title) as title, s.date, s.start_time, s.end_time, v.status, "
-                "v.registered_count from public.sessions s join bureau.v_sessions v on v.session_id = s.id "
+                "v.registered_count, s.type, nullif(btrim(s.theme), '') as theme "
+                "from public.sessions s join bureau.v_sessions v on v.session_id = s.id "
                 "where s.id = :id"
             ),
             {"id": session_id},

@@ -19,6 +19,7 @@ from app.modules.seances.awards_schemas import (
     CategoryUpdateIn,
     CeremonyCategoryRead,
     CeremonyIn,
+    EditionIn,
     FinalistsIn,
 )
 from app.modules.seances.awards_services import PART, AwardsService, read_awards, read_category
@@ -44,10 +45,18 @@ def get_ceremony_service(
 
 @router.get("", response_model=AwardsRead)
 def get_awards(
-    user: CurrentUser = Depends(can_read), db: Session = Depends(get_db), now: datetime = Depends(get_now)
+    edition: int | None = None,
+    user: CurrentUser = Depends(can_read),
+    db: Session = Depends(get_db),
+    now: datetime = Depends(get_now),
 ) -> AwardsRead:
-    """Édition en cours : phase, calendrier, prix et participation."""
-    return read_awards(AwardsRepository(db), user, now)
+    """Édition en cours : phase, calendrier, prix et participation. `edition` : une année passée, en lecture."""
+    return read_awards(AwardsRepository(db), user, now, edition)
+
+
+@router.post("/editions", status_code=204, dependencies=[Depends(can_write)])
+def open_edition(body: EditionIn, service: AwardsService = Depends(get_awards_service)) -> None:
+    service.open_edition(body)
 
 
 @router.put("/calendrier", status_code=204, dependencies=[Depends(can_write)])

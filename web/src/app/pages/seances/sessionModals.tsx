@@ -1,10 +1,10 @@
-import { useId, useState } from "react";
+import { useState } from "react";
 
 import { ChangeModal } from "@/app/pages/roles/ChangeModal";
 import { todayInParis } from "@/app/pages/roles/labels";
-import { optionsOf, shortTime, TYPE_LABELS } from "@/app/pages/seances/labels";
+import { shortTime } from "@/app/pages/seances/labels";
 import { Banner, Checkbox, ErrorState, LoadingState, Modal, Select, TextArea, TextField } from "@/components/common";
-import { type SessionDetail, type SessionForm, type SessionType, useSessionForm } from "@/modules/seances/seances";
+import { type SessionDetail, type SessionForm, useSessionForm } from "@/modules/seances/seances";
 import { apiErrorMessage } from "@/modules/socle/api";
 
 const MAX_PLACES = 200;
@@ -12,19 +12,19 @@ const MAX_PLACES = 200;
 interface FormProps {
   /** Absente : nouvelle séance. */
   session?: SessionDetail;
-  /** Thème gagnant d'un vote : proposé comme thème et comme titre. */
-  initialTheme?: string;
+  /** Thème gagnant d'un vote : la séance le prend, et son titre est proposé. */
+  winner?: { theme_id: string; title: string };
   onClose: () => void;
   onDone?: (id: string | null) => void;
 }
 
-function SessionFields({ session, initialTheme = "", form, onClose, onDone }: FormProps & { form: SessionForm }) {
-  const themesId = useId();
+function SessionFields({ session, winner, form, onClose, onDone }: FormProps & { form: SessionForm }) {
   const [fields, setFields] = useState({
-    title: session?.title ?? initialTheme,
-    theme: session?.theme ?? initialTheme,
+    title: session?.title ?? winner?.title ?? "",
+    theme: session?.theme ?? "",
+    theme_description: "",
     description: session?.description ?? "",
-    type: session?.type ?? ("group" as SessionType),
+    type: session?.type ?? form.types[0]?.value ?? "",
     date: session?.date ?? "",
     start_time: shortTime(session?.start_time ?? null),
     end_time: shortTime(session?.end_time ?? null),
@@ -35,11 +35,20 @@ function SessionFields({ session, initialTheme = "", form, onClose, onDone }: Fo
   const [checked, setChecked] = useState(false);
   const set = (change: Partial<typeof fields>) => setFields({ ...fields, ...change });
 
+  const asksTheme = !session && !winner;
+  // Une séance garde son type, même s'il n'est plus proposé.
+  const types =
+    !session || form.types.some(({ value }) => value === session.type)
+      ? form.types
+      : [{ value: session.type, label: session.type_label }, ...form.types];
+
   const places = Number(fields.places);
   const registered = session?.registered_count ?? 0;
   const minimum = Math.max(1, registered);
   const errors = {
     title: !fields.title.trim() && "Le titre est obligatoire.",
+    theme: asksTheme && !fields.theme.trim() && "Le thème est obligatoire.",
+    theme_description: asksTheme && !fields.theme_description.trim() && "La description du thème est obligatoire.",
     date: !fields.date && "La date est obligatoire.",
     start_time: !fields.start_time && "L'heure de début est obligatoire.",
     end_time:
@@ -61,11 +70,19 @@ function SessionFields({ session, initialTheme = "", form, onClose, onDone }: Fo
         return !Object.values(errors).some(Boolean);
       }}
       change={() => {
-        const { places: _, location_id, ...body } = fields;
+        const { places: _, location_id, theme, theme_description, ...body } = fields;
+        const chosen = winner
+          ? { winning_theme_id: winner.theme_id }
+          : { new_theme: { title: theme, description: theme_description } };
         return {
           method: session ? "patch" : "post",
           path: session ? `/seances/${session.id}` : "/seances",
-          body: { ...body, location_id: fields.is_online ? null : location_id || null, max_participants: places },
+          body: {
+            ...body,
+            ...(session ? { theme } : chosen),
+            location_id: fields.is_online ? null : location_id || null,
+            max_participants: places,
+          },
         };
       }}
       onClose={onClose}
@@ -85,26 +102,39 @@ function SessionFields({ session, initialTheme = "", form, onClose, onDone }: Fo
         onChange={(event) => set({ title: event.target.value })}
         error={error("title")}
       />
-      <TextField
-        label="Thème"
-        list={themesId}
-        autoComplete="off"
-        maxLength={255}
-        value={fields.theme}
-        onChange={(event) => set({ theme: event.target.value })}
-        hint="Choisis un thème accepté ou écris le tien."
-      />
-      <datalist id={themesId}>
-        {form.themes.map((theme) => (
-          <option key={theme} value={theme} />
-        ))}
-      </datalist>
+      {winner ? (
+        <p className="text-sm">
+          <span className="font-semibold">Thème</span> : {winner.title}, gagnant du vote
+        </p>
+      ) : (
+        <TextField
+          label="Thème"
+          required={asksTheme}
+          autoComplete="off"
+          maxLength={255}
+          value={fields.theme}
+          onChange={(event) => set({ theme: event.target.value })}
+          error={error("theme")}
+          hint={asksTheme ? "Un nouveau thème, créé avec la séance." : undefined}
+        />
+      )}
+      {asksTheme && (
+        <TextArea
+          label="Description du thème"
+          required
+          rows={2}
+          maxLength={2000}
+          value={fields.theme_description}
+          onChange={(event) => set({ theme_description: event.target.value })}
+          error={error("theme_description")}
+        />
+      )}
       <Select
         label="Type"
         required
-        options={optionsOf(TYPE_LABELS)}
+        options={types}
         value={fields.type}
-        onChange={(event) => set({ type: event.target.value as SessionType })}
+        onChange={(event) => set({ type: event.target.value })}
       />
       <div className="grid gap-4 sm:grid-cols-3">
         <TextField

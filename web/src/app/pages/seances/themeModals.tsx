@@ -63,7 +63,7 @@ export function DecisionModal({ theme, decision, onClose }: { theme: Theme; deci
   return (
     <ChangeModal
       title={label}
-      description={`« ${theme.title} »${rejected ? "" : " pourra être soumis au vote et choisi pour une séance."}`}
+      description={`« ${theme.title} »${rejected ? "" : " pourra être soumis au vote."}`}
       submitLabel={label}
       danger={rejected}
       reasonField={
@@ -82,7 +82,7 @@ export function StartVoteModal({
   windowOpen,
   onClose,
 }: {
-  /** Thèmes acceptés. */
+  /** Thèmes acceptés, sans séance. */
   themes: Theme[];
   windowOpen: boolean;
   onClose: () => void;
@@ -116,11 +116,7 @@ export function StartVoteModal({
         {themes.map((theme) => (
           <Checkbox
             key={theme.id}
-            label={
-              theme.session_count > 0
-                ? `${theme.title} (déjà ${theme.session_count} séance${theme.session_count > 1 ? "s" : ""})`
-                : theme.title
-            }
+            label={theme.title}
             checked={chosen.includes(theme.id)}
             onChange={(event) =>
               setChosen(event.target.checked ? [...chosen, theme.id] : chosen.filter((id) => id !== theme.id))

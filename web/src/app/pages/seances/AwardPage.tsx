@@ -50,8 +50,8 @@ export function AwardPage() {
   const badge = STATUS_BADGES[data.status];
   return (
     <section>
-      <Link to="/seances/awards" className={BACK_LINK}>
-        Tous les prix
+      <Link to={`/seances/awards?edition=${data.edition_year}`} className={BACK_LINK}>
+        Tous les prix {data.edition_year}
       </Link>
       <h1 className="mb-3 flex flex-wrap items-center gap-3 text-2xl font-semibold">
         {`${data.icon} ${data.name}`.trim()}

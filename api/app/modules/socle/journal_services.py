@@ -29,7 +29,8 @@ from app.modules.socle.journal_schemas import (
     TableOptionRead,
 )
 from app.modules.socle.journal_types import ACTIONS, AUTOMATIC_FIELDS, AUTOMATIC_MODULE, MODULES, Field, Table
-from app.modules.socle.parametres_registry import SETTINGS
+from app.modules.socle.parametres_registry import SETTINGS, TYPES_SEANCE, session_type_label
+from app.modules.socle.parametres_services import get_setting
 
 PARIS = ZoneInfo("Europe/Paris")
 UNKNOWN = "Fiche introuvable"
@@ -54,6 +55,7 @@ class Names:
     role: Mapping[str, str] = field(default_factory=dict)
     commission: Mapping[str, str] = field(default_factory=dict)
     parts: Mapping[tuple[str, str], str] = field(default_factory=dict)
+    session_types: list[dict[str, Any]] = field(default_factory=lambda: TYPES_SEANCE.default)
 
     def of(self, kind: str, value: str) -> str:
         return getattr(self, kind).get(value) or UNKNOWN
@@ -76,6 +78,8 @@ def show(spec: Field, value: Any, row: Mapping[str, Any], names: Names) -> str |
         return names.of(spec.kind, str(value))
     if spec.kind == "choice":
         return spec.choices.get(str(value), str(value))
+    if spec.kind == "session_type":
+        return session_type_label(names.session_types, str(value))
     if spec.kind == "flag":
         return "Oui" if value else "Non"
     if spec.kind == "day":
@@ -243,13 +247,14 @@ class JournalService:
         ids: dict[str, set[str]] = defaultdict(set)
         ids["person"].update(str(person) for person in people if person)
         ids["role"].update([str(role)] if role else [])
-        parts = False
+        parts = types = False
         for row in rows:
             ids["person"].update(str(person) for person in (row.actor_user_id, row.target_user_id) if person)
             for values in (row.before, row.after):
                 for name, value in values.items():
                     kind = field_of(row.table, name).kind
                     parts = parts or kind == "part"
+                    types = types or kind == "session_type"
                     if kind in REFERENCES and value:
                         ids[kind].add(str(value))
         return Names(
@@ -257,6 +262,7 @@ class JournalService:
             role=self.repository.role_names(ids["role"]),
             commission=self.repository.commission_names(ids["commission"]),
             parts=self.repository.part_labels() if parts else {},
+            session_types=get_setting(self.repository.db, TYPES_SEANCE) if types else [],
         )
 
     @staticmethod

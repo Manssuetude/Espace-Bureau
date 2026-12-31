@@ -4,7 +4,14 @@ import { apiClient } from "@/lib/apiClient";
 
 /** Paramètres par module (EB-015). La liste, les libellés, les bornes et les droits viennent de l'API. */
 
-export type SettingValue = number | string | boolean;
+/** Élément d'une liste modifiable. `value` : code fixe, vide pour un nouvel élément. */
+export interface ListItem {
+  value: string | null;
+  label: string;
+  active: boolean;
+}
+
+export type SettingValue = number | string | boolean | ListItem[];
 
 export interface Setting {
   key: string;
@@ -13,7 +20,7 @@ export interface Setting {
   /** La valeur n'a pas encore d'effet : phrase à montrer. */
   pending: string | null;
   /** `amount` : valeur et bornes en centimes entiers. */
-  type: "integer" | "amount" | "text" | "flag" | "choice";
+  type: "integer" | "amount" | "text" | "flag" | "choice" | "list";
   min: number | null;
   max: number | null;
   max_length: number | null;

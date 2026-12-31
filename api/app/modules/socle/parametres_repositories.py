@@ -43,3 +43,12 @@ class SettingsRepository:
             ),
             {"module": module, "key": key, "value": json.dumps(value), "actor": actor_id},
         )
+
+    def list_used_session_types(self, codes: list[str]) -> list[str]:
+        """Séances annulées comprises : leur type s'affiche encore."""
+        return list(
+            self.db.execute(
+                text("select distinct type from public.sessions where type = any(:codes) order by type"),
+                {"codes": codes},
+            ).scalars()
+        )

@@ -5,7 +5,7 @@ import { NotFoundPage } from "@/app/pages/MessagePages";
 import { BACK_LINK, formatDay, formatMoment } from "@/app/pages/roles/labels";
 import { AttendanceTab } from "@/app/pages/seances/AttendanceTab";
 import { RegistrantsTab } from "@/app/pages/seances/RegistrantsTab";
-import { hoursOf, placeOf, TYPE_LABELS } from "@/app/pages/seances/labels";
+import { hoursOf, placeOf } from "@/app/pages/seances/labels";
 import { SessionStatusBadge } from "@/app/pages/seances/SessionStatusBadge";
 import { CancelSessionModal, SessionFormModal } from "@/app/pages/seances/sessionModals";
 import { Banner, Button, ErrorState, LoadingState, TabPanel, Tabs } from "@/components/common";
@@ -35,7 +35,7 @@ function Details({ session }: { session: SessionDetail }) {
   const rows: [string, ReactNode][] = [
     ["Date", session.date ? formatDay(session.date) : "Non renseignée"],
     ["Horaire", hoursOf(session) || "Non renseigné"],
-    ["Type", TYPE_LABELS[session.type]],
+    ["Type", session.type_label],
     ["Thème", session.theme ?? "Non renseigné"],
     ["Salle", placeOf(session)],
   ];
