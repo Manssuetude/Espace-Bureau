@@ -97,6 +97,9 @@ class ObjectiveRead(BaseModel):
     review: str | None
 
 
+Capability = Literal["manage_session_plan", "publish_session_resources", "publish_minutes", "manage_awards"]
+
+
 class CapabilityRead(BaseModel):
     capability: str
     label: str

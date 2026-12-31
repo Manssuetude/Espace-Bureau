@@ -22,6 +22,8 @@ Toutes les routes exigent une session (`eb_session`), voir [`SOCLE_API.md`](SOCL
 | `GET /commissions/{id}/objectifs`                      | `seances.commissions` modification, ou `ma_commission`      |
 | `GET /commissions/{id}/actions`                        | `projets.actions` lecture, pour cette commission            |
 | `GET /commissions/{id}/capacites`                      | Admin                                                       |
+| `POST /commissions/{id}/capacites/{capacite}`          | Admin                                                       |
+| `POST /commissions/{id}/capacites/{capacite}/retrait`  | Admin                                                       |
 | `POST /commissions`                                    | `seances.commissions` modification                          |
 | `PATCH /commissions/{id}`                              | `seances.commissions` modification                          |
 | `POST /commissions/{id}/archivage`                     | `seances.commissions` modification                          |
@@ -85,7 +87,16 @@ générale, il ne renvoie que la commission du droit. La ligne « Bureau » n'y 
 - **EM-069** : le vice traitera les mêmes candidatures dans l'EM, avec les règles de
   `candidatures_services.py`.
 
-**Erreurs** : `404 introuvable`, `409` (`nom_deja_pris`, `commission_archivee`, `membre_inactif`,
+**Capacités (EB-034)**
+
+- **Quatre valeurs** : `manage_session_plan` (Activités), `publish_session_resources` (Ressources),
+  `publish_minutes` (Restitution ou Production), `manage_awards` (Gestion des Awards). Le nom de la
+  commission ne compte jamais, et plusieurs commissions peuvent avoir la même capacité.
+- **Donner** : ouvre une ligne de `commission_permissions`. **Retirer** : date `revoked_at`, sans
+  suppression. Redonner ouvre une nouvelle ligne. Qui a retiré et pourquoi : dans le journal.
+- **Effet** : l'EM relit la table à chaque appel, donc un retrait coupe aussitôt.
+
+**Erreurs** : `404 introuvable`, `409` (`capacite_deja_donnee`, `capacite_non_donnee`, `nom_deja_pris`, `commission_archivee`, `membre_inactif`,
 `deja_responsable`, `deja_vice`, `pas_de_vice`, `pas_dans_l_equipe`, `responsable_a_remplacer`,
 `candidature_deja_traitee`, `candidature_en_attente`, `deja_membre`, `commission_complete`),
 `422` (`motif_obligatoire`, `donnees_invalides`).
@@ -93,7 +104,7 @@ générale, il ne renvoie que la commission du droit. La ligne « Bureau » n'y 
 **Limites connues**
 
 - **Objectifs et vitrine** : EB-024.
-  **Capacités** : EB-034. **Synchronisation du groupe Google** : EB-011.
+  **Synchronisation du groupe Google** : EB-011.
 - **`applications_open`** : l'EM n'en tient pas compte avant EM-015.
 - **Admin actuel de l'EM** : il supprime encore un membre pour de bon et change `leader_id` sans
   toucher à l'équipe. Gérer les commissions dans l'EB.

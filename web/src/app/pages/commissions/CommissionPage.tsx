@@ -2,6 +2,7 @@ import { type ReactNode, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 
 import { ApplicationsTab } from "@/app/pages/commissions/ApplicationsTab";
+import { CapabilitiesTab } from "@/app/pages/commissions/CapabilitiesTab";
 import {
   AddMemberModal,
   ArchiveModal,
@@ -10,7 +11,7 @@ import {
   SettingsModal,
   ViceModal,
 } from "@/app/pages/commissions/modals";
-import { ActionsTab, CapabilitiesTab, ObjectivesTab } from "@/app/pages/commissions/readTabs";
+import { ActionsTab, ObjectivesTab } from "@/app/pages/commissions/readTabs";
 import { canRead } from "@/app/navigation";
 import { NotFoundPage } from "@/app/pages/MessagePages";
 import { BACK_LINK, formatMoment, fullName } from "@/app/pages/roles/labels";
@@ -253,7 +254,7 @@ export function CommissionPage({ rights }: { rights: MyRights }) {
         {tab === "objectifs" && <ObjectivesTab id={data.id} />}
         {tab === "vitrine" && <ShowcaseTab commission={data} />}
         {tab === "reglages" && <SettingsTab commission={data} open={setModal} />}
-        {tab === "capacites" && <CapabilitiesTab id={data.id} />}
+        {tab === "capacites" && <CapabilitiesTab commission={data} />}
       </TabPanel>
 
       {modal === "leader" && <LeaderModal commission={data} onClose={close} />}

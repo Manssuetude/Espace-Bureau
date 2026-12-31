@@ -32,6 +32,8 @@ ROUTES = [
     ("GET", f"{ONE}/objectifs", (READ_ALL, OWN_OTHER)),
     ("GET", f"{ONE}/actions", (WRITE_ALL, ACTIONS_OTHER)),
     ("GET", f"{ONE}/capacites", (WRITE_ALL, Right("seances", "capacites_commissions", "write"))),
+    ("POST", f"{ONE}/capacites/manage_awards", (WRITE_ALL, Right("seances", "capacites_commissions", "write"))),
+    ("POST", f"{ONE}/capacites/manage_awards/retrait", (WRITE_ALL, Right("seances", "capacites_commissions", "write"))),
     ("POST", "/commissions", (READ_ALL, OWN_OTHER)),
     ("PATCH", ONE, (READ_ALL, Right("seances", "ma_commission", "write", UUID(ID)))),
     ("POST", f"{ONE}/archivage", (READ_ALL, Right("seances", "ma_commission", "write", UUID(ID)))),
@@ -64,6 +66,7 @@ def test_toutes_les_routes_sont_dans_la_liste():
             method,
             path.replace(f"/membres/{ID}", "/membres/{member_id}")
             .replace(f"/candidatures/{ID}", "/candidatures/{application_id}")
+            .replace("/manage_awards", "/{capability}")
             .replace(ID, "{commission_id}"),
         )
         for method, path, _ in ROUTES

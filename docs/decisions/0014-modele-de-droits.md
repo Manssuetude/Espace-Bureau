@@ -146,7 +146,8 @@ donnée fiable ne désigne la commission Process.
   (`seances.ma_commission`), ou l'admin en secours. Le président, le vice-président et le secrétaire
   ne le font pas. Le vice ne reçoit aucun rôle : il n'a pas accès à l'EB.
 - **« Droit de publier »** : ce sont les capacités (`commission_permissions`, EB-034), pas une colonne
-  de la commission.
+  de la commission. Seul le rôle admin les donne et les retire : le droit spécial
+  `capacites_commissions` n'ouvre rien pour l'instant.
 - **Archiver** termine le rôle EB du responsable. Rien n'est supprimé, et l'écran ne réactive pas.
 
 ## Options écartées
