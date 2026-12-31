@@ -242,21 +242,11 @@ filtre sur le service `api`) :
 - Page HTML au lieu du JSON : la réécriture `/api/(.*)` n'est pas appliquée. Vérifier que le
   projet est bien en Framework Services (étape 7).
 
-Les autres branches et les PR ne créent aucun déploiement : `git.deploymentEnabled` dans
-`vercel.json` n'autorise que `develop` et `main` (limite de 100 déploiements par jour).
-Seule `develop` est la dev.
-
-**Déploiements limités à `develop` et `main`** : réglé dans le tableau de bord, pas avec
-`ignoreCommand` dans `vercel.json`. Avec `services`, Vercel le refuse à la racine, et posé dans
-chaque service (PR #9) il ne bloquait pas les branches de travail. Réglage : Settings > Git >
-**Ignored Build Step** > Behavior « Custom », commande :
-
-```bash
-[ "$VERCEL_GIT_COMMIT_REF" != "develop" ] && [ "$VERCEL_GIT_COMMIT_REF" != "main" ]
-```
-
-La commande répond « construire » (code 1) pour `develop` et `main`, « ignorer » (code 0) sinon.
-Pour vérifier : le déploiement d'une branche de travail apparaît « Canceled » dans Deployments.
+**Déploiements limités à `develop` et `main`** : `git.deploymentEnabled` dans `vercel.json`. Les
+autres branches et les PR ne créent aucun déploiement, donc aucune adresse Preview (limite de 100
+déploiements par jour). L'ancien réglage du tableau de bord (Settings > Git > **Ignored Build Step**)
+n'est plus nécessaire. Ne pas utiliser `ignoreCommand` : avec `services`, Vercel le refuse à la racine,
+et posé dans chaque service (PR #9) il ne bloquait pas les branches de travail.
 
 ### Adresses profondes (repli SPA)
 
