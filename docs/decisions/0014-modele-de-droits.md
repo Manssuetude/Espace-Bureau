@@ -81,14 +81,21 @@ fait qu'afficher ou masquer.
 
 Ils sont créés par les migrations, comme des définitions, sans personne. L'admin peut toujours donner
 un droit à quelqu'un d'autre. Grille en vigueur : décision de Wilfried du 31/12/2026 (COM-016,
-migration `202612312330_droits_par_defaut.sql`), qui remplace celle du 28/12.
+migrations `202612312330_droits_par_defaut.sql` et `202612312350_lecture_pilotage.sql`), qui remplace
+celle du 28/12.
 
 **Lecture**
 
 - **Président, Vice-président, Secrétaire** : tout, sauf les rôles et les paramètres généraux.
-- **Trésorier** : la Trésorerie seulement.
+- **Trésorier** : la Trésorerie et le pilotage. Ni les fiches des membres, ni les séances.
 - **Responsables** : la lecture de base, soit `seances.*` (sauf `ma_commission`), `secretariat.membres`,
-  `secretariat.comptes_rendus_bureau`, `engagement.indicateurs` et `annonces.*`.
+  `secretariat.comptes_rendus_bureau`, `annonces.*` et le pilotage.
+- **Pilotage**, lu par tous les rôles ci-dessus : `pilotage.sante_em` (santé de l'Espace Membre, EB-061),
+  `pilotage.bilan_mensuel` (EB-069) et `engagement.indicateurs` (EB-098). Les écrans restent à coder. Ils
+  donnent des chiffres : une liste de personnes ou un chiffre par membre exige en plus
+  `secretariat.membres`, que le Trésorier n'a pas.
+
+**Menu Pilotage** : visible avec `sante_em` ou `bilan_mensuel`. Les indicateurs ont le menu Engagement.
 
 **Modification et droits spéciaux** (★)
 

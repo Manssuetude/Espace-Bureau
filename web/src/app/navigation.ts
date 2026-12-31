@@ -66,6 +66,14 @@ export const NAVIGATION: readonly NavigationEntry[] = [
     // Ni les simulations ni les demandes de budget des responsables n'ouvrent ce menu (COM-016).
     right: { module: "tresorerie", parts: ["operations", "cotisations", "budget", "cloture", "recouvrement"] },
   },
+  {
+    id: "pilotage",
+    path: "/pilotage",
+    label: "Pilotage",
+    icon: "gauge-high",
+    // `parametres` ne se donne plus et n'ouvre rien (EB-015).
+    right: { module: "pilotage", parts: ["sante_em", "bilan_mensuel"] },
+  },
   { id: "engagement", path: "/engagement", label: "Engagement", icon: "chart-line", right: { module: "engagement" } },
   { id: "projets", path: "/projets", label: "Projets", icon: "list-check", right: { module: "projets" } },
   { id: "parametres", path: "/parametres", label: "Paramètres", icon: "gear", settings: true },

@@ -205,6 +205,21 @@ test("recherche : un seul appel après la frappe, nom et commissions affichés",
   expect(searches.map((config) => config.params)).toEqual([{ q: "elo" }]);
 });
 
+test("le trésorier a le menu du pilotage, sans les membres ni les séances", async () => {
+  const treasurer = person(
+    [
+      right("tresorerie", "operations", "write"),
+      right("pilotage", "sante_em"),
+      right("pilotage", "bilan_mensuel"),
+      right("engagement", "indicateurs"),
+    ],
+    ["accueil", "tresorerie", "plus"],
+  );
+  open("/pilotage", { ...treasurer, settings_tabs: [] });
+  expect(await linksOf("Menu principal")).toEqual(["Accueil", "Trésorerie", "Pilotage", "Engagement"]);
+  expect(screen.getByRole("heading", { name: "Pilotage" })).toBeInTheDocument();
+});
+
 test("sans lecture des membres, pas de champ de recherche", async () => {
   open("/", person([right("tresorerie", "operations")], ["accueil", "tresorerie", "plus"]));
   await screen.findByRole("navigation", { name: "Menu principal" });
