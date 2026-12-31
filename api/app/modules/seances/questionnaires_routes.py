@@ -1,4 +1,5 @@
-"""Routes des questionnaires (EB-033), avec le droit `seances.apres_seance`. Aucune ne dit qui a répondu."""
+"""Routes des questionnaires (EB-033), avec le droit `seances.apres_seance`. Les noms ne
+sortent que d'un questionnaire nominatif."""
 
 from datetime import datetime
 from uuid import UUID
@@ -52,7 +53,7 @@ def get_questionnaire(
 def get_results(
     questionnaire_id: UUID, db: Session = Depends(get_db), now: datetime = Depends(get_now)
 ) -> list[QuestionResultRead]:
-    """Réponses réunies par question, jamais par personne."""
+    """Réponses réunies par question, avec les noms seulement si le questionnaire est nominatif."""
     return read_results(QuestionnairesRepository(db), questionnaire_id, paris_day(now))
 
 

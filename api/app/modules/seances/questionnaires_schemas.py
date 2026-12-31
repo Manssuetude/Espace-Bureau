@@ -1,4 +1,4 @@
-"""Schémas Pydantic des questionnaires (EB-033). Les réponses sortent sans nom, question par question."""
+"""Schémas Pydantic des questionnaires (EB-033). Les noms ne sortent que d'un questionnaire nominatif."""
 
 from datetime import date
 from typing import Literal
@@ -19,6 +19,8 @@ class QuestionnaireSummaryRead(BaseModel):
     start_date: date | None
     # Dernier jour pour répondre. Vide : sans limite.
     end_date: date | None
+    # Fixé à la publication, sans route pour le changer.
+    is_anonymous: bool
     response_count: int
     invited_count: int
 
@@ -52,6 +54,12 @@ class CountedChoiceRead(BaseModel):
     count: int
 
 
+class NamedAnswerRead(BaseModel):
+    name: str
+    # Les choix cochés, ou une seule valeur.
+    values: list[str]
+
+
 class QuestionResultRead(BaseModel):
     question_id: UUID
     answer_count: int
@@ -61,6 +69,8 @@ class QuestionResultRead(BaseModel):
     average: float | None
     # Textes, nombres et dates, triés sur leur valeur : rien ne relie deux réponses d'une même personne.
     values: list[str]
+    # Qui a répondu quoi, par nom. Toujours vide (null) pour un questionnaire anonyme.
+    named_answers: list[NamedAnswerRead] | None = None
 
 
 class QuestionnaireQuestionIn(BaseModel):
@@ -76,4 +86,5 @@ class QuestionnaireIn(BaseModel):
     title: str = Field(max_length=255)
     description: str = Field(default="", max_length=2000)
     end_date: date
+    is_anonymous: bool = True
     questions: list[QuestionnaireQuestionIn] = Field(min_length=1, max_length=50)

@@ -34,6 +34,11 @@ const COLUMNS: DataColumn<QuestionnaireSummary>[] = [
     render: (item) => `${item.response_count} sur ${item.invited_count}`,
   },
   {
+    key: "anonymous",
+    header: "Réponses",
+    render: (item) => (item.is_anonymous ? "Anonymes" : "Nominatives"),
+  },
+  {
     key: "state",
     header: "État",
     filter: { options: optionsOf(POLL_STATES), value: (item) => item.state },

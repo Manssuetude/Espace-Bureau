@@ -175,6 +175,7 @@ SEANCES_TABLES: Mapping[str, Table] = {
             "status": Field("État", "choice", {"draft": "Brouillon", "published": "Publié", "closed": "Clos"}),
             "start_date": Field("Début", "day"),
             "end_date": Field("Fin", "day"),
+            "is_anonymous": Field("Anonyme", "flag"),
             "edit_window_minutes": Field("Délai pour modifier sa réponse (minutes)"),
         },
         subject=("title",),

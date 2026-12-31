@@ -16,8 +16,32 @@ import {
 } from "@/modules/seances/apresSeance";
 import { apiErrorCode, apiErrorMessage } from "@/modules/socle/api";
 
+type NamedAnswer = NonNullable<QuestionResult["named_answers"]>[number];
+
+function NamedAnswers({
+  question,
+  answers,
+}: {
+  question: QuestionnaireDetail["questions"][number];
+  answers: NamedAnswer[];
+}) {
+  const shown = (value: string) => {
+    if (question.type === "date") return formatDay(value);
+    return question.type === "rating" ? `${value} sur 5` : value;
+  };
+  return (
+    <ul aria-label={`Réponses par nom : ${question.question}`} className="mt-3 space-y-2">
+      {answers.map(({ name, values }, index) => (
+        <li key={index} className="whitespace-pre-line break-words rounded-ui border border-ui-border p-3 text-sm">
+          <span className="font-semibold">{name}</span> : {values.map(shown).join(", ")}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 function Result({ question, result }: { question: QuestionnaireDetail["questions"][number]; result?: QuestionResult }) {
-  const { choices = [], values = [], average = null, answer_count = 0 } = result ?? {};
+  const { choices = [], values = [], average = null, answer_count = 0, named_answers = null } = result ?? {};
   const shown = question.type === "date" ? values.map(formatDay) : values;
   return (
     <div>
@@ -40,24 +64,27 @@ function Result({ question, result }: { question: QuestionnaireDetail["questions
           <p className="mb-3 text-sm text-ui-text-muted">
             {QUESTION_TYPES[question.type]}. {answer_count} {answer_count > 1 ? "réponses" : "réponse"}
           </p>
-          <ul aria-label={`Réponses : ${question.question}`} className="space-y-2">
-            {shown.map((value, index) => (
-              <li
-                key={index}
-                className="whitespace-pre-line break-words rounded-ui border border-ui-border p-3 text-sm"
-              >
-                {value}
-              </li>
-            ))}
-          </ul>
+          {!named_answers && (
+            <ul aria-label={`Réponses : ${question.question}`} className="space-y-2">
+              {shown.map((value, index) => (
+                <li
+                  key={index}
+                  className="whitespace-pre-line break-words rounded-ui border border-ui-border p-3 text-sm"
+                >
+                  {value}
+                </li>
+              ))}
+            </ul>
+          )}
         </section>
       )}
       {average !== null && <p className="mt-2 text-sm font-semibold">Moyenne : {formatAverage(average)}</p>}
+      {named_answers && <NamedAnswers question={question} answers={named_answers} />}
     </div>
   );
 }
 
-/** Questionnaire et ses réponses (EB-033), réunies par question et sans nom. */
+/** Questionnaire et ses réponses (EB-033), réunies par question. Les noms : seulement s'il est nominatif. */
 export function QuestionnairePage() {
   const { questionnaireId = "" } = useParams();
   const detail = useQuestionnaire(questionnaireId);
@@ -90,8 +117,8 @@ export function QuestionnairePage() {
           {data.response_count} {data.response_count > 1 ? "personnes ont" : "personne a"} répondu sur{" "}
           {data.invited_count}.
         </span>{" "}
-        {data.end_date ? `Dernier jour pour répondre : ${formatDay(data.end_date)}.` : "Sans date de fin."} Réponses
-        affichées sans nom.
+        {data.end_date ? `Dernier jour pour répondre : ${formatDay(data.end_date)}.` : "Sans date de fin."}{" "}
+        {data.is_anonymous ? "Réponses anonymes." : "Réponses nominatives : les noms sont affichés."}
       </p>
       {data.permissions.close && (
         <Button variant="danger" className="mt-4" onClick={() => setClosing(true)}>

@@ -6,7 +6,9 @@ from uuid import UUID, uuid4
 
 import pytest
 from sqlalchemy import text
+from sqlalchemy.orm import Session
 
+from app.modules.seances.questionnaires_repositories import QuestionnairesRepository
 from app.modules.socle.scheduling import paris_day
 from tests.db_world import World, needs_database
 from tests.test_seances_db import create as create_session
@@ -129,6 +131,8 @@ def test_publie_aussitot_sans_mail(world: World):
     assert [option["label"] for option in found["questions"][1]["options"]] == ["A", "B", "C"]
     assert (found["questions"][0]["required"], found["questions"][1]["required"]) == (True, False)
     assert found["permissions"] == {"close": True}
+    # Anonyme si le créateur ne choisit rien.
+    assert found["is_anonymous"] is True
     assert world.one("select count(*) as n from public.notifications").n == before
 
 
@@ -169,7 +173,9 @@ def test_reponses_reunies_par_question_sans_nom(world: World, reader: UUID):
     assert results[5]["values"] == ["2027-02-01"]
     detail = get(world, found["id"], by=reader)
     assert (detail["response_count"], detail["permissions"]) == (3, {"close": False})
-    content = json.dumps([results, detail])
+    assert detail["is_anonymous"] is True and all(result["named_answers"] is None for result in results)
+    listed = world.ok("GET", "/questionnaires", by=reader)
+    content = json.dumps([results, detail, listed])
     assert not any(str(person) in content for person in (*people, draft))
     assert "répondant" not in content
     # Répondre ne laisse aucune trace au journal, hors création de la personne fictive.
@@ -180,9 +186,55 @@ def test_reponses_reunies_par_question_sans_nom(world: World, reader: UUID):
     assert traces == 0 and before > 0
 
 
+def test_questionnaire_nominatif_avec_les_noms(world: World, reader: UUID):
+    found = get(world, publish(world, is_anonymous=False))
+    assert found["is_anonymous"] is False
+    one, many = ([option["id"] for option in question["options"]] for question in found["questions"][:2])
+    person = answer(
+        world,
+        found,
+        [
+            {"option_id": one[0]},
+            {"optionIds": [many[2], many[0]]},
+            {"text": " Une idée "},
+            {"rating": 4},
+            {"number": 2.5},
+            {"date": "2027-02-01"},
+        ],
+    )
+    answer(world, found, [{"optionId": one[1]}, {"optionIds": []}, {"text": " "}, None, None, None])
+    answer(world, found, [{"optionId": one[1]}, None, {"text": "Brouillon"}, None, None, None], "in_progress")
+    results = world.ok("GET", f"/questionnaires/{found['id']}/reponses", by=reader)
+    named = [[item["values"] for item in result["named_answers"]] for result in results]
+    assert sorted(named[0]) == [["Non"], ["Oui"]]
+    # Sans réponse, pas de ligne. Un brouillon n'est pas une réponse.
+    assert named[1:] == [[["A", "C"]], [["Une idée"]], [["4"]], [["2.5"]], [["2027-02-01"]]]
+    name = world.one(
+        "select btrim(concat_ws(' ', first_name, last_name)) as n from public.users where id = :u", u=person
+    ).n
+    assert results[2]["named_answers"] == [{"name": name, "values": ["Une idée"]}]
+    # Le nom suffit : aucun identifiant de personne.
+    assert str(person) not in json.dumps(results)
+    line = world.one(
+        "select after ->> 'is_anonymous' as anonymous from bureau.audit_log "
+        "where table_name = 'questionnaires' and row_id = :id and action = 'insert'",
+        id=found["id"],
+    )
+    assert line.anonymous == "false"
+
+
+def test_la_requete_des_noms_refuse_un_questionnaire_anonyme(world: World):
+    for anonymous, expected in ((True, 0), (False, 1)):
+        found = get(world, publish(world, is_anonymous=anonymous, questions=[CHOICE]))
+        answer(world, found, [{"optionId": found["questions"][0]["options"][0]["id"]}])
+        with Session(world.engine) as db:
+            assert len(QuestionnairesRepository(db).list_named_answers(UUID(found["id"]))) == expected
+
+
 @pytest.mark.parametrize(
     "change",
     [
+        {"is_anonymous": None},
         {"title": " "},
         {"questions": []},
         {"questions": [{**CHOICE, "question": " "}]},
