@@ -22,7 +22,7 @@ export const rightsOn = (...parts: [part: string, level: Level][]): MyRights => 
   settings_tabs: [],
 });
 
-export interface FakeApi {
+interface FakeApi {
   answers: Record<string, unknown>;
   writes: { call: string; body: unknown }[];
   reads: string[];

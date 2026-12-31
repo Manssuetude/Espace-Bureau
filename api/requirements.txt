@@ -4,8 +4,6 @@ pydantic==2.10.4
 pydantic-settings==2.7.0
 sqlalchemy==2.0.36
 psycopg[binary]==3.2.3
-pyjwt[crypto]==2.10.1
-stripe==11.4.1
 httpx==0.28.1
 # Notifications des appareils (EB-016) : chiffrement Web Push et signature VAPID.
 pywebpush==2.5.0
