@@ -2,7 +2,8 @@ import { Badge } from "@/components/common";
 import type { GuestSummary } from "@/modules/integration/invites";
 
 export function StateBadge({ state }: { state: GuestSummary["state"] }) {
-  return state === "refused" ? <Badge tone="danger">Refusé</Badge> : <Badge tone="info">À décider</Badge>;
+  if (state === "refused") return <Badge tone="danger">Refusé</Badge>;
+  return state === "to_decide" ? <Badge tone="info">À valider</Badge> : <Badge tone="neutral">En attente</Badge>;
 }
 
 export function InvitationCount({ guest }: { guest: GuestSummary }) {

@@ -28,11 +28,13 @@ export interface FakeApi {
   reads: string[];
   /** Refus renvoyé à la prochaine écriture. */
   refusal: { code: string; message: string } | null;
+  /** Réponse à une écriture acceptée. */
+  reply: unknown;
 }
 
 /** À appeler une fois par fichier. `answers` est relu avant chaque test. */
 export function fakeApi(answers: () => Record<string, unknown>): FakeApi {
-  const api: FakeApi = { answers: {}, writes: [], reads: [], refusal: null };
+  const api: FakeApi = { answers: {}, writes: [], reads: [], refusal: null, reply: null };
   const realAdapter = apiClient.defaults.adapter;
   beforeEach(() => {
     Object.assign(api, {
@@ -40,6 +42,7 @@ export function fakeApi(answers: () => Record<string, unknown>): FakeApi {
       writes: [],
       reads: [],
       refusal: null,
+      reply: { id: "nouveau" },
     });
     apiClient.defaults.adapter = async (config: InternalAxiosRequestConfig) => {
       const path = (config.url ?? "").replace("/api/v1", "");
@@ -55,7 +58,7 @@ export function fakeApi(answers: () => Record<string, unknown>): FakeApi {
       if (config.method !== "get") {
         api.writes.push({ call: `${config.method} ${path}`, body: JSON.parse(String(config.data)) });
         if (api.refusal) throw refuse(409, api.refusal);
-        return reply(201, { id: "nouveau" });
+        return reply(201, api.reply);
       }
       api.reads.push(path);
       if (path in api.answers) return reply(200, api.answers[path]);

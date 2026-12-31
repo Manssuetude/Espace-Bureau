@@ -1,4 +1,4 @@
-"""Routes des invités (EB-035). Chaque route revérifie le droit."""
+"""Routes des invités (EB-035, EB-038, EB-113). Chaque route revérifie le droit."""
 
 from datetime import datetime
 from uuid import UUID
@@ -10,8 +10,15 @@ from app.core.database import get_db
 from app.core.security import CurrentUser, get_current_user, get_now, require_right
 from app.modules.integration.mails import WelcomeMailer, get_welcome_mailer
 from app.modules.integration.repositories import GuestsRepository
-from app.modules.integration.schemas import GuestRead, GuestSummaryRead
-from app.modules.integration.services import INVITATIONS, LIFT_LIMIT, GuestsService, list_guests, read_guest
+from app.modules.integration.schemas import AcceptedGuestRead, GuestRead, GuestSearchRead, GuestSummaryRead
+from app.modules.integration.services import (
+    INVITATIONS,
+    LIFT_LIMIT,
+    GuestsService,
+    list_guests,
+    read_guest,
+    search_guests,
+)
 from app.modules.socle.roles_schemas import ReasonIn
 
 router = APIRouter(prefix="/invites", tags=["integration"])
@@ -31,6 +38,17 @@ def get_guests_service(
 def get_guests(db: Session = Depends(get_db)) -> list[GuestSummaryRead]:
     """Personnes encore invitées, refusées comprises. Une personne validée passe dans les membres."""
     return list_guests(GuestsRepository(db))
+
+
+@router.get("/valides", response_model=list[AcceptedGuestRead], dependencies=[Depends(can_read)])
+def get_accepted_guests(db: Session = Depends(get_db)) -> list[AcceptedGuestRead]:
+    return [AcceptedGuestRead(**row) for row in GuestsRepository(db).list_accepted()]
+
+
+@router.get("/recherche", response_model=GuestSearchRead, dependencies=[Depends(can_read)])
+def search(q: str = "", db: Session = Depends(get_db)) -> GuestSearchRead:
+    """Recherche rapide par nom ou par séance. Le texte cherché n'est jamais journalisé."""
+    return GuestSearchRead(items=search_guests(GuestsRepository(db), q))
 
 
 @router.get("/{guest_id}", response_model=GuestRead)

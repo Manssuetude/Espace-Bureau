@@ -1,4 +1,4 @@
-"""Accès aux données des invités (EB-035). Seul endroit avec du SQL pour eux.
+"""Accès aux données des invités (EB-035, EB-038). Seul endroit avec du SQL pour eux.
 
 Le compte des invitations vient de public.guest_invitation_counts, vue de l'Espace Membre : ne pas le refaire.
 """
@@ -10,18 +10,29 @@ from uuid import UUID
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
+from app.modules.secretariat.repositories import ACCENTS, PLAIN
+
 Row = dict[str, Any]
 
 GUESTS = """
     select u.id, coalesce(btrim(u.first_name), '') as first_name, coalesce(btrim(u.last_name), '') as last_name,
-           u.email, case when d.decision = 'refused' then 'refused' else 'pending' end as state,
-           c.received, c.invitation_limit, c.remaining,
-           (select count(*) from public.session_attendances a where a.user_id = u.id) as attended_count
+           u.email, u.phone, c.received, c.invitation_limit, c.remaining, a.attended_count,
+           case when d.decision = 'refused' then 'refused' when a.attended_count > 0 then 'to_decide'
+                else 'waiting' end as state,
+           s.title as session_title, s.date as session_date
     from public.users u
     join public.guest_invitation_counts c on c.guest_user_id = u.id
     left join lateral (
       select decision from public.guest_decisions where guest_user_id = u.id order by decided_at desc, id limit 1
     ) d on true
+    cross join lateral (
+      select count(*) as attended_count from public.session_attendances where user_id = u.id
+    ) a
+    left join lateral (
+      select btrim(s.title) as title, s.date
+      from public.session_registrations r join public.sessions s on s.id = r.session_id
+      where r.user_id = u.id order by s.date desc nulls last, s.id limit 1
+    ) s on true
 """
 
 
@@ -47,6 +58,56 @@ class GuestsRepository:
 
     def find_guest(self, guest_id: UUID) -> Row | None:
         return next(iter(self._rows(f"{GUESTS} where u.id = :id", id=guest_id)), None)
+
+    def list_accepted(self) -> list[Row]:
+        """Invités validés dans l'EB, du plus récent au plus ancien. Ils sont membres."""
+        return self._rows(
+            """
+            select u.id, coalesce(btrim(u.first_name), '') as first_name, coalesce(btrim(u.last_name), '') as last_name,
+                   d.decided_at, nullif(btrim(concat_ws(' ', b.first_name, b.last_name)), '') as decided_by_name
+            from public.users u
+            join lateral (
+              select decided_at, decided_by from public.guest_decisions
+              where guest_user_id = u.id and decision = 'accepted' order by decided_at desc, id limit 1
+            ) d on true
+            left join public.users b on b.id = d.decided_by
+            where u.role <> 'guest' order by d.decided_at desc, u.id
+            """
+        )
+
+    def search(self, query: str, limit: int) -> list[Row]:
+        """Par le nom, ou par le titre d'une séance où la personne est inscrite. Ni mail ni téléphone."""
+        return self._rows(
+            """
+            with search as (select translate(lower(cast(:query as text)), :accents, :plain) as query),
+            guest as (
+              select u.id, coalesce(btrim(u.first_name), '') as first_name,
+                     coalesce(btrim(u.last_name), '') as last_name
+              from public.users u where u.role = 'guest'
+            )
+            select g.id, g.first_name, g.last_name, coalesce(m.title, l.title) as session_title
+            from guest g cross join search q
+            left join lateral (
+              select btrim(s.title) as title from public.session_registrations r
+              join public.sessions s on s.id = r.session_id
+              where r.user_id = g.id and position(q.query in translate(lower(s.title), :accents, :plain)) > 0
+              order by s.date desc nulls last, s.id limit 1
+            ) m on true
+            left join lateral (
+              select btrim(s.title) as title from public.session_registrations r
+              join public.sessions s on s.id = r.session_id
+              where r.user_id = g.id order by s.date desc nulls last, s.id limit 1
+            ) l on true
+            where m.title is not null
+               or position(q.query in translate(lower(g.first_name || ' ' || g.last_name), :accents, :plain)) > 0
+               or position(q.query in translate(lower(g.last_name || ' ' || g.first_name), :accents, :plain)) > 0
+            order by g.last_name, g.first_name, g.id limit :limit
+            """,
+            query=query,
+            accents=ACCENTS,
+            plain=PLAIN,
+            limit=limit,
+        )
 
     def list_invitations(self, email: str) -> list[Row]:
         """Rattachées par l'adresse, comme dans la vue. Jamais le code de l'invitation."""

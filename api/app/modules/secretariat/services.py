@@ -15,9 +15,14 @@ class MemberSearcher(Protocol):
     def search(self, query: str, limit: int) -> list[MemberSearchRow]: ...
 
 
-def search_members(repository: MemberSearcher, query: str) -> list[MemberSearchRow]:
-    """Membres actifs dont le nom contient le texte, 10 au plus."""
+def clean_query(query: str) -> str:
+    """Texte cherché, pour les membres comme pour les invités (EB-113)."""
     cleaned = " ".join(unicodedata.normalize("NFC", query).split())
     if not SEARCH_MIN_LENGTH <= len(cleaned) <= SEARCH_MAX_LENGTH:
-        raise ApiError(422, "donnees_invalides", "Écris entre 2 et 100 caractères pour chercher un membre.")
-    return repository.search(cleaned, SEARCH_LIMIT)
+        raise ApiError(422, "donnees_invalides", "Écris entre 2 et 100 caractères pour chercher une personne.")
+    return cleaned
+
+
+def search_members(repository: MemberSearcher, query: str) -> list[MemberSearchRow]:
+    """Membres actifs dont le nom contient le texte, 10 au plus."""
+    return repository.search(clean_query(query), SEARCH_LIMIT)
