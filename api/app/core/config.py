@@ -20,7 +20,8 @@ EM_PRODUCTION_URL = "https://membres.manssuetude.com"
 
 class Settings(BaseSettings):
     # hide_input_in_errors : une erreur de configuration ne recopie jamais les valeurs (mot de passe de la base).
-    model_config = SettingsConfigDict(env_file=".env", extra="ignore", hide_input_in_errors=True)
+    # env_ignore_empty : une variable laissée vide, comme dans .env.example, garde la valeur par défaut.
+    model_config = SettingsConfigDict(env_file=".env", env_ignore_empty=True, extra="ignore", hide_input_in_errors=True)
 
     environment: str = "development"
     database_url: str = ""
