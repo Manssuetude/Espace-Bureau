@@ -23,7 +23,6 @@ TODAY = paris_day(datetime.now(UTC))
 SOON = (TODAY + timedelta(days=30)).isoformat()
 BODY = {
     "title": "Séance fictive",
-    "theme": "Thème fictif",
     "description": "",
     "type": "group",
     "date": SOON,
@@ -42,8 +41,13 @@ def cancellations(world: World):
     yield sent
 
 
-def create(world: World, **more) -> str:
-    return world.ok("POST", "/seances", {**BODY, **more})["id"]
+def new_theme(title: str | None = None) -> dict:
+    """Chaque séance a un nouveau thème."""
+    return {"title": title or f"Thème {uuid4().hex[:8]}", "description": "Description fictive"}
+
+
+def create(world: World, theme: str | None = None, **more) -> str:
+    return world.ok("POST", "/seances", {**BODY, "new_theme": new_theme(theme), **more})["id"]
 
 
 def get(world: World, session: str) -> dict:
@@ -93,9 +97,11 @@ def journal(world: World, session: str) -> list:
 
 
 def test_creation_puis_lecture(world: World):
-    session = create(world, title="  Séance   fictive ")
+    theme = f"Thème {uuid4().hex[:8]}"
+    session = create(world, f"  {theme} ", title="  Séance   fictive ")
     found = get(world, session)
-    assert (found["title"], found["theme"], found["description"]) == ("Séance fictive", "Thème fictif", None)
+    assert (found["title"], found["theme"], found["description"]) == ("Séance fictive", theme, None)
+    assert (found["type"], found["type_label"]) == ("group", "Séance de groupe")
     assert (found["date"], found["start_time"], found["end_time"]) == (SOON, "18:30:00", "20:30:00")
     assert (found["status"], found["registered_count"], found["cancellation"]) == ("upcoming", 0, None)
     assert found["permissions"] == {"edit": True}
@@ -126,6 +132,12 @@ def test_membres_et_invites_comptes_sur_les_inscriptions(world: World):
     [
         {"title": "  "},
         {"type": "autre"},
+        {"type": "individual"},
+        {"new_theme": None},
+        {"new_theme": {"title": " ", "description": "Fictive"}},
+        {"new_theme": {"title": "Thème sans description", "description": " "}},
+        {"winning_theme_id": str(uuid4())},
+        {"new_theme": None, "winning_theme_id": str(uuid4())},
         {"date": None},
         {"date": (TODAY - timedelta(days=1)).isoformat()},
         {"start_time": "20:30"},
@@ -137,7 +149,7 @@ def test_membres_et_invites_comptes_sur_les_inscriptions(world: World):
 )
 def test_seance_invalide_refusee(world: World, change: dict):
     before = len(world.ok("GET", "/seances"))
-    world.refused(422, "donnees_invalides", "POST", "/seances", {**BODY, **change})
+    world.refused(422, "donnees_invalides", "POST", "/seances", {**BODY, "new_theme": new_theme(), **change})
     assert len(world.ok("GET", "/seances")) == before
 
 
@@ -152,7 +164,11 @@ def test_salle_et_seance_en_ligne(world: World):
     assert get(world, create(world, location_id=str(location)))["location_name"] == "Salle fictive"
     assert str(location) in [item["id"] for item in world.ok("GET", "/seances/formulaire")["locations"]]
     world.refused(
-        422, "donnees_invalides", "POST", "/seances", {**BODY, "location_id": str(location), "is_online": True}
+        422,
+        "donnees_invalides",
+        "POST",
+        "/seances",
+        {**BODY, "new_theme": new_theme(), "location_id": str(location), "is_online": True},
     )
 
 
@@ -173,7 +189,7 @@ def test_la_lecture_ne_permet_pas_d_ecrire(world: World):
 
 def test_la_modification_suffit_sans_etre_admin(world: World):
     writer = seances_role(world, "write")
-    session = world.ok("POST", "/seances", BODY, by=writer)["id"]
+    session = world.ok("POST", "/seances", {**BODY, "new_theme": new_theme()}, by=writer)["id"]
     assert journal(world, session)[0].actor_user_id == writer
 
 
@@ -187,6 +203,36 @@ def test_modification_avec_raison(world: World):
     world.ok("PATCH", path, {**BODY, "title": "Autre titre", "reason": "Titre corrigé"})
     assert get(world, session)["title"] == "Autre titre"
     assert journal(world, session)[-1][:2] == ("update", "Titre corrigé")
+
+
+def test_theme_cree_avec_la_seance_et_jamais_repris(world: World):
+    title = f"Titre {uuid4().hex[:8]}"
+    session = create(world, title)
+    theme = next(item for item in world.ok("GET", "/themes") if item["title"] == title)
+    assert (theme["status"], theme["description"], theme["session_count"]) == ("approved", "Description fictive", 1)
+    line = world.one(
+        "select action, reason, actor_user_id from bureau.audit_log where table_name = 'themes' and row_id = :id",
+        id=theme["id"],
+    )
+    assert line == ("insert", "Création de la séance", world.admin)
+    again = {**BODY, "new_theme": new_theme(title.upper())}
+    world.refused(409, "theme_deja_utilise", "POST", "/seances", again)
+    # Modifier : son propre thème reste permis, celui d'une autre séance non.
+    other = create(world)
+    world.ok("PATCH", f"/seances/{session}", {**BODY, "theme": title, "title": "Même thème"})
+    world.refused(409, "theme_deja_utilise", "PATCH", f"/seances/{other}", {**BODY, "theme": title})
+    # Annulée : le thème peut resservir.
+    world.ok("POST", f"/seances/{session}/annulation")
+    world.ok("POST", "/seances", again)
+
+
+def test_une_seance_garde_son_type_retire(world: World):
+    session = create(world)
+    set_session(world, session, "type = 'individual'")
+    assert get(world, session)["type_label"] == "Ancien type (individual)"
+    world.ok("PATCH", f"/seances/{session}", {**BODY, "type": "individual", "title": "Corrigée"})
+    world.ok("PATCH", f"/seances/{session}", {**BODY, "type": "workshop"})
+    world.refused(422, "donnees_invalides", "PATCH", f"/seances/{session}", {**BODY, "type": "individual"})
 
 
 def test_pas_moins_de_places_que_d_inscrits(world: World):

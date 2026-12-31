@@ -49,7 +49,7 @@ const api = fakeApi(() => ({
     theme("t4", "budget"),
   ],
   "/themes/periode": { window: WINDOW, vote: null },
-  "/seances/formulaire": { default_places: 30, locations: [], themes: ["Budget"] },
+  "/seances/formulaire": { default_places: 30, locations: [], types: [{ value: "group", label: "Séance de groupe" }] },
 }));
 const period = (vote: ThemeVote | null, window: ThemePeriod["window"] = WINDOW) => {
   api.answers["/themes/periode"] = { window, vote };
@@ -119,13 +119,31 @@ test("le vote demande deux thèmes acceptés aux titres différents", async () =
   await waitFor(() => expect(api.writes).toEqual([{ call: "post /themes/vote", body: { theme_ids: ["t1", "t2"] } }]));
 });
 
-test("le thème gagnant préremplit la séance", async () => {
+test("le thème gagnant devient celui de la séance", async () => {
   period(VOTE);
   open("/seances/themes");
   expect(await screen.findByText("Thème gagnant : « Budget ».")).toBeInTheDocument();
   await click("Créer la séance");
   expect(await dialog().findByLabelText(/Titre/)).toHaveValue("Budget");
-  expect(dialog().getByLabelText(/Thème/)).toHaveValue("Budget");
+  expect(dialog().getByText(/Budget, gagnant du vote/)).toBeInTheDocument();
+  expect(dialog().queryByLabelText(/Thème|Description du thème/)).not.toBeInTheDocument();
+  await fill(/^Date/, "2099-02-01");
+  await fill(/^Début/, "18:30");
+  await fill(/^Fin/, "20:00");
+  await submit("Créer la séance");
+  await waitFor(() => expect(api.writes).toHaveLength(1));
+  expect(api.writes[0]).toMatchObject({ call: "post /seances", body: { title: "Budget", winning_theme_id: "t1" } });
+});
+
+test("un thème qui a sa séance ne se planifie plus et ne se soumet plus au vote", async () => {
+  period(VOTE);
+  api.answers["/themes"] = [theme("t1", "Budget", { session_count: 1 }), theme("t2", "Sommeil"), theme("t3", "Voyage")];
+  open("/seances/themes");
+  expect(await screen.findByText("La séance de ce vote est créée.")).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: /Créer la séance/ })).not.toBeInTheDocument();
+  await click("Lancer le vote");
+  expect(dialog().getByLabelText("Sommeil")).toBeInTheDocument();
+  expect(dialog().queryByLabelText("Budget")).not.toBeInTheDocument();
 });
 
 test("égalité : le Bureau choisit", async () => {

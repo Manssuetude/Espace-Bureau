@@ -2,7 +2,7 @@
 
 from collections.abc import Mapping
 
-from app.modules.socle.journal_types import HIDDEN, QUESTION_TYPES, SESSION_TYPES, Field, Table
+from app.modules.socle.journal_types import HIDDEN, QUESTION_TYPES, Field, Table
 
 SEANCES_TABLES: Mapping[str, Table] = {
     "public.sessions": Table(
@@ -12,7 +12,7 @@ SEANCES_TABLES: Mapping[str, Table] = {
             "title": Field("Titre"),
             "theme": Field("Thème"),
             "description": Field("Description"),
-            "type": Field("Type", "choice", SESSION_TYPES),
+            "type": Field("Type", "session_type"),
             "date": Field("Date", "day"),
             "start_time": Field("Début"),
             "end_time": Field("Fin"),

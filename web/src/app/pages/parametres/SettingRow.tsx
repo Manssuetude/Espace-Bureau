@@ -1,4 +1,5 @@
-import { boundsText, type Draft, showValue, toDraft } from "@/app/pages/parametres/values";
+import { ListField } from "@/app/pages/parametres/ListField";
+import { boundsText, type Draft, MAX_ITEMS, showValue, toDraft } from "@/app/pages/parametres/values";
 import { formatMoment } from "@/app/pages/roles/labels";
 import { Button, Checkbox, Select, TextArea, TextField } from "@/components/common";
 import type { Setting } from "@/modules/socle/parametres";
@@ -13,6 +14,9 @@ interface SettingRowProps {
 function SettingField({ setting, draft, error, onChange }: SettingRowProps) {
   const { label } = setting;
   const hint = [setting.help, boundsText(setting)].filter(Boolean).join(" ");
+  if (Array.isArray(draft)) {
+    return <ListField label={label} hint={hint} error={error} items={draft} max={MAX_ITEMS} onChange={onChange} />;
+  }
   if (typeof draft === "boolean") {
     return <Checkbox label={label} hint={hint} checked={draft} onChange={(event) => onChange(event.target.checked)} />;
   }
@@ -55,7 +59,7 @@ export function SettingRow(props: SettingRowProps) {
             ? `Modifié le ${formatMoment(setting.updated_at)} par ${setting.updated_by_name}`
             : "Jamais modifié"}
         </span>
-        {setting.can_edit && draft !== toDraft(setting, setting.default) && (
+        {setting.can_edit && setting.type !== "list" && draft !== toDraft(setting, setting.default) && (
           <Button
             variant="ghost"
             size="sm"

@@ -28,6 +28,7 @@ const SUMMARY: SessionSummary = {
   title: "Séance fictive",
   theme: "Thème fictif",
   type: "group",
+  type_label: "Séance de groupe",
   date: todayInParis(),
   start_time: "18:30:00",
   end_time: "20:30:00",
@@ -68,7 +69,10 @@ beforeEach(() => {
     "/seances/formulaire": {
       default_places: 42,
       locations: [{ id: "l1", name: "Salle fictive" }],
-      themes: ["Thème fictif"],
+      types: [
+        { value: "group", label: "Séance de groupe" },
+        { value: "atelier", label: "Atelier fictif" },
+      ],
     },
   };
   apiClient.defaults.adapter = async (config: InternalAxiosRequestConfig) => {
@@ -165,10 +169,15 @@ test("création : champs obligatoires, places par défaut du paramètre, sans ra
   expect(dialog().queryByLabelText(/^Raison/)).not.toBeInTheDocument();
   await submit("Créer la séance");
   expect(dialog().getByText("Le titre est obligatoire.")).toBeInTheDocument();
+  expect(dialog().getByText("Le thème est obligatoire.")).toBeInTheDocument();
+  expect(dialog().getByText("La description du thème est obligatoire.")).toBeInTheDocument();
   expect(dialog().getByText("La date est obligatoire.")).toBeInTheDocument();
   expect(writes).toEqual([]);
 
   await fill(/^Titre/, "Nouvelle");
+  await fill(/^Thème/, "Thème neuf");
+  await fill(/^Description du thème/, "De quoi on parle");
+  await userEvent.selectOptions(dialog().getByLabelText(/^Type/), "Atelier fictif");
   await fill(/^Date/, "2099-02-01");
   await fill(/^Début/, "18:30");
   await fill(/^Fin/, "18:00");
@@ -183,9 +192,9 @@ test("création : champs obligatoires, places par défaut du paramètre, sans ra
         call: "post /seances",
         body: {
           title: "Nouvelle",
-          theme: "",
+          new_theme: { title: "Thème neuf", description: "De quoi on parle" },
           description: "",
-          type: "group",
+          type: "atelier",
           date: "2099-02-01",
           start_time: "18:30",
           end_time: "20:00",
@@ -197,6 +206,17 @@ test("création : champs obligatoires, places par défaut du paramètre, sans ra
     ]),
   );
   expect(await screen.findByRole("heading", { name: /Séance fictive/ })).toBeInTheDocument();
+});
+
+test("modification : un type retiré reste choisi, le thème reste affiché sans être redemandé", async () => {
+  answers["/seances/s1"] = { ...DETAIL, type: "individual", type_label: "Ancien type (individual)" };
+  open("/seances/s1");
+  expect(await screen.findByText("Ancien type (individual)")).toBeInTheDocument();
+  expect(screen.getByText("Thème fictif")).toBeInTheDocument();
+  await click("Modifier");
+  expect(await dialog().findByLabelText(/^Type/)).toHaveValue("individual");
+  expect(dialog().getByLabelText("Thème")).toHaveValue("Thème fictif");
+  expect(dialog().queryByLabelText(/^Description du thème/)).not.toBeInTheDocument();
 });
 
 test("modification : raison obligatoire, pas moins de places que d'inscrits, refus de l'API affiché", async () => {

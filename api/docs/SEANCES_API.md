@@ -146,7 +146,7 @@ générale, il ne renvoie que la commission du droit. La ligne « Bureau » n'y 
 ```json
 {
   "title": "Séance fictive",
-  "theme": "Thème fictif",
+  "new_theme": { "title": "Thème fictif", "description": "De quoi on parle" },
   "description": "",
   "type": "group",
   "date": "2027-02-01",
@@ -158,11 +158,17 @@ générale, il ne renvoie que la commission du droit. La ligne « Bureau » n'y 
 }
 ```
 
-`PATCH` attend les mêmes champs, plus `reason`. `annulation` attend `reason`. `type` : `workshop`,
-`conference`, `group` ou `individual`.
+`PATCH` attend les mêmes champs, avec `theme` (texte) à la place de `new_theme`, plus `reason`.
+`annulation` attend `reason`.
 
 **Règles**
 
+- **Thème** : chaque séance a un nouveau thème. `POST` attend `new_theme`, créé et accepté avec la séance,
+  ou `winning_theme_id`, un gagnant du dernier vote. Un thème déjà pris par une séance non annulée est
+  refusé, sans tenir compte des majuscules. `theme` est renvoyé pour toutes les séances, passées comprises.
+- **Type** : un code actif du paramètre `seances.types_seance` ([SOCLE_API.md](SOCLE_API.md), §10).
+  `type_label` donne son nom actuel. Une séance garde son type, même désactivé. Un code retiré de la
+  liste, comme `individual`, s'affiche « Ancien type (individual) ».
 - **État** : `upcoming`, `ongoing`, `completed` ou `cancelled`, calculé à l'heure de Paris par
   `bureau.v_sessions`. L'état enregistré n'est qu'une copie pour l'EM.
 - **Inscrits** : comptés sur `session_registrations`. Un invité a `role = 'guest'`, toute autre personne
@@ -183,8 +189,8 @@ générale, il ne renvoie que la commission du droit. La ligne « Bureau » n'y 
   `bureau.session_cancellations`, avec l'auteur et la date ; elle est vide si l'ancien admin de l'EM a annulé.
 - **Espace Membre** : il lit la raison et la date par `bureau.v_annulations_seances`, jamais l'auteur.
 
-**Erreurs** : `404 introuvable`, `409` (`seance_terminee`, `seance_annulee`, `places_insuffisantes`),
-`422` (`motif_obligatoire`, `donnees_invalides`).
+**Erreurs** : `404 introuvable`, `409` (`seance_terminee`, `seance_annulee`, `places_insuffisantes`,
+`theme_deja_utilise`), `422` (`motif_obligatoire`, `donnees_invalides`).
 
 **Limites connues**
 
@@ -313,7 +319,7 @@ flowchart LR
   P --> T[Le Bureau accepte ou écarte]
   T --> V[Lancer le vote : ferme les propositions]
   V --> G[Thème gagnant]
-  G --> S[Créer la séance, préremplie]
+  G --> S[Créer la séance avec ce thème]
 ```
 
 À retenir : le Bureau trie, les membres votent, et une égalité revient au Bureau.
@@ -323,13 +329,14 @@ flowchart LR
 - **Décision** : `{"decision": "approved"}` ou `{"decision": "rejected", "reason": "..."}`. Elle peut
   changer, sauf pendant un vote sur ce thème. La raison d'un refus est gardée dans `review_notes`, que l'EM
   renvoie à la personne qui a proposé.
-- **Vote** : `{"theme_ids": [...]}`, de 2 à 20 thèmes acceptés, aux titres différents. Il crée un sondage
+- **Vote** : `{"theme_ids": [...]}`, de 2 à 20 thèmes acceptés, sans séance, aux titres différents. Il crée un sondage
   anonyme d'une semaine pour tous les membres, à plusieurs choix, totaux cachés aux membres jusqu'à la fin.
   Un seul vote à la fois. Il se clôt par `POST /sondages/{id}/cloture`.
 - **Lien** : `bureau.theme_votes` et `bureau.theme_vote_options`, écrits avec le sondage. Aucun titre ne sert
   à reconnaître un vote ou un gagnant.
 - **`winner_ids`** : vide pendant le vote et si personne n'a voté ; plusieurs en cas d'égalité.
-- **Créer la séance** : le formulaire des séances, prérempli. Il demande en plus `seances.seances`.
+- **Créer la séance** : le formulaire des séances, avec `winning_theme_id`. Il demande en plus
+  `seances.seances`. Une seule séance non annulée par thème.
 - **`session_count`** : séances non annulées dont le champ `theme` porte ce titre. `sessions.theme` est un
   texte : renommer un thème ou une séance casse ce compte, pas le vote.
 - **Aucun mail** : [README, « Mails suspendus »](../../README.md#mails-suspendus).
