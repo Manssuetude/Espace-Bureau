@@ -1,0 +1,26 @@
+name: Déployer la dev
+
+# À la main seulement, en fin de série : gh workflow run deploy-dev.yml --ref develop
+# Le Deploy Hook construit toujours le dernier commit de develop, quelle que soit la branche choisie ici.
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency: deploy-dev
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Appeler le Deploy Hook
+        env:
+          HOOK: ${{ secrets.VERCEL_DEPLOY_HOOK_DEV }}
+        run: |
+          if [ -z "$HOOK" ]; then
+            echo "::error::Secret VERCEL_DEPLOY_HOOK_DEV absent : voir README, « Déployer la dev »."
+            exit 1
+          fi
+          curl -fsS -o /dev/null --max-time 30 -X POST "$HOOK"
+          echo "Déploiement demandé. Son résultat s'affiche dans Vercel > Deployments."
