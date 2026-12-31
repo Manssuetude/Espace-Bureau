@@ -287,9 +287,17 @@ def test_quota_du_jour_garde_une_reserve_de_connexion(world: World, engine, monk
 
     monkeypatch.setattr(database, "engine", engine)
     with engine.begin() as db:
-        db.execute(text("update public.email_daily_counters set sent = 0 where day = bureau.today_paris()"))
+        db.execute(
+            text(
+                "insert into public.email_daily_counters (day, sent, received) values (bureau.today_paris(), 0, 0) "
+                "on conflict (day) do update set sent = 0, received = 0"
+            )
+        )
     assert emails_left_today() == 80
-    count_sent_email(75)
+    count_sent_email(70)
+    # Les mails reçus comptent aussi dans le quota de Resend.
+    with engine.begin() as db:
+        db.execute(text("update public.email_daily_counters set received = 5 where day = bureau.today_paris()"))
     assert emails_left_today() == 5
     count_sent_email(10)
     assert emails_left_today() == 0
