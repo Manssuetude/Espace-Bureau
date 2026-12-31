@@ -4,6 +4,7 @@ import { ChangeModal } from "@/app/pages/roles/ChangeModal";
 import { fullName } from "@/app/pages/roles/labels";
 import { Banner, Button, Checkbox, Select, TextArea, TextField } from "@/components/common";
 import type { CommissionDetail, TeamMember } from "@/modules/seances/commissions";
+import type { MemberSearchItem } from "@/modules/secretariat/api";
 import { SEARCH_MIN_LENGTH, useMemberSearch } from "@/modules/secretariat/hooks";
 import { apiErrorMessage } from "@/modules/socle/api";
 
@@ -15,6 +16,28 @@ interface ModalProps {
 interface Chosen {
   id: string;
   name: string;
+}
+
+function MembersFound({ members, onPick }: { members: MemberSearchItem[]; onPick: (member: Chosen) => void }) {
+  return (
+    <ul
+      aria-label="Personnes trouvées"
+      className="mt-2 max-h-56 divide-y divide-ui-border overflow-y-auto rounded-ui border border-ui-border"
+    >
+      {members.length === 0 && <li className="p-3 text-ui-text-muted">Aucun membre actif trouvé.</li>}
+      {members.map((member) => (
+        <li key={member.id}>
+          <button
+            type="button"
+            onClick={() => onPick({ id: member.id, name: fullName(member) })}
+            className="block min-h-target w-full px-3 py-2 text-left hover:bg-ui-surface-muted focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ui-primary/40"
+          >
+            {fullName(member)}
+          </button>
+        </li>
+      ))}
+    </ul>
+  );
 }
 
 /** Choisir un membre actif sans quitter le formulaire. */
@@ -63,23 +86,7 @@ function MemberField({
         </Banner>
       )}
       {text.trim().length >= SEARCH_MIN_LENGTH && search.data && (
-        <ul
-          aria-label="Personnes trouvées"
-          className="mt-2 max-h-56 divide-y divide-ui-border overflow-y-auto rounded-ui border border-ui-border"
-        >
-          {search.data.items.length === 0 && <li className="p-3 text-ui-text-muted">Aucun membre actif trouvé.</li>}
-          {search.data.items.map((member) => (
-            <li key={member.id}>
-              <button
-                type="button"
-                onClick={() => onChange({ id: member.id, name: fullName(member) })}
-                className="block min-h-target w-full px-3 py-2 text-left hover:bg-ui-surface-muted focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ui-primary/40"
-              >
-                {fullName(member)}
-              </button>
-            </li>
-          ))}
-        </ul>
+        <MembersFound members={search.data.items} onPick={onChange} />
       )}
     </div>
   );
@@ -151,6 +158,32 @@ export function CreateCommissionModal({
   );
 }
 
+const linkError = (value: string) =>
+  value.trim() && !value.trim().startsWith("https://") ? "Le lien doit commencer par https://." : undefined;
+
+function LinkField({
+  label,
+  value,
+  onChange,
+  checked,
+}: {
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  checked: boolean;
+}) {
+  return (
+    <TextField
+      type="url"
+      label={label}
+      maxLength={500}
+      value={value}
+      onChange={(event) => onChange(event.target.value)}
+      error={checked ? linkError(value) : undefined}
+    />
+  );
+}
+
 export function SettingsModal({ commission, onClose }: ModalProps) {
   const [name, setName] = useState(commission.name);
   const [applicationsOpen, setApplicationsOpen] = useState(commission.applications_open);
@@ -158,8 +191,6 @@ export function SettingsModal({ commission, onClose }: ModalProps) {
   const [drive, setDrive] = useState(commission.settings?.drive_url ?? "");
   const [group, setGroup] = useState(commission.settings?.google_group_email ?? "");
   const [checked, setChecked] = useState(false);
-  const linkError = (value: string) =>
-    value.trim() && !value.trim().startsWith("https://") ? "Le lien doit commencer par https://." : undefined;
   return (
     <ChangeModal
       title="Modifier la commission"
@@ -188,22 +219,8 @@ export function SettingsModal({ commission, onClose }: ModalProps) {
         checked={applicationsOpen}
         onChange={(event) => setApplicationsOpen(event.target.checked)}
       />
-      <TextField
-        type="url"
-        label="Lien WhatsApp"
-        maxLength={500}
-        value={whatsapp}
-        onChange={(event) => setWhatsapp(event.target.value)}
-        error={checked ? linkError(whatsapp) : undefined}
-      />
-      <TextField
-        type="url"
-        label="Lien Drive"
-        maxLength={500}
-        value={drive}
-        onChange={(event) => setDrive(event.target.value)}
-        error={checked ? linkError(drive) : undefined}
-      />
+      <LinkField label="Lien WhatsApp" value={whatsapp} onChange={setWhatsapp} checked={checked} />
+      <LinkField label="Lien Drive" value={drive} onChange={setDrive} checked={checked} />
       <TextField
         type="email"
         label="Groupe Google"
