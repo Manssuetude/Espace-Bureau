@@ -242,8 +242,8 @@ filtre sur le service `api`) :
 - Page HTML au lieu du JSON : la réécriture `/api/(.*)` n'est pas appliquée. Vérifier que le
   projet est bien en Framework Services (étape 7).
 
-Les autres branches poussées sur GitHub ne devraient pas être construites (Ignored Build Step, voir
-ci-dessous). Constaté le 30/12/2026 : elles le sont encore, chacune sur sa propre adresse Preview.
+Les autres branches et les PR ne créent aucun déploiement : `git.deploymentEnabled` dans
+`vercel.json` n'autorise que `develop` et `main` (limite de 100 déploiements par jour).
 Seule `develop` est la dev.
 
 **Déploiements limités à `develop` et `main`** : réglé dans le tableau de bord, pas avec
@@ -272,10 +272,10 @@ Router affiche l'écran. En mode Services, deux étages de règles dans [`vercel
 Ne pas remettre le repli à la racine avec `"path": "/index.html"` : en ligne, les adresses profondes
 répondaient 404 (constaté le 30/12/2026). Un `web/vercel.json` n'est pas nécessaire. Le test
 `web/tests/vercelRouting.test.ts` vérifie les règles, mais seul un vrai déploiement prouve qu'elles
-marchent. Sur l'adresse Preview de la branche (commentaire de Vercel dans la PR) :
+marchent. Une branche n'a pas de Preview : vérifier sur la dev, après la fusion dans `develop` :
 
 ```bash
-B=https://espace-bureau-git-<branche>-manssuetude.vercel.app
+B=https://espace-bureau-dusky.vercel.app
 for p in /connexion /dev/composants /api/v1/health /assets/inexistant.js; do
   curl -s -o /dev/null -w "%{http_code} %{content_type} $p\n" "$B$p"
 done
