@@ -130,7 +130,7 @@ flowchart LR
 
 **À retenir :** seulement deux environnements, pas de préprod (voir
 [décision 0009](decisions/0009-pas-de-preprod.md)). La base de dev est partagée avec l'Espace
-Membre : une migration y est appliquée par son auteur après la fusion dans `develop`. Les crons
+Membre : une migration y est appliquée par Wilfried avant la fusion de sa PR. Les crons
 Vercel ne sont actifs qu'en prod ; `/api/v1/cron/tick` exige toujours `CRON_SECRET`, et en dev
 les tâches se lancent à la main ([décision 0016](decisions/0016-taches-planifiees.md)).
 Un seul projet Vercel, `espace-bureau`, en mode Services : le front et l'API partagent la même
