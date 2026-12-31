@@ -9,18 +9,21 @@ from sqlalchemy.orm import Session
 
 from app.core.errors import ApiError
 from app.core.security import CurrentUser, right_missing
+from app.modules.socle.parametres_kinds import (
+    Amount,
+    Choice,
+    Integer,
+    InvalidValueError,
+    Links,
+    OptionList,
+    Text,
+)
 from app.modules.socle.parametres_registry import (
     GENERAL,
     SETTINGS,
     TABS,
     TYPES_SEANCE,
-    Amount,
-    Choice,
-    Integer,
-    InvalidValueError,
-    OptionList,
     Setting,
-    Text,
     allows,
     visible_tabs,
 )
@@ -60,7 +63,7 @@ def _read(setting: Setting, stored: StoredSetting | None, user: CurrentUser) -> 
         type=kind.type,
         min=kind.min if isinstance(kind, Integer | Amount) else None,
         max=kind.max if isinstance(kind, Integer | Amount) else None,
-        max_length=kind.max_length if isinstance(kind, Text | OptionList) else None,
+        max_length=kind.max_length if isinstance(kind, Text | OptionList | Links) else None,
         options=[ChoiceOptionRead(value=value, label=label) for value, label in kind.options.items()]
         if isinstance(kind, Choice)
         else None,

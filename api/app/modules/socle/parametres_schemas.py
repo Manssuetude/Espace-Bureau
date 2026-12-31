@@ -19,19 +19,24 @@ class ListItemRead(BaseModel):
     active: bool
 
 
+class LinkItemRead(BaseModel):
+    title: str
+    url: str
+
+
 class SettingRead(BaseModel):
     key: str
     label: str
     help: str
     pending: str | None
-    type: Literal["integer", "amount", "text", "flag", "choice", "list"]
+    type: Literal["integer", "amount", "text", "flag", "choice", "list", "links"]
     # Bornes, selon le type. `amount` : valeur et bornes en centimes entiers.
     min: int | None = None
     max: int | None = None
     max_length: int | None = None
     options: list[ChoiceOptionRead] | None = None
-    value: int | str | bool | list[ListItemRead]
-    default: int | str | bool | list[ListItemRead]
+    value: int | str | bool | list[ListItemRead] | list[LinkItemRead]
+    default: int | str | bool | list[ListItemRead] | list[LinkItemRead]
     can_edit: bool
     # Vides tant que personne n'a modifié la valeur.
     updated_at: datetime | None

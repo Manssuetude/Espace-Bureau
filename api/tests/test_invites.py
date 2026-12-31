@@ -9,8 +9,8 @@ from app.core.config import get_settings
 from app.core.database import get_db
 from app.core.security import CurrentUser, Right, get_current_user
 from app.main import app
-from app.modules.integration import mails, routes
-from app.modules.integration.services import Welcome
+from app.modules.integration import routes
+from app.modules.integration.welcome_mails import WelcomeText, welcome_mail
 
 ID = "00000000-0000-4000-8000-0000000000f1"
 ONE = f"/invites/{ID}"
@@ -59,8 +59,32 @@ def test_acces(method: str, path: str, rights: tuple[Right, ...]):
     assert call(method, path) == (403, "droit_insuffisant")
 
 
-def test_mail_de_bienvenue_echappe_le_nom(monkeypatch):
+def test_mail_de_bienvenue_remplit_les_champs_et_echappe(monkeypatch):
     monkeypatch.setattr(get_settings(), "em_base_url", "https://em.example.test/")
-    mail = mails.welcome_mail(Welcome(UUID(int=1), "fictif@example.test", "Fictif <b>"))
-    assert "https://em.example.test\n" in mail.text
-    assert "Fictif &lt;b&gt;" in mail.html and "<b>" not in mail.html
+    documents = [{"title": "Charte <i>", "url": "https://drive.google.com/x?a=1&b=2"}]
+    text = WelcomeText("Bienvenue, [prénom]", "Bonjour [prénom] : [lien Espace Membre]", documents)
+    mail = welcome_mail("fictif@example.test", "Fictif <b>\n[lien Espace Membre]", text)
+    assert mail.subject == "Bienvenue, Fictif <b> [lien Espace Membre]"
+    assert ": https://em.example.test\n" in mail.text
+    assert "- Charte <i> : https://drive.google.com/x?a=1&b=2" in mail.text
+    assert "Fictif &lt;b&gt;" in mail.html and "<b>" not in mail.html and "<i>" not in mail.html
+    assert 'href="https://drive.google.com/x?a=1&amp;b=2"' in mail.html
+
+
+PREVIEW = {"subject": "Bonjour [Prenom]", "body": "Texte fictif", "documents": []}
+
+
+def preview(body: dict):
+    return TestClient(app).post("/api/v1/mails-accueil/apercu", json=body)
+
+
+def test_apercu_reserve_a_qui_modifie_les_textes():
+    assert preview(PREVIEW).status_code == 401
+    sign_in((READ, OTHER, LIFT))
+    assert preview(PREVIEW).status_code == 403
+    sign_in((DECIDE,))
+    shown = preview(PREVIEW).json()
+    assert shown["subject"] == "Bonjour Camille"
+    assert "Texte fictif" in shown["html"] and "data:image/png;base64," in shown["html"] and "cid:" not in shown["html"]
+    refused = preview({**PREVIEW, "body": "Le [montant]"})
+    assert refused.status_code == 422 and "[montant]" in refused.json()["message"]

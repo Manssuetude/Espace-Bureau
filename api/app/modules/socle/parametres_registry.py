@@ -7,13 +7,12 @@ les contrôles et le libellé du journal en découlent. Un paramètre lu par l'E
 Ne jamais y mettre un secret (variables d'environnement) ni une donnée personnelle.
 """
 
-import re
-import unicodedata
 from collections.abc import Iterable, Mapping
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from typing import Any
 
 from app.core.security import CurrentUser
+from app.modules.socle.parametres_kinds import Amount, Integer, Kind, Links, OptionList, Template, Text
 
 GENERAL = "general"
 # Onglets, dans l'ordre de l'écran.
@@ -27,147 +26,6 @@ TABS: Mapping[str, str] = {
     "engagement": "Engagement",
     "projets": "Projets",
 }
-
-
-class InvalidValueError(ValueError):
-    """Le message s'affiche tel quel, après le libellé du paramètre."""
-
-
-@dataclass(frozen=True)
-class Integer:
-    min: int
-    max: int
-    type: str = field(default="integer", init=False)
-
-    def check(self, value: Any) -> int:
-        # bool est un int en Python : true n'est pas un nombre.
-        if isinstance(value, bool) or not isinstance(value, int) or not self.min <= value <= self.max:
-            raise InvalidValueError(f"un nombre entier de {self.min} à {self.max} est attendu.")
-        return value
-
-    def show(self, value: Any) -> str:
-        return str(value)
-
-
-def show_euros(cents: int) -> str:
-    """12345 devient « 123,45 € », avec des entiers seulement."""
-    units, rest = divmod(cents, 100)
-    return f"{units:,}".replace(",", " ") + f",{rest:02} €"
-
-
-@dataclass(frozen=True)
-class Amount:
-    """Montant en centimes entiers. Pour un calcul : `from_stripe_cents` donne le Decimal en euros."""
-
-    min: int
-    max: int
-    type: str = field(default="amount", init=False)
-
-    def check(self, value: Any) -> int:
-        if isinstance(value, bool) or not isinstance(value, int) or not self.min <= value <= self.max:
-            raise InvalidValueError(f"un montant de {show_euros(self.min)} à {show_euros(self.max)} est attendu.")
-        return value
-
-    def show(self, value: Any) -> str:
-        return show_euros(value) if isinstance(value, int) else str(value)
-
-
-@dataclass(frozen=True)
-class Text:
-    max_length: int
-    type: str = field(default="text", init=False)
-
-    def check(self, value: Any) -> str:
-        if not isinstance(value, str):
-            raise InvalidValueError("un texte est attendu.")
-        cleaned = value.replace("\r\n", "\n").strip()
-        if not 1 <= len(cleaned) <= self.max_length:
-            raise InvalidValueError(f"un texte de 1 à {self.max_length} caractères est attendu.")
-        # Caractères de contrôle et demi-codes Unicode : refusés par jsonb.
-        if any(char != "\n" and unicodedata.category(char) in ("Cc", "Cs") for char in cleaned):
-            raise InvalidValueError("ce texte contient un caractère invisible non autorisé.")
-        return cleaned
-
-    def show(self, value: Any) -> str:
-        return str(value)
-
-
-@dataclass(frozen=True)
-class Flag:
-    type: str = field(default="flag", init=False)
-
-    def check(self, value: Any) -> bool:
-        if not isinstance(value, bool):
-            raise InvalidValueError("oui ou non est attendu.")
-        return value
-
-    def show(self, value: Any) -> str:
-        return "Oui" if value is True else "Non"
-
-
-@dataclass(frozen=True)
-class Choice:
-    options: Mapping[str, str]
-    type: str = field(default="choice", init=False)
-
-    def check(self, value: Any) -> str:
-        if not isinstance(value, str) or value not in self.options:
-            raise InvalidValueError("choisis une des valeurs proposées.")
-        return value
-
-    def show(self, value: Any) -> str:
-        return self.options.get(str(value), str(value))
-
-
-def _new_code(label: str, taken: set[str]) -> str:
-    """« Atelier d'été » devient `atelier_d_ete`. Le code ne change plus, même si le libellé change."""
-    plain = unicodedata.normalize("NFKD", label).encode("ascii", "ignore").decode().lower()
-    base = re.sub(r"[^a-z0-9]+", "_", plain).strip("_")[:40] or "type"
-    code, number = base, 2
-    while code in taken:
-        code, number = f"{base}_{number}", number + 1
-    return code
-
-
-@dataclass(frozen=True)
-class OptionList:
-    """Liste modifiable de valeurs, chacune avec un code fixe, un libellé et un état. Sans code : une nouvelle."""
-
-    max_items: int = 20
-    max_length: int = 50
-    type: str = field(default="list", init=False)
-
-    def check(self, value: Any) -> list[dict[str, Any]]:
-        if not isinstance(value, list) or not 1 <= len(value) <= self.max_items:
-            raise InvalidValueError(f"une liste de 1 à {self.max_items} éléments est attendue.")
-        if any(not isinstance(item, dict) or not isinstance(item.get("active"), bool) for item in value):
-            raise InvalidValueError("chaque élément a un nom et un état.")
-        labels = []
-        for item in value:
-            raw = item.get("label")
-            labels.append(Text(self.max_length).check(" ".join(raw.split()) if isinstance(raw, str) else raw))
-        if len({label.casefold() for label in labels}) < len(labels):
-            raise InvalidValueError("deux éléments ont le même nom.")
-        if not any(item["active"] for item in value):
-            raise InvalidValueError("garde au moins un élément actif.")
-        codes = [item["value"] for item in value if item.get("value") is not None]
-        if any(not isinstance(code, str) or not re.fullmatch(r"[a-z0-9_]{1,50}", code) for code in codes):
-            raise InvalidValueError("un code n'est pas valable.")
-        taken = set(codes)
-        if len(taken) < len(codes):
-            raise InvalidValueError("deux éléments ont le même code.")
-        cleaned = []
-        for item, label in zip(value, labels, strict=True):
-            code = item.get("value") or _new_code(label, taken)
-            taken.add(code)
-            cleaned.append({"value": code, "label": label, "active": item["active"]})
-        return cleaned
-
-    def show(self, value: Any) -> str:
-        return ", ".join(item["label"] + ("" if item["active"] else " (désactivé)") for item in value)
-
-
-Kind = Integer | Amount | Text | Flag | Choice | OptionList
 
 
 @dataclass(frozen=True)
@@ -276,6 +134,78 @@ RAPPEL_INVITES = Setting(
     "notifications, seulement quand un nouvel invité dépasse ce délai.",
 )
 
+# Textes d'après le chapitre 5 des cahiers des charges (EB-041).
+FIELDS_HELP = "[prénom] et [lien Espace Membre] sont remplis à l'envoi."
+MAIL1_WHEN = "Mail n°1, envoyé quand l'Intégration valide un invité."
+MAIL2_WHEN = "Mail n°2, envoyé quand le nouveau membre confirme son adhésion dans l'Espace Membre."
+MAIL2_PENDING = "Sans effet pour l'instant : l'Espace Membre n'envoie pas encore ce mail."
+MAIL1_OBJET = Setting(
+    "integration",
+    "mail_validation_objet",
+    "Mail de validation : objet",
+    Template(150, one_line=True),
+    "Bienvenue chez Manssuétude, [prénom]",
+    part="invitations",
+    help=f"{MAIL1_WHEN} {FIELDS_HELP}",
+)
+MAIL1_TEXTE = Setting(
+    "integration",
+    "mail_validation_texte",
+    "Mail de validation : texte",
+    Template(5000),
+    "Bonjour [prénom],\n\n"
+    "Ta candidature est acceptée : tu as maintenant accès à tout l'Espace Membre.\n\n"
+    "Connecte-toi avec la même adresse mail pour confirmer ton adhésion et compléter ton profil.",
+    part="invitations",
+    help=f"Suivi du bouton « Accéder à mon Espace Membre ». {FIELDS_HELP}",
+)
+MAIL1_DOCUMENTS = Setting(
+    "integration",
+    "mail_validation_documents",
+    "Mail de validation : documents",
+    Links(),
+    [],
+    part="invitations",
+    help="Liens Google Drive affichés sous le texte. Vérifie qu'une personne extérieure peut les ouvrir.",
+)
+MAIL2_OBJET = Setting(
+    "integration",
+    "mail_premiers_pas_objet",
+    "Mail des premiers pas : objet",
+    Template(150, one_line=True),
+    "Tes premiers pas chez Manssuétude",
+    part="invitations",
+    help=f"{MAIL2_WHEN} {FIELDS_HELP}",
+    pending=MAIL2_PENDING,
+)
+MAIL2_TEXTE = Setting(
+    "integration",
+    "mail_premiers_pas_texte",
+    "Mail des premiers pas : texte",
+    Template(5000),
+    "Bonjour [prénom],\n\n"
+    "Ton adhésion est confirmée. Voici l'essentiel pour bien démarrer.\n\n"
+    "Les règles de l'association : ta présence régulière aux séances est attendue.\n\n"
+    "La cotisation : elle démarre le mois où tu deviens membre et se règle au plus tard le 5 du mois. "
+    "Son montant dépend de ton statut.\n\n"
+    "Les commissions : choisis celle qui t'intéresse et candidate depuis l'Espace Membre.\n\n"
+    "Tu y trouves aussi les espaces de discussion, les ressources et le calendrier : [lien Espace Membre]\n\n"
+    "Une question ? Contacte la commission Intégration.",
+    part="invitations",
+    help=FIELDS_HELP,
+    pending=MAIL2_PENDING,
+)
+MAIL2_DOCUMENTS = Setting(
+    "integration",
+    "mail_premiers_pas_documents",
+    "Mail des premiers pas : documents",
+    Links(),
+    [],
+    part="invitations",
+    help="Liens Google Drive affichés sous le texte. Vérifie que le nouveau membre peut les ouvrir.",
+    pending=MAIL2_PENDING,
+)
+
 SETTINGS_LIST = (
     PLACES_PAR_DEFAUT,
     TYPES_SEANCE,
@@ -285,6 +215,12 @@ SETTINGS_LIST = (
     RAPPEL_CANDIDATURE_BUREAU,
     TEXTE_REFUS_CANDIDATURE,
     RAPPEL_INVITES,
+    MAIL1_OBJET,
+    MAIL1_TEXTE,
+    MAIL1_DOCUMENTS,
+    MAIL2_OBJET,
+    MAIL2_TEXTE,
+    MAIL2_DOCUMENTS,
     Setting(
         "seances",
         "message_seance_complete",
