@@ -205,12 +205,9 @@ Un push ou une fusion sur `develop` ne déploie pas : le compte Vercel est limit
 par jour, tous projets compris. La dev se déploie **à la fin d'une série**
 ([`CONTRIBUTING.md`](CONTRIBUTING.md) §3), ou quand Wilfried le demande, avec un Deploy Hook.
 
-**Déployer la dev**, une fois la CI de `develop` verte :
-
-```bash
-gh workflow run deploy-dev.yml --ref develop
-gh run watch   # choisir « Déployer la dev »
-```
+**Déployer la dev** : mettre `[deploy]` dans le titre de la PR fusionnée dans `develop`, ou lancer
+`gh workflow run deploy-dev.yml --ref develop`. Seule la PR de fin de série porte `[deploy]`. Suivre avec
+`gh run watch`. Sans `[deploy]`, le workflow apparaît « Skipped » : c'est normal.
 
 Le workflow [`deploy-dev.yml`](.github/workflows/deploy-dev.yml) ne fait que demander le déploiement : vert,
 il ne prouve pas que le build a réussi. Vérifier dans Vercel > Deployments que le nouveau déploiement est

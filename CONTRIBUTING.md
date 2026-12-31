@@ -53,7 +53,7 @@ docs(COM-008): add CONTRIBUTING.md
 
 ## 3. Pull requests
 
-- **Une PR de tâche vise la branche de sa série** (`serie/<nom-court>`), une PR par tâche. À la fin de la série, une seule PR de `serie/<nom-court>` vers `develop`, puis un seul déploiement de la dev : le compte Vercel est limité à 100 déploiements par jour.
+- **Une PR de tâche vise la branche de sa série** (`serie/<nom-court>`), une PR par tâche. À la fin de la série, une seule PR de `serie/<nom-court>` vers `develop`, avec `[deploy]` dans son titre, ce qui déploie la dev une seule fois : le compte Vercel est limité à 100 déploiements par jour.
 - **Une migration à appliquer bloque sa PR** jusqu'à l'accord de Wilfried.
 - Seule la livraison `develop` → `main` vise `main`. Elle est faite par Wilfried le jour de la mise en production.
 - Le modèle [`.github/pull_request_template.md`](.github/pull_request_template.md) est rempli : tâche du backlog, ce qui change, comment c'est testé, migration oui ou non, captures si un écran change.
