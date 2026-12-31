@@ -40,6 +40,7 @@ GUESTS = """
 class GuestRow:
     id: UUID
     email: str
+    first_name: str
     name: str
     is_refused: bool
     remaining: int
@@ -152,7 +153,7 @@ class GuestsRepository:
         if row is None:
             return None
         name = f"{row['first_name']} {row['last_name']}".strip()
-        return GuestRow(guest_id, row["email"], name, row["state"] == "refused", row["remaining"])
+        return GuestRow(guest_id, row["email"], row["first_name"], name, row["state"] == "refused", row["remaining"])
 
     def make_member(self, guest_id: UUID) -> None:
         self.db.execute(

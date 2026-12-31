@@ -157,3 +157,22 @@ Tâche quotidienne `rappel_invites` du cron commun (COM-015).
 
 **Erreurs de `POST /site/demandes`** : `401 secret_invalide` (absent, faux ou non configuré), `422`
 (`donnees_invalides`, `adresse_invalide`), `429 plafond_atteint` (50 nouvelles demandes en 24 heures).
+
+---
+
+## Mails d'accueil (EB-040, EB-041)
+
+| Mail              | Envoyé par | Quand                                       | Paramètres (`integration`)                        |
+| ----------------- | ---------- | ------------------------------------------- | ------------------------------------------------- |
+| n°1, validation   | EB         | « Valider comme membre »                    | `mail_validation_objet`, `_texte`, `_documents`   |
+| n°2, premiers pas | EM         | La personne confirme son adhésion dans l'EM | `mail_premiers_pas_objet`, `_texte`, `_documents` |
+
+- **Réglage** : Paramètres > Intégration, droit `integration.invitations`, raison obligatoire.
+- **Champs** : `[prénom]` et `[lien Espace Membre]`, remplis à l'envoi. « [Prenom] » est corrigé à l'enregistrement, un
+  autre texte entre crochets est refusé.
+- **Documents** : dix liens Google Drive au plus, affichés sous le texte. Rien n'est joint au mail.
+- **Validation** : la personne garde sa fiche, avec `member_since` au jour de la validation.
+
+`POST /mails-accueil/apercu` (modification sur `integration.invitations`) reçoit `subject`, `body` et `documents`, et
+renvoie `subject` et `html` avec un prénom fictif. Rien n'est enregistré ni envoyé. L'écran affiche le HTML dans un
+cadre isolé.

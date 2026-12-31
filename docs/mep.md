@@ -29,6 +29,7 @@ L'ordre des migrations est dans le [README](../README.md#migrations).
 | 2   | Donner leur capacité à Activités, Ressources, Production et Vie Asso                                                                                         | Fiche de la commission, Capacités | Oui                              |
 | 3   | Donner les rôles Responsable Intégration, Responsable Vie Asso, Responsable Projet, Responsable Communication Digitale, et Admin pour le responsable Process | Rôles et droits                   | Oui                              |
 | 4   | Nommer un responsable pour Partenariats et pour Projet, puis donner à ce dernier le rôle Responsable Projet                                                  | Fiche de la commission, Équipe    | Projet : oui. Partenariats : non |
+| 5   | Relire les textes des deux mails d'accueil et y ajouter les documents (EB-041)                                                                               | Paramètres, Intégration           | Non                              |
 
 Les deux personnes à nommer au point 4 en production sont décidées (Wilfried, 31/12/2026). Leurs noms ne
 sont pas écrits ici : ce dépôt est public.

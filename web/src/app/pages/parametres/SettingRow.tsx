@@ -1,8 +1,9 @@
+import { LinksField } from "@/app/pages/parametres/LinksField";
 import { ListField } from "@/app/pages/parametres/ListField";
-import { boundsText, type Draft, MAX_ITEMS, showValue, toDraft } from "@/app/pages/parametres/values";
+import { boundsText, type Draft, MAX_ITEMS, MAX_LINKS, showValue, toDraft } from "@/app/pages/parametres/values";
 import { formatMoment } from "@/app/pages/roles/labels";
 import { Button, Checkbox, Select, TextArea, TextField } from "@/components/common";
-import type { Setting } from "@/modules/socle/parametres";
+import type { LinkItem, ListItem, Setting } from "@/modules/socle/parametres";
 
 interface SettingRowProps {
   setting: Setting;
@@ -15,7 +16,12 @@ function SettingField({ setting, draft, error, onChange }: SettingRowProps) {
   const { label } = setting;
   const hint = [setting.help, boundsText(setting)].filter(Boolean).join(" ");
   if (Array.isArray(draft)) {
-    return <ListField label={label} hint={hint} error={error} items={draft} max={MAX_ITEMS} onChange={onChange} />;
+    const list = { label, hint, error, onChange };
+    return setting.type === "links" ? (
+      <LinksField {...list} items={draft as LinkItem[]} max={MAX_LINKS} />
+    ) : (
+      <ListField {...list} items={draft as ListItem[]} max={MAX_ITEMS} />
+    );
   }
   if (typeof draft === "boolean") {
     return <Checkbox label={label} hint={hint} checked={draft} onChange={(event) => onChange(event.target.checked)} />;
@@ -35,7 +41,13 @@ function SettingField({ setting, draft, error, onChange }: SettingRowProps) {
       />
     );
   }
-  return <TextArea {...shared} rows={3} onChange={(event) => onChange(event.target.value)} />;
+  return (
+    <TextArea
+      {...shared}
+      rows={(setting.max_length ?? 0) > 1000 ? 12 : 3}
+      onChange={(event) => onChange(event.target.value)}
+    />
+  );
 }
 
 /** Un paramètre : champ à modifier, ou simple valeur sans le droit de modification. */
@@ -59,7 +71,7 @@ export function SettingRow(props: SettingRowProps) {
             ? `Modifié le ${formatMoment(setting.updated_at)} par ${setting.updated_by_name}`
             : "Jamais modifié"}
         </span>
-        {setting.can_edit && setting.type !== "list" && draft !== toDraft(setting, setting.default) && (
+        {setting.can_edit && !Array.isArray(draft) && draft !== toDraft(setting, setting.default) && (
           <Button
             variant="ghost"
             size="sm"

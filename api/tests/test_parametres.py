@@ -9,19 +9,18 @@ from app.core.database import get_db
 from app.core.security import CurrentUser, Right, get_current_user
 from app.main import app
 from app.modules.socle import parametres_registry
-from app.modules.socle.parametres_registry import (
-    SETTINGS,
+from app.modules.socle.parametres_kinds import (
     Amount,
     Choice,
     Flag,
     Integer,
     InvalidValueError,
+    Links,
     OptionList,
-    Setting,
+    Template,
     Text,
-    build,
-    visible_tabs,
 )
+from app.modules.socle.parametres_registry import SETTINGS, Setting, build, visible_tabs
 from app.modules.socle.parametres_repositories import StoredSetting
 from app.modules.socle.parametres_services import effective_value
 
@@ -67,6 +66,35 @@ def patch(client: TestClient, module: str, values: dict, reason: str = "Test"):
 def test_types_et_bornes(kind, good, bad):
     assert [kind.check(value) for value in good] == good
     for value in bad:
+        with pytest.raises(InvalidValueError):
+            kind.check(value)
+
+
+def test_modele_de_mail_champs_corriges_ou_refuses():
+    kind = Template(100, one_line=True)
+    assert kind.check(" Salut [Prenom],\n[LIEN espace membre] ") == "Salut [prénom], [lien Espace Membre]"
+    assert Template(100).check("a\nb") == "a\nb"
+    for value in ("[nom]", "[montant de la cotisation]", "[]", "x" * 101, ""):
+        with pytest.raises(InvalidValueError):
+            kind.check(value)
+
+
+def test_documents_liens_drive_seulement():
+    kind, url = Links(max_items=2), "https://drive.google.com/file/d/fictif/view"
+    assert kind.check([]) == []
+    assert kind.check([{"title": " Charte  fictive ", "url": f" {url} "}]) == [{"title": "Charte fictive", "url": url}]
+    for bad in (
+        "http://drive.google.com/x",
+        "https://example.test/x",
+        "https://drive.google.com@example.test/x",
+        "https://drive.google.com/a b",
+        "javascript:alert(1)",
+        "",
+        None,
+    ):
+        with pytest.raises(InvalidValueError):
+            kind.check([{"title": "Charte", "url": bad}])
+    for value in (None, "x", ["x"], [{"title": "", "url": url}], [{"title": "A", "url": url}] * 3):
         with pytest.raises(InvalidValueError):
             kind.check(value)
 

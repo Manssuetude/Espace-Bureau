@@ -6,7 +6,8 @@ import pytest
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
-from app.modules.socle.parametres_registry import PLACES_PAR_DEFAUT, SETTINGS, SETTINGS_LIST, Flag, Setting
+from app.modules.socle.parametres_kinds import Flag
+from app.modules.socle.parametres_registry import PLACES_PAR_DEFAUT, SETTINGS, SETTINGS_LIST, Setting
 from app.modules.socle.parametres_services import get_setting
 from tests.db_world import REASON, World, needs_database
 from tests.seances_world import BODY as SESSION

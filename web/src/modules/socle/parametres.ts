@@ -11,7 +11,13 @@ export interface ListItem {
   active: boolean;
 }
 
-export type SettingValue = number | string | boolean | ListItem[];
+/** Document joint à un mail (EB-041) : lien Google Drive. */
+export interface LinkItem {
+  title: string;
+  url: string;
+}
+
+export type SettingValue = number | string | boolean | ListItem[] | LinkItem[];
 
 export interface Setting {
   key: string;
@@ -20,7 +26,7 @@ export interface Setting {
   /** La valeur n'a pas encore d'effet : phrase à montrer. */
   pending: string | null;
   /** `amount` : valeur et bornes en centimes entiers. */
-  type: "integer" | "amount" | "text" | "flag" | "choice" | "list";
+  type: "integer" | "amount" | "text" | "flag" | "choice" | "list" | "links";
   min: number | null;
   max: number | null;
   max_length: number | null;

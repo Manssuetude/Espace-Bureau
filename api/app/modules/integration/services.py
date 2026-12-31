@@ -18,6 +18,7 @@ from app.modules.integration.schemas import (
     GuestSummaryRead,
     InvitationRead,
 )
+from app.modules.integration.welcome_mails import WelcomeText, validation_text
 from app.modules.secretariat.services import SEARCH_LIMIT, clean_query
 from app.modules.socle.notifications_repositories import NotificationRepository, to_em
 from app.modules.socle.roles_repositories import RolesRepository
@@ -35,7 +36,8 @@ class Welcome:
 
     notification_id: UUID
     email: str
-    name: str
+    first_name: str
+    content: WelcomeText
 
 
 def list_guests(repository: GuestsRepository) -> list[GuestSummaryRead]:
@@ -87,6 +89,7 @@ class GuestsService:
     def accept(self, guest_id: UUID) -> Welcome:
         """Même après un refus. La personne garde son compte, ses inscriptions et ses présences."""
         guest, _ = self._begin(INVITATIONS, guest_id, ACCEPTED_REASON)
+        content = validation_text(self.repository.db)
         self.repository.make_member(guest_id)
         self.repository.create_decision(guest_id, "accepted", None, self.actor_id)
         notification_id = self.notifications.create(
@@ -99,7 +102,7 @@ class GuestsService:
             "queued",
         )
         self.roles.commit()
-        return Welcome(notification_id, guest.email, guest.name)
+        return Welcome(notification_id, guest.email, guest.first_name, content)
 
     def refuse(self, guest_id: UUID, reason: str) -> None:
         guest, reason = self._begin(INVITATIONS, guest_id, reason)
