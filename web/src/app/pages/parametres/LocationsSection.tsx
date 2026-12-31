@@ -111,6 +111,50 @@ function actionsFor(location: Location): Action[] {
   return [free ? "delete" : "archive"];
 }
 
+function LocationRow({
+  location,
+  canEdit,
+  onEdit,
+  onAction,
+}: {
+  location: Location;
+  canEdit: boolean;
+  onEdit: () => void;
+  onAction: (action: Action) => void;
+}) {
+  const name = location.name ?? location.address;
+  return (
+    <li className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2 text-sm">
+      <div className="min-w-0 flex-1">
+        <p className="font-semibold">
+          {name} {location.is_archived && <Badge tone="neutral">Archivée</Badge>}
+        </p>
+        {location.name && <p className="text-ui-text-muted">{location.address}</p>}
+        {location.instructions && <p className="whitespace-pre-line text-ui-text-muted">{location.instructions}</p>}
+        <p className="text-ui-text-muted">
+          {usage(location) ? `Utilisée par : ${usage(location)}` : "Jamais utilisée"}
+        </p>
+      </div>
+      {canEdit && (
+        <Button variant="ghost" aria-label={`Modifier ${name}`} onClick={onEdit}>
+          Modifier
+        </Button>
+      )}
+      {canEdit &&
+        actionsFor(location).map((action) => (
+          <Button
+            key={action}
+            variant="ghost"
+            aria-label={`${ACTIONS[action].label} ${name}`}
+            onClick={() => onAction(action)}
+          >
+            {ACTIONS[action].label}
+          </Button>
+        ))}
+    </li>
+  );
+}
+
 /** Salles des séances et des événements (EB-030). */
 export function LocationsSection({ canEdit }: { canEdit: boolean }) {
   const { data, isPending, isError, error, refetch } = useLocations();
@@ -136,41 +180,15 @@ export function LocationsSection({ canEdit }: { canEdit: boolean }) {
       {data?.length === 0 && <p className="text-sm text-ui-text-muted">Aucune salle.</p>}
       {data && data.length > 0 && (
         <ul aria-label="Salles" className="divide-y divide-ui-border rounded-ui border border-ui-border">
-          {data.map((location) => {
-            const name = location.name ?? location.address;
-            return (
-              <li key={location.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2 text-sm">
-                <div className="min-w-0 flex-1">
-                  <p className="font-semibold">
-                    {name} {location.is_archived && <Badge tone="neutral">Archivée</Badge>}
-                  </p>
-                  {location.name && <p className="text-ui-text-muted">{location.address}</p>}
-                  {location.instructions && (
-                    <p className="whitespace-pre-line text-ui-text-muted">{location.instructions}</p>
-                  )}
-                  <p className="text-ui-text-muted">
-                    {usage(location) ? `Utilisée par : ${usage(location)}` : "Jamais utilisée"}
-                  </p>
-                </div>
-                {canEdit && (
-                  <Button variant="ghost" aria-label={`Modifier ${name}`} onClick={() => setOpen(location)}>
-                    Modifier
-                  </Button>
-                )}
-                {canEdit &&
-                  actionsFor(location).map((action) => (
-                    <Button
-                      key={action}
-                      variant="ghost"
-                      aria-label={`${ACTIONS[action].label} ${name}`}
-                      onClick={() => setPending({ location, action })}
-                    >
-                      {ACTIONS[action].label}
-                    </Button>
-                  ))}
-              </li>
-            );
-          })}
+          {data.map((location) => (
+            <LocationRow
+              key={location.id}
+              location={location}
+              canEdit={canEdit}
+              onEdit={() => setOpen(location)}
+              onAction={(action) => setPending({ location, action })}
+            />
+          ))}
         </ul>
       )}
       {open !== null && <LocationModal location={open === "new" ? undefined : open} onClose={() => setOpen(null)} />}

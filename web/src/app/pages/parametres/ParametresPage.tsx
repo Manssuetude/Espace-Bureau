@@ -6,11 +6,63 @@ import { LocationsSection } from "@/app/pages/parametres/LocationsSection";
 import { SettingRow } from "@/app/pages/parametres/SettingRow";
 import { type Draft, parseDraft, sameValue, showValue, toDraft } from "@/app/pages/parametres/values";
 import { ChangeModal } from "@/app/pages/roles/ChangeModal";
-import { Banner, Button, EmptyState, ErrorState, LoadingState, TabPanel, Tabs } from "@/components/common";
+import { SaveBar } from "@/app/pages/roles/SaveBar";
+import { Banner, EmptyState, ErrorState, LoadingState, TabPanel, Tabs } from "@/components/common";
 import { apiErrorMessage, type MyRights } from "@/modules/socle/api";
 import { type Setting, type SettingsTab, useSettings } from "@/modules/socle/parametres";
 
 type Drafts = Record<string, Draft>;
+
+/** Un paramètre, sa saisie en cours et la valeur qu'elle donne. */
+function toRow(setting: Setting, typed: Draft | undefined) {
+  const draft = typed ?? toDraft(setting, setting.value);
+  const parsed = parseDraft(setting, draft);
+  return {
+    setting,
+    draft,
+    error: "error" in parsed ? parsed.error : undefined,
+    value: "value" in parsed ? parsed.value : setting.value,
+  };
+}
+type Row = ReturnType<typeof toRow>;
+
+function SaveModal({
+  module,
+  changed,
+  onClose,
+  onDone,
+}: {
+  module: string;
+  changed: Row[];
+  onClose: () => void;
+  onDone: () => void;
+}) {
+  return (
+    <ChangeModal
+      title="Enregistrer les paramètres"
+      submitLabel="Enregistrer"
+      change={() => ({
+        method: "patch",
+        path: `/parametres/${module}`,
+        body: { values: Object.fromEntries(changed.map((row) => [row.setting.key, row.value])) },
+      })}
+      onClose={onClose}
+      onDone={onDone}
+    >
+      <ul aria-label="Paramètres modifiés" className="space-y-3">
+        {changed.map(({ setting, value }) => (
+          <li key={setting.key} className="break-words">
+            <p className="font-semibold">{setting.label}</p>
+            <p className="whitespace-pre-line text-sm text-ui-text-muted">
+              Avant : {showValue(setting, setting.value)}
+            </p>
+            <p className="whitespace-pre-line text-sm">Après : {showValue(setting, value)}</p>
+          </li>
+        ))}
+      </ul>
+    </ChangeModal>
+  );
+}
 
 function SettingsForm({
   tab,
@@ -22,16 +74,7 @@ function SettingsForm({
   setDrafts: (drafts: Drafts) => void;
 }) {
   const [saving, setSaving] = useState(false);
-  const rows = tab.settings.map((setting) => {
-    const draft = drafts[setting.key] ?? toDraft(setting, setting.value);
-    const parsed = parseDraft(setting, draft);
-    return {
-      setting,
-      draft,
-      error: "error" in parsed ? parsed.error : undefined,
-      value: "value" in parsed ? parsed.value : setting.value,
-    };
-  });
+  const rows = tab.settings.map((setting) => toRow(setting, drafts[setting.key]));
   const invalid = rows.some((row) => row.setting.can_edit && row.error);
   const changed = rows.filter((row) => row.setting.can_edit && (row.error || !sameValue(row.value, row.setting.value)));
   const set = (setting: Setting, draft: Draft) => setDrafts({ ...drafts, [setting.key]: draft });
@@ -60,46 +103,21 @@ function SettingsForm({
         ))}
       </ul>
       {changed.length > 0 && (
-        <div className="sticky bottom-20 mt-4 flex flex-wrap items-center gap-3 rounded-ui border border-ui-border bg-ui-surface p-3 shadow-lg md:bottom-4">
-          <p role="status" className="flex-1 text-sm font-semibold">
-            {invalid
-              ? "Corrige les valeurs refusées pour enregistrer"
-              : changed.length === 1
-                ? "1 paramètre modifié, pas encore enregistré"
-                : `${changed.length} paramètres modifiés, pas encore enregistrés`}
-          </p>
-          <Button variant="secondary" size="sm" onClick={() => setDrafts({})}>
-            Annuler
-          </Button>
-          <Button size="sm" disabled={invalid} onClick={() => setSaving(true)}>
-            Enregistrer
-          </Button>
-        </div>
+        <SaveBar disabled={invalid} onCancel={() => setDrafts({})} onSave={() => setSaving(true)}>
+          {invalid
+            ? "Corrige les valeurs refusées pour enregistrer"
+            : changed.length === 1
+              ? "1 paramètre modifié, pas encore enregistré"
+              : `${changed.length} paramètres modifiés, pas encore enregistrés`}
+        </SaveBar>
       )}
       {saving && (
-        <ChangeModal
-          title="Enregistrer les paramètres"
-          submitLabel="Enregistrer"
-          change={() => ({
-            method: "patch",
-            path: `/parametres/${tab.module}`,
-            body: { values: Object.fromEntries(changed.map((row) => [row.setting.key, row.value])) },
-          })}
+        <SaveModal
+          module={tab.module}
+          changed={changed}
           onClose={() => setSaving(false)}
           onDone={() => setDrafts({})}
-        >
-          <ul aria-label="Paramètres modifiés" className="space-y-3">
-            {changed.map(({ setting, value }) => (
-              <li key={setting.key} className="break-words">
-                <p className="font-semibold">{setting.label}</p>
-                <p className="whitespace-pre-line text-sm text-ui-text-muted">
-                  Avant : {showValue(setting, setting.value)}
-                </p>
-                <p className="whitespace-pre-line text-sm">Après : {showValue(setting, value)}</p>
-              </li>
-            ))}
-          </ul>
-        </ChangeModal>
+        />
       )}
     </>
   );
