@@ -192,6 +192,31 @@ générale, il ne renvoie que la commission du droit. La ligne « Bureau » n'y 
 - Le programme (`session_objectives`) s'écrit dans l'EM.
 - Un loyer impayé ne bloque pas la création d'une séance.
 
+### Présences (EB-029)
+
+Onglet « Présences » de la fiche. Écrit dans `public.session_attendances`.
+
+| Route                                    | Droit                          |
+| ---------------------------------------- | ------------------------------ |
+| `GET /seances/{id}/presences`            | `seances.seances` lecture      |
+| `GET /seances/{id}/presences/recherche`  | `seances.seances` modification |
+| `POST /seances/{id}/presences`           | `seances.seances` modification |
+| `POST /seances/{id}/presences/sur-place` | `seances.seances` modification |
+
+- **Cocher** : `user_ids` (1 à 200) et `reason`. Tout ou rien, inscrits seulement, `method = 'manual'`. Une
+  personne déjà présente est ignorée : son scan reste.
+- **Sur place** : `user_id` (membre ou invité actif, pas encore inscrit) et `reason`. Crée l'inscription
+  (`source = 'on_site'`) et la présence (`method = 'on_site'`), même si la séance est complète.
+- **Quand** : à partir du jour de la séance, sans limite ensuite. Jamais pour une séance annulée.
+- **Journal** : chaque présence y est, avec l'auteur et la raison. L'inscription n'y est pas
+  ([décision 0020](../../docs/decisions/0020-domaine-seances.md)).
+- **Retirer une présence** : impossible. `eb_api` n'a pas DELETE sur `session_attendances`, et la table n'a
+  pas de colonne d'annulation. Décision à prendre.
+- **`attended`** : l'ancien champ de `session_registrations` n'est ni lu ni écrit.
+
+**Erreurs** : `404 introuvable`, `409` (`trop_tot`, `seance_annulee`, `pas_inscrit`, `deja_inscrit`,
+`membre_inactif`), `422` (`motif_obligatoire`, `donnees_invalides`).
+
 ---
 
 ## 3. Salles (EB-030)
