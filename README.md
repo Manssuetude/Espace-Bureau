@@ -411,6 +411,7 @@ que l'ancien admin de l'EM faisait, sont donc suspendus :
 | Ouverture des propositions de thèmes | Membres actifs       | EB-031 |
 | Fermeture des propositions de thèmes | Membres actifs       | EB-031 |
 | Lancement du vote des thèmes         | Membres actifs       | EB-031 |
+| Publication d'un questionnaire       | Membres actifs       | EB-033 |
 
 Seule exception : l'annulation d'une séance prévient ses inscrits, dans la limite de 80 mails par jour
 (EB-025). Une fois COM-014 en place, rebrancher chaque ligne, puis la retirer d'ici.

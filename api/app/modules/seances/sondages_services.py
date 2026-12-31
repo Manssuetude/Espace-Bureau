@@ -33,18 +33,23 @@ def read_poll(repository: PollsRepository, user: CurrentUser, poll_id: UUID, tod
     )
 
 
-def _question(body: PollQuestionIn) -> NewQuestion:
-    question = body.question.strip()
-    options = [" ".join(option.split()) for option in body.options]
-    if not question:
-        raise invalid("Chaque question doit avoir un texte.")
+def check_options(labels: list[str]) -> list[str]:
+    """Choix d'une question, sans espaces en trop. Sert aussi aux questionnaires."""
+    options = [" ".join(label.split()) for label in labels]
     if not all(options):
         raise invalid("Chaque choix doit avoir un texte.")
     if any(len(option) > 255 for option in options):
         raise invalid("Un choix a 255 caractères au plus.")
     if len({option.casefold() for option in options}) < len(options):
         raise invalid("Deux choix d'une même question sont identiques.")
-    return NewQuestion(question, body.description.strip() or None, body.single_response, options)
+    return options
+
+
+def _question(body: PollQuestionIn) -> NewQuestion:
+    question = body.question.strip()
+    if not question:
+        raise invalid("Chaque question doit avoir un texte.")
+    return NewQuestion(question, body.description.strip() or None, body.single_response, check_options(body.options))
 
 
 class PollsService:

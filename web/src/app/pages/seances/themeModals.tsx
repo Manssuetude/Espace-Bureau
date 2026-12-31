@@ -2,18 +2,13 @@ import { useState } from "react";
 
 import { ChangeModal } from "@/app/pages/roles/ChangeModal";
 import { todayInParis } from "@/app/pages/roles/labels";
+import { inDays } from "@/app/pages/seances/labels";
 import { Banner, Checkbox, TextField } from "@/components/common";
 import type { Theme } from "@/modules/seances/themes";
 
 const DEFAULT_DAYS = 14;
 const MAX_DAYS = 90;
 const MAX_THEMES = 20;
-
-const inDays = (days: number) => {
-  const day = new Date(`${todayInParis()}T12:00:00Z`);
-  day.setUTCDate(day.getUTCDate() + days);
-  return day.toISOString().slice(0, 10);
-};
 
 export function OpenWindowModal({ onClose }: { onClose: () => void }) {
   const [endsOn, setEndsOn] = useState(inDays(DEFAULT_DAYS));
