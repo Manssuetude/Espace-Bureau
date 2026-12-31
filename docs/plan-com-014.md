@@ -102,4 +102,5 @@ Aucune migration n'est prévue côté EB.
 5. Ouverture des propositions de thèmes.
 6. Lancement du vote des thèmes.
 7. Awards : nominations, vote, rappel (priorité 3), résultats, puis annonce de l'édition.
-8. Fermeture des propositions de thèmes : notification dans l'app, mail selon les préférences (EM-053).
+8. Rappel des invités en attente, à l'Intégration (priorité 3) : la notification dans l'EB part déjà (EB-039).
+9. Fermeture des propositions de thèmes : notification dans l'app, mail selon les préférences (EM-053).

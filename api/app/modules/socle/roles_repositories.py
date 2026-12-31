@@ -8,6 +8,8 @@ from datetime import date, datetime
 from uuid import UUID
 
 from sqlalchemy import text
+from sqlalchemy.engine import Connection
+from sqlalchemy.orm import Session
 
 from app.modules.socle.assignments_repositories import AssignmentsRepository
 from app.modules.socle.people_repositories import PeopleRepository
@@ -30,6 +32,24 @@ class CatalogRow:
     label: str
     kind: str
     commission_scope: bool
+
+
+def list_writers(db: Session | Connection, module: str, part: str) -> list[UUID]:
+    """Qui modifie toute une partie dans l'EB : admin, ou droit de modification sans limite de commission."""
+    return list(
+        db.execute(
+            text(
+                """
+                select a.user_id from bureau.v_bureau_access a
+                where a.has_access and (a.is_admin or exists (
+                  select 1 from bureau.v_effective_rights r
+                  where r.user_id = a.user_id and r.module = :module and r.part = :part
+                    and r.level = 'write' and r.commission_id is null))
+                """
+            ),
+            {"module": module, "part": part},
+        ).scalars()
+    )
 
 
 ROLE_SUMMARY = """

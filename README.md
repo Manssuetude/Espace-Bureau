@@ -439,6 +439,7 @@ dans [`docs/plan-com-014.md`](docs/plan-com-014.md). D'ici là, toute nouvelle f
 | Awards : ouverture du vote           | Membres actifs                                               | EB-036 |
 | Awards : rappel avant la fin du vote | Membres qui n'ont pas voté partout                           | EB-036 |
 | Awards : résultats publiés           | Membres actifs                                               | EB-036 |
+| Rappel des invités en attente        | Intégration (qui modifie les invitations)                    | EB-039 |
 
 La relance des sondages et le rappel des avis partaient d'un bouton de l'ancien admin de l'EM, retiré avec
 EM-026 : plus aucune des deux apps ne les envoie.

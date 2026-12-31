@@ -265,6 +265,16 @@ TEXTE_REFUS_CANDIDATURE = Setting(
     part="commissions",
     help="Le responsable peut le modifier avant l'envoi. Le membre le lit tel quel.",
 )
+RAPPEL_INVITES = Setting(
+    "integration",
+    "rappel_invites_jours",
+    "Invité sans décision : rappel à l'Intégration (jours)",
+    Integer(min=1, max=180),
+    30,
+    part="invitations",
+    help="Compté depuis sa dernière séance, sinon depuis la création de son compte. Un rappel groupé, dans les "
+    "notifications, seulement quand un nouvel invité dépasse ce délai.",
+)
 
 SETTINGS_LIST = (
     PLACES_PAR_DEFAUT,
@@ -274,6 +284,7 @@ SETTINGS_LIST = (
     RAPPEL_CANDIDATURE_RESPONSABLE,
     RAPPEL_CANDIDATURE_BUREAU,
     TEXTE_REFUS_CANDIDATURE,
+    RAPPEL_INVITES,
     Setting(
         "seances",
         "message_seance_complete",
