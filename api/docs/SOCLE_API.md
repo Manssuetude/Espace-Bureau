@@ -228,6 +228,7 @@ dans sa transaction et une fois par jour (Europe/Paris).
 | ---------------------- | ----- | ------------------------------------------------------------------------------------------------------------ |
 | `test_journal`         | 10    | Une ligne de log ; sa ligne de suivi, auditée, est la trace du passage                                       |
 | `rappels_candidatures` | 50    | Rappelle les candidatures sans réponse, une fois au responsable et au vice, puis une fois au Bureau (EB-023) |
+| `rappel_invites`       | 60    | Rappelle à l'Intégration les invités sans décision, en une notification groupée (EB-039)                     |
 | `sessions_expirees`    | 100   | Révoque (`revoked_at`) les sessions expirées ou inactives depuis 24 h                                        |
 
 Ajouter une tâche : dans `app/modules/<module>/tasks.py`, une fonction décorée par
@@ -306,6 +307,7 @@ NotificationRepository(db).create(user_id, "commissions", "mon_type", "Titre", "
 | Invité devenu membre               | EM                                  |
 | Réponse à une demande d'invitation | EM                                  |
 | Rappel de candidature              | EB (responsable, Bureau), EM (vice) |
+| Invités en attente                 | EB (qui modifie les invitations)    |
 | Responsable ou vice suspendu       | EB (admins)                         |
 
 **Erreurs** : `401 non_connecte`, `403 acces_refuse`, `404 introuvable` (inconnue, à quelqu'un d'autre
@@ -504,17 +506,18 @@ libellés du journal en découlent.
 
 ### Paramètres en place
 
-| Paramètre                                          | Bornes              | Partie                | Lu par l'EM | Effet                 |
-| -------------------------------------------------- | ------------------- | --------------------- | ----------- | --------------------- |
-| `seances.places_par_defaut` (30)                   | 1 à 200             | `seances.seances`     | Non         | Création d'une séance |
-| `seances.types_seance` (3 types)                   | 1 à 20 éléments     | `seances.seances`     | Non         | Création d'une séance |
-| `seances.loyer_habituel_centimes` (12000)          | 0 à 100000 centimes | `seances.seances`     | Non         | Avec EB-086           |
-| `seances.duree_qr_minutes` (60)                    | 5 à 240             | `seances.seances`     | Non         | Avec EB-028           |
-| `seances.rappel_candidature_responsable_jours` (7) | 1 à 90              | `seances.commissions` | Non         | Rappel d'EB-023       |
-| `seances.rappel_candidature_bureau_jours` (14)     | 1 à 90              | `seances.commissions` | Non         | Rappel d'EB-023       |
-| `seances.texte_refus_candidature`                  | 1 à 500 caractères  | `seances.commissions` | Non         | Proposé au refus      |
-| `seances.message_seance_complete`                  | 1 à 500 caractères  | `seances.seances`     | Oui         | Inscription dans l'EM |
-| `seances.message_scan_non_inscrit`                 | 1 à 500 caractères  | `seances.seances`     | Oui         | Avec EM-017           |
+| Paramètre                                          | Bornes              | Partie                    | Lu par l'EM | Effet                 |
+| -------------------------------------------------- | ------------------- | ------------------------- | ----------- | --------------------- |
+| `seances.places_par_defaut` (30)                   | 1 à 200             | `seances.seances`         | Non         | Création d'une séance |
+| `seances.types_seance` (3 types)                   | 1 à 20 éléments     | `seances.seances`         | Non         | Création d'une séance |
+| `seances.loyer_habituel_centimes` (12000)          | 0 à 100000 centimes | `seances.seances`         | Non         | Avec EB-086           |
+| `seances.duree_qr_minutes` (60)                    | 5 à 240             | `seances.seances`         | Non         | Avec EB-028           |
+| `seances.rappel_candidature_responsable_jours` (7) | 1 à 90              | `seances.commissions`     | Non         | Rappel d'EB-023       |
+| `seances.rappel_candidature_bureau_jours` (14)     | 1 à 90              | `seances.commissions`     | Non         | Rappel d'EB-023       |
+| `seances.texte_refus_candidature`                  | 1 à 500 caractères  | `seances.commissions`     | Non         | Proposé au refus      |
+| `seances.message_seance_complete`                  | 1 à 500 caractères  | `seances.seances`         | Oui         | Inscription dans l'EM |
+| `seances.message_scan_non_inscrit`                 | 1 à 500 caractères  | `seances.seances`         | Oui         | Avec EM-017           |
+| `integration.rappel_invites_jours` (30)            | 1 à 180             | `integration.invitations` | Non         | Rappel d'EB-039       |
 
 ### Ajouter un paramètre
 

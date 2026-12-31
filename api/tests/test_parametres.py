@@ -151,7 +151,7 @@ def test_valeur_enregistree_devenue_invalide():
 
 
 def test_onglets_selon_les_droits():
-    assert visible_tabs(person(admin=True)) == ["general", "seances"]
+    assert visible_tabs(person(admin=True)) == ["general", "seances", "integration"]
     assert visible_tabs(person(*READER)) == ["seances"]
     assert visible_tabs(person(Right("seances", "commissions", "read"))) == ["seances"]
     assert visible_tabs(person(Right("seances", "awards", "write"), Right("pilotage", "parametres", "write"))) == []

@@ -105,3 +105,17 @@ Le membre fait sa demande dans l'EM ; l'Intégration répond ici, onglet « Dema
 - `integration.demandes` ne donne accès ni aux invités ni aux autres invitations.
 
 **Erreurs** : celles des invitations, plus `409 demande_deja_traitee`.
+
+---
+
+## Rappel des invités en attente (EB-039)
+
+Tâche quotidienne `rappel_invites` du cron commun (COM-015).
+
+- **Qui attend** : un invité actif, ni validé ni refusé, depuis au moins `integration.rappel_invites_jours` (30 par
+  défaut, réglable dans Paramètres). Le délai part de la dernière séance où la personne est inscrite, sinon de la
+  création de son compte : une personne inscrite à une séance à venir n'est pas en retard.
+- **Une notification groupée** dans l'EB, avec les nombres et sans aucun nom, à chaque personne qui peut modifier
+  les invitations. Elle part seulement quand un invité de plus dépasse le délai.
+- **Aucun mail** : [README, « Mails suspendus »](../../README.md#mails-suspendus).
+- Une adresse invitée qui n'a jamais ouvert son lien n'a pas de compte : elle n'est pas comptée ici.
