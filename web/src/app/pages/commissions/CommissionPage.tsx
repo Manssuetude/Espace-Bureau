@@ -63,6 +63,45 @@ function LeaderNotice({ commission, isAdmin }: { commission: CommissionDetail; i
   );
 }
 
+function TeamActions({ permissions, open }: Pick<TabProps, "open"> & Pick<CommissionDetail, "permissions">) {
+  if (!permissions.edit && !permissions.manage_team) return null;
+  return (
+    <div className="flex flex-wrap gap-3">
+      {permissions.edit && (
+        <Button variant="secondary" onClick={() => open("leader")}>
+          Nommer le responsable
+        </Button>
+      )}
+      {permissions.manage_team && (
+        <>
+          <Button variant="secondary" onClick={() => open("vice")}>
+            Nommer le vice-responsable
+          </Button>
+          <Button variant="secondary" onClick={() => open("member")}>
+            Ajouter un membre
+          </Button>
+        </>
+      )}
+    </div>
+  );
+}
+
+function FormerMembers({ members }: { members: TeamMember[] }) {
+  if (members.length === 0) return <p className="text-sm text-ui-text-muted">Aucun départ ni changement de rôle.</p>;
+  return (
+    <ul aria-label="Historique" className={LIST}>
+      {members.map((member) => (
+        <li key={member.id} className="px-4 py-2 text-sm">
+          <span className="font-semibold">{fullName(member)}</span>, {ROLE_LABELS[member.role].toLowerCase()}
+          <span className="block text-ui-text-muted">
+            du {formatMoment(member.joined_at)} au {member.left_at && formatMoment(member.left_at)}
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 function TeamTab({ commission, open, rights }: TabProps & { rights: MyRights }) {
   const canOpenMember = canRead(rights, "secretariat", ["membres"]);
   const { team, former_members: former, permissions, leader } = commission;
@@ -71,25 +110,7 @@ function TeamTab({ commission, open, rights }: TabProps & { rights: MyRights }) 
     <>
       <div className="mt-4 space-y-3">
         <LeaderNotice commission={commission} isAdmin={rights.is_admin} />
-        {editable && (permissions.edit || permissions.manage_team) && (
-          <div className="flex flex-wrap gap-3">
-            {permissions.edit && (
-              <Button variant="secondary" onClick={() => open("leader")}>
-                Nommer le responsable
-              </Button>
-            )}
-            {permissions.manage_team && (
-              <>
-                <Button variant="secondary" onClick={() => open("vice")}>
-                  Nommer le vice-responsable
-                </Button>
-                <Button variant="secondary" onClick={() => open("member")}>
-                  Ajouter un membre
-                </Button>
-              </>
-            )}
-          </div>
-        )}
+        {editable && <TeamActions permissions={permissions} open={open} />}
       </div>
 
       <h2 className={HEADING}>Équipe ({team.length})</h2>
@@ -120,20 +141,7 @@ function TeamTab({ commission, open, rights }: TabProps & { rights: MyRights }) 
       )}
 
       <h2 className={HEADING}>Historique</h2>
-      {former.length === 0 ? (
-        <p className="text-sm text-ui-text-muted">Aucun départ ni changement de rôle.</p>
-      ) : (
-        <ul aria-label="Historique" className={LIST}>
-          {former.map((member) => (
-            <li key={member.id} className="px-4 py-2 text-sm">
-              <span className="font-semibold">{fullName(member)}</span>, {ROLE_LABELS[member.role].toLowerCase()}
-              <span className="block text-ui-text-muted">
-                du {formatMoment(member.joined_at)} au {member.left_at && formatMoment(member.left_at)}
-              </span>
-            </li>
-          ))}
-        </ul>
-      )}
+      <FormerMembers members={former} />
     </>
   );
 }
@@ -180,6 +188,61 @@ function SettingsTab({ commission, open }: TabProps) {
   );
 }
 
+/** Onglets montrés : ceux dont la personne a le droit. */
+function tabsOf(commission: CommissionDetail) {
+  const { permissions } = commission;
+  return [
+    { value: "equipe", label: "Équipe et historique", shown: true },
+    {
+      value: "candidatures",
+      label:
+        commission.pending_application_count > 0
+          ? `Candidatures (${commission.pending_application_count})`
+          : "Candidatures",
+      shown: permissions.follow,
+    },
+    { value: "actions", label: "Actions", shown: permissions.actions },
+    { value: "objectifs", label: "Objectifs", shown: permissions.follow },
+    { value: "vitrine", label: "Vitrine", shown: true },
+    { value: "reglages", label: "Réglages", shown: permissions.follow },
+    { value: "capacites", label: "Capacités", shown: permissions.capabilities },
+  ].filter((item) => item.shown);
+}
+
+function ArchivedNotice({ commission }: { commission: CommissionDetail }) {
+  return (
+    <Banner tone="info" className="mb-4">
+      {commission.archived_at
+        ? `Archivée le ${formatMoment(commission.archived_at)}${commission.archived_by_name ? ` par ${commission.archived_by_name}` : ""}.`
+        : "Archivée depuis l'Espace Membre."}
+      {commission.archive_reason && ` Raison : ${commission.archive_reason}`}
+    </Banner>
+  );
+}
+
+function CommissionModals({
+  modal,
+  commission,
+  onClose,
+}: {
+  modal: Open;
+  commission: CommissionDetail;
+  onClose: () => void;
+}) {
+  return (
+    <>
+      {modal === "leader" && <LeaderModal commission={commission} onClose={onClose} />}
+      {modal === "member" && <AddMemberModal commission={commission} onClose={onClose} />}
+      {modal === "vice" && <ViceModal commission={commission} onClose={onClose} />}
+      {modal === "settings" && <SettingsModal commission={commission} onClose={onClose} />}
+      {modal === "archive" && <ArchiveModal commission={commission} onClose={onClose} />}
+      {modal !== null && typeof modal === "object" && (
+        <RemoveMemberModal commission={commission} member={modal} onClose={onClose} />
+      )}
+    </>
+  );
+}
+
 /** Fiche d'une commission. Un onglet dont la personne n'a pas le droit n'est pas montré. */
 export function CommissionPage({ rights }: { rights: MyRights }) {
   const { commissionId = "" } = useParams();
@@ -198,22 +261,8 @@ export function CommissionPage({ rights }: { rights: MyRights }) {
     );
   }
 
-  const { permissions } = data;
-  const tabs = [
-    { value: "equipe", label: "Équipe et historique", shown: true },
-    {
-      value: "candidatures",
-      label: data.pending_application_count > 0 ? `Candidatures (${data.pending_application_count})` : "Candidatures",
-      shown: permissions.follow,
-    },
-    { value: "actions", label: "Actions", shown: permissions.actions },
-    { value: "objectifs", label: "Objectifs", shown: permissions.follow },
-    { value: "vitrine", label: "Vitrine", shown: true },
-    { value: "reglages", label: "Réglages", shown: permissions.follow },
-    { value: "capacites", label: "Capacités", shown: permissions.capabilities },
-  ].filter((item) => item.shown);
+  const tabs = tabsOf(data);
   const tab = tabs.find((item) => item.value === params.get("onglet"))?.value ?? "equipe";
-  const close = () => setModal(null);
 
   return (
     <section>
@@ -224,14 +273,7 @@ export function CommissionPage({ rights }: { rights: MyRights }) {
         {data.name}
         {data.is_archived && <Badge tone="warning">Archivée</Badge>}
       </h1>
-      {data.is_archived && (
-        <Banner tone="info" className="mb-4">
-          {data.archived_at
-            ? `Archivée le ${formatMoment(data.archived_at)}${data.archived_by_name ? ` par ${data.archived_by_name}` : ""}.`
-            : "Archivée depuis l'Espace Membre."}
-          {data.archive_reason && ` Raison : ${data.archive_reason}`}
-        </Banner>
-      )}
+      {data.is_archived && <ArchivedNotice commission={data} />}
       <Tabs
         id="commission"
         label="Commission"
@@ -249,14 +291,7 @@ export function CommissionPage({ rights }: { rights: MyRights }) {
         {tab === "capacites" && <CapabilitiesTab commission={data} />}
       </TabPanel>
 
-      {modal === "leader" && <LeaderModal commission={data} onClose={close} />}
-      {modal === "member" && <AddMemberModal commission={data} onClose={close} />}
-      {modal === "vice" && <ViceModal commission={data} onClose={close} />}
-      {modal === "settings" && <SettingsModal commission={data} onClose={close} />}
-      {modal === "archive" && <ArchiveModal commission={data} onClose={close} />}
-      {modal !== null && typeof modal === "object" && (
-        <RemoveMemberModal commission={data} member={modal} onClose={close} />
-      )}
+      <CommissionModals modal={modal} commission={data} onClose={() => setModal(null)} />
     </section>
   );
 }

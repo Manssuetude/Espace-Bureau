@@ -26,6 +26,19 @@ function yearOptions(current?: number) {
   return [...years].sort((a, b) => a - b).map((year) => ({ value: String(year), label: String(year) }));
 }
 
+function StatusField({ value, onChange }: { value: Status; onChange: (status: Status) => void }) {
+  return (
+    <Select
+      label="État"
+      required
+      options={STATE_OPTIONS}
+      value={value}
+      onChange={(event) => onChange(event.target.value as Status)}
+      hint="Un objectif ne se supprime pas : choisis « Abandonné »."
+    />
+  );
+}
+
 function ObjectiveModal({
   commission,
   objective,
@@ -73,16 +86,7 @@ function ObjectiveModal({
         value={year}
         onChange={(event) => setYear(event.target.value)}
       />
-      {objective && (
-        <Select
-          label="État"
-          required
-          options={STATE_OPTIONS}
-          value={status}
-          onChange={(event) => setStatus(event.target.value as Status)}
-          hint="Un objectif ne se supprime pas : choisis « Abandonné »."
-        />
-      )}
+      {objective && <StatusField value={status} onChange={setStatus} />}
     </ChangeModal>
   );
 }
