@@ -21,7 +21,9 @@ from unnest(array[
   -- Ajoutée par 202612311500_annulations_seances.sql (EB-025).
   'bureau.v_annulations_seances',
   -- Ajoutées par 202612312000_vitrine_commissions.sql (EB-024).
-  'bureau.v_vitrines_commissions', 'bureau.v_objectifs_commissions']) v;
+  'bureau.v_vitrines_commissions', 'bureau.v_objectifs_commissions',
+  -- Ajoutée par 202701010000_demandes_invitation.sql (EB-112).
+  'bureau.v_refus_invitations']) v;
 
 -- 1. Mode des vues et propriétaire -----------------------------------------------------
 do $$

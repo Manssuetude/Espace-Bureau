@@ -178,3 +178,12 @@ class InvitationsRepository:
             },
         )
         return invitation_id
+
+    def cancel_invitation(self, invitation_id: UUID) -> None:
+        self.db.execute(
+            text(
+                "update public.session_invites set status = 'cancelled', updated_at = timezone('utc', now()) "
+                "where id = :id"
+            ),
+            {"id": invitation_id},
+        )

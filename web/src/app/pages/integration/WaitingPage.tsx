@@ -3,6 +3,7 @@ import { useState } from "react";
 import { GuestTable } from "@/app/pages/integration/GuestTables";
 import { InviteModal, SentNotice } from "@/app/pages/integration/InviteModal";
 import { sessionFilter, sessionText } from "@/app/pages/integration/sessionText";
+import { ChangeModal } from "@/app/pages/roles/ChangeModal";
 import { formatMoment } from "@/app/pages/roles/labels";
 import { Badge, Banner, Button, type DataColumn, DataView } from "@/components/common";
 import {
@@ -42,6 +43,7 @@ function columnsOf(
   rows: UnansweredInvitation[],
   canInvite: boolean,
   onSent: OnSent,
+  onCancel: (invitation: UnansweredInvitation) => void,
 ): DataColumn<UnansweredInvitation>[] {
   return [
     {
@@ -70,9 +72,19 @@ function columnsOf(
       ? [
           {
             key: "actions",
-            header: "Mail",
-            render: (row: UnansweredInvitation) =>
-              row.is_expired ? null : <ResendButton invitation={row} onSent={onSent} />,
+            header: "Actions",
+            render: (row: UnansweredInvitation) => (
+              <div className="flex flex-wrap gap-2">
+                {!row.is_expired && <ResendButton invitation={row} onSent={onSent} />}
+                <Button
+                  variant="ghost"
+                  aria-label={`Annuler l'invitation de ${row.email}`}
+                  onClick={() => onCancel(row)}
+                >
+                  Annuler
+                </Button>
+              </div>
+            ),
           },
         ]
       : []),
@@ -83,6 +95,7 @@ function columnsOf(
 export function WaitingPage({ canInvite }: { canInvite: boolean }) {
   const { data, isPending, isError, error, refetch } = useUnansweredInvitations();
   const [inviting, setInviting] = useState(false);
+  const [cancelled, setCancelled] = useState<UnansweredInvitation | null>(null);
   const [result, setResult] = useState<{ sent: SentInvitation; email: string } | null>(null);
   const onSent: OnSent = (sent, email) => setResult({ sent, email });
   const rows = data ?? [];
@@ -104,7 +117,7 @@ export function WaitingPage({ canInvite }: { canInvite: boolean }) {
         id="invitations"
         caption="Invitations sans réponse"
         rows={rows}
-        columns={columnsOf(rows, canInvite, onSent)}
+        columns={columnsOf(rows, canInvite, onSent, setCancelled)}
         getRowId={(row) => row.id}
         searchText={({ email }) => email}
         initialSort={{ key: "session", direction: "asc" }}
@@ -115,6 +128,16 @@ export function WaitingPage({ canInvite }: { canInvite: boolean }) {
       />
       <h2 className="mb-2 mt-8 text-lg font-semibold">Inscrits, pas encore venus</h2>
       <GuestTable state="waiting" title="Invités pas encore venus" />
+      {cancelled && (
+        <ChangeModal
+          title="Annuler l'invitation"
+          description={`Le lien envoyé à ${cancelled.email} ne marchera plus, et ne comptera plus dans ses trois invitations. La personne n'est pas prévenue.`}
+          submitLabel="Annuler l'invitation"
+          danger
+          change={() => ({ method: "post", path: `/invitations/${cancelled.id}/annulation` })}
+          onClose={() => setCancelled(null)}
+        />
+      )}
       {inviting && <InviteModal onClose={() => setInviting(false)} onSent={onSent} />}
     </section>
   );

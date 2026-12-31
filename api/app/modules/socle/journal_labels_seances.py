@@ -2,7 +2,7 @@
 
 from collections.abc import Mapping
 
-from app.modules.socle.journal_types import HIDDEN, QUESTION_TYPES, Field, Table
+from app.modules.socle.journal_types import HIDDEN, QUESTION_TYPES, Field, Table, masked
 
 SEANCES_TABLES: Mapping[str, Table] = {
     "public.sessions": Table(
@@ -253,6 +253,62 @@ SEANCES_TABLES: Mapping[str, Table] = {
             "granted_by": Field("Accordée par", "person"),
         },
         created="Invitation en plus accordée",
+    ),
+    "public.session_invites": Table(
+        "integration",
+        "Invitations à une séance",
+        {
+            "code": masked("Code du lien"),
+            "email": masked("Adresse de la personne invitée"),
+            "session_id": HIDDEN,
+            "created_by": Field("Envoyée par", "person"),
+            "expires_at": Field("Lien valable jusqu'au", "moment"),
+            "status": Field(
+                "État",
+                "choice",
+                {"pending": "Sans réponse", "used": "Acceptée", "expired": "Expirée", "cancelled": "Annulée"},
+            ),
+            "origin": Field(
+                "Origine",
+                "choice",
+                {
+                    "integration": "Intégration",
+                    "member_request": "Demande d'un membre",
+                    "website_form": "Formulaire du site",
+                },
+            ),
+        },
+        created="Invitation à une séance",
+        updated="Invitation annulée",
+    ),
+    "public.invitation_requests": Table(
+        "integration",
+        "Demandes d'invitation",
+        {
+            "email": masked("Adresse de la personne à inviter"),
+            "full_name": masked("Personne à inviter"),
+            "reason": masked("Raison du membre"),
+            "session_id": HIDDEN,
+            "requested_by": Field("Demandée par", "person"),
+            "status": Field(
+                "Réponse", "choice", {"pending": "En attente", "approved": "Acceptée", "rejected": "Refusée"}
+            ),
+            "reviewed_by": Field("Réponse de", "person"),
+            "reviewed_at": Field("Réponse le", "moment"),
+        },
+        subject=("status",),
+        updated="Réponse à une demande d'invitation",
+    ),
+    "bureau.invitation_request_refusals": Table(
+        "integration",
+        "Refus des demandes d'invitation",
+        {
+            "request_id": HIDDEN,
+            "reason": Field("Raison du refus"),
+            "refused_by": Field("Refusée par", "person"),
+            "refused_at": Field("Refusée le", "moment"),
+        },
+        created="Raison d'un refus enregistrée",
     ),
     "bureau.session_cancellations": Table(
         "seances",
