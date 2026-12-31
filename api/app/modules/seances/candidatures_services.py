@@ -41,6 +41,8 @@ class Decision:
     email: str
     name: str
     commission_name: str
+    # Page de la commission dans l'Espace Membre, commune au mail et à la notification.
+    link: str
     # Vide : candidature acceptée.
     rejection_reason: str | None
 
@@ -81,11 +83,12 @@ class ApplicationsService(CommissionsService):
         else:
             title = "Candidature non retenue"
             body = f"Commission « {person.commission_name} ». Raison : {rejection_reason}"
+        link = f"/association/commissions/{commission_id}"
         notification_id = self.notifications.create(
-            application.user_id, DOMAIN, f"commission_application_{status}", title, body, "/commissions", "queued"
+            application.user_id, DOMAIN, f"commission_application_{status}", title, body, link, "queued"
         )
         self.roles.commit()
-        return Decision(notification_id, person.email, person.name, person.commission_name, rejection_reason)
+        return Decision(notification_id, person.email, person.name, person.commission_name, link, rejection_reason)
 
     def accept(self, commission_id: UUID, application_id: UUID) -> Decision:
         self._begin(MY_COMMISSION, commission_id, ACCEPTED_REASON)
