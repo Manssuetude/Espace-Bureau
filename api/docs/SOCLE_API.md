@@ -629,3 +629,38 @@ ENVIRONMENT=development DATABASE_URL='<URL eb_api de la dev, Bitwarden>' \
   `dev@manssuetude.com`, où se lisent les codes.
 - Mêmes garde-fous et mêmes codes de sortie que `bootstrap_admin`. Rejouable sans doublon.
 - Ces trois personnes apparaissent aussi dans l'annuaire et sur la page Bureau de l'EM de dev.
+
+## Jeu de données de test de dev
+
+Personnes, commission, séances, sondages et questionnaires fictifs, communs à l'EB et à l'EM (COM-006). À lancer à la
+main par Wilfried, jamais en CI, depuis `api/` (environnement virtuel activé) :
+
+```bash
+ENVIRONMENT=development \
+  DATABASE_URL='<URL eb_api de la dev, Bitwarden>' \
+  EM_DATABASE_URL='<URL em_api de la dev, Bitwarden>' \
+  python -m app.cli.seed_dev_data
+```
+
+Deux URL, car chaque rôle garde ses droits : `eb_api` écrit ce que fait le Bureau, `em_api` écrit les inscriptions, les
+avis, les votes et les réponses, que l'EB ne peut que lire.
+
+| Contenu        | Détail                                                                                           |
+| -------------- | ------------------------------------------------------------------------------------------------ |
+| Personnes      | 20 membres actifs à la fiche complète, 2 suspendus (`jeu.suspendu1`, `jeu.suspendu2`), 5 invités |
+| Invités        | `jeu.invite0` à `jeu.invite3` ont suivi 0 à 3 séances ; `jeu.invite4` était inscrit mais absent  |
+| Commission     | « Commission Jeu de test » : deux responsables, un vice, cinq membres, un ancien membre          |
+| Séances        | 5 passées, 3 à venir (dont une complète), 1 annulée avec sa raison ; inscrits, présences et avis |
+| Sondages       | 1 ouvert, 1 clos, 1 lié à une séance, avec leurs votes                                           |
+| Questionnaires | 1 anonyme ouvert, 1 nominatif ouvert, 1 anonyme clos, avec leurs réponses                        |
+
+- **Reconnaissables** : adresses `jeu.…@exemple.test`, titres « [Jeu de test] ». Les anciennes adresses `membre…` et
+  `invite…@exemple.test` de la dev ne font pas partie du jeu.
+- **Garde** : la commande refuse toute base autre que `jntenxczjjdrvcbwpylh`, une base locale, un autre rôle que ceux
+  attendus et un autre environnement que `development`. L'URL n'est jamais affichée.
+- **Ajouts seulement** : ni modification ni suppression. Elle s'arrête sans rien écrire si une de ses adresses ou le nom
+  de sa commission appartient déjà à une autre fiche.
+- **Rejouable** : ce qui est déjà là n'est pas recréé. Les dates partent de la première exécution et ne bougent plus
+  ensuite : une séance « à venir » finit par passer.
+- **Aucun compte de connexion** : ces personnes ne se connectent ni à l'EB ni à l'EM. Aucun mail, aucune notification.
+- Codes de sortie : `0` réussi, `1` échec de l'écriture, `2` refusé.

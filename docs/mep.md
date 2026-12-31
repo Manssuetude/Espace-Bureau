@@ -23,8 +23,9 @@ L'ordre des migrations est dans le [README](../README.md#migrations).
 
 À faire une fois les responsables nommés ([décision 0014](decisions/0014-modele-de-droits.md)) :
 
-- **Responsables** (fiche de la commission, onglet Équipe) : « Confirmer » chaque responsable repris de
-  l'Espace Membre, pour lui donner le rôle EB (EB-116).
-- **Capacités** (fiche de la commission, onglet Capacités) : Activités, Ressources, Production, Vie Asso.
-- **Rôles** (Rôles et droits) : Responsable Intégration, Responsable Vie Asso, Responsable Projet,
-  Responsable Communication Digitale, et Admin pour le responsable Process.
+| N°  | Opération                                                                                                                                                    | Où                                | Fait en dev                           |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------- | ------------------------------------- |
+| 1   | « Confirmer » chaque responsable repris de l'Espace Membre, pour lui donner le rôle EB (EB-116)                                                              | Fiche de la commission, Équipe    | Oui                                   |
+| 2   | Donner leur capacité à Activités, Ressources, Production et Vie Asso                                                                                         | Fiche de la commission, Capacités | Oui                                   |
+| 3   | Donner les rôles Responsable Intégration, Responsable Vie Asso, Responsable Projet, Responsable Communication Digitale, et Admin pour le responsable Process | Rôles et droits                   | Oui, sauf Projet (pas de responsable) |
+| 4   | Nommer un responsable pour Partenariats et pour Projet, puis donner à ce dernier le rôle Responsable Projet                                                  | Fiche de la commission, Équipe    | Non : plus tard, admin ou Président   |
