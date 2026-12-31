@@ -12,15 +12,17 @@ const MAX_PLACES = 200;
 interface FormProps {
   /** Absente : nouvelle séance. */
   session?: SessionDetail;
+  /** Thème gagnant d'un vote : proposé comme thème et comme titre. */
+  initialTheme?: string;
   onClose: () => void;
   onDone?: (id: string | null) => void;
 }
 
-function SessionFields({ session, form, onClose, onDone }: FormProps & { form: SessionForm }) {
+function SessionFields({ session, initialTheme = "", form, onClose, onDone }: FormProps & { form: SessionForm }) {
   const themesId = useId();
   const [fields, setFields] = useState({
-    title: session?.title ?? "",
-    theme: session?.theme ?? "",
+    title: session?.title ?? initialTheme,
+    theme: session?.theme ?? initialTheme,
     description: session?.description ?? "",
     type: session?.type ?? ("group" as SessionType),
     date: session?.date ?? "",

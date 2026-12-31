@@ -16,7 +16,14 @@ from app.core.config import get_settings
 from app.core.errors import register_error_handlers
 from app.core.logs import hide_query_strings
 from app.core.origin import OriginCheckMiddleware
-from app.modules.seances import candidatures_routes, commissions_routes, lieux_routes, seances_routes, sondages_routes
+from app.modules.seances import (
+    candidatures_routes,
+    commissions_routes,
+    lieux_routes,
+    seances_routes,
+    sondages_routes,
+    themes_routes,
+)
 from app.modules.secretariat import membres_routes
 from app.modules.secretariat import routes as secretariat_routes
 from app.modules.socle import appareils_routes, journal_routes, parametres_routes, roles_routes
@@ -76,3 +83,4 @@ app.include_router(candidatures_routes.router, prefix=f"{API_PREFIX}/v1")
 app.include_router(seances_routes.router, prefix=f"{API_PREFIX}/v1")
 app.include_router(lieux_routes.router, prefix=f"{API_PREFIX}/v1")
 app.include_router(sondages_routes.router, prefix=f"{API_PREFIX}/v1")
+app.include_router(themes_routes.router, prefix=f"{API_PREFIX}/v1")

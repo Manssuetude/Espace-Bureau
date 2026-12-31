@@ -8,6 +8,7 @@ import { PollPage } from "@/app/pages/seances/PollPage";
 import { SECTIONS, type Section } from "@/app/pages/seances/sections";
 import { SessionList } from "@/app/pages/seances/SessionList";
 import { SessionPage } from "@/app/pages/seances/SessionPage";
+import { ThemesPage } from "@/app/pages/seances/ThemesPage";
 import { cx } from "@/components/common";
 import type { MyRights } from "@/modules/socle/api";
 
@@ -59,6 +60,16 @@ export function SeancesPage({ rights }: { rights: MyRights }) {
             <Navigate to={first} replace />
           )
         }
+      />
+      <Route
+        path="themes"
+        element={overview(
+          "programme",
+          <ThemesPage
+            canManage={canWrite(rights, "seances", "programme")}
+            canPlan={canWrite(rights, "seances", "seances")}
+          />,
+        )}
       />
       <Route
         path="sondages"
