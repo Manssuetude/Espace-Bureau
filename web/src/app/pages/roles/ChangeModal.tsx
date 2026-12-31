@@ -24,20 +24,33 @@ interface ChangeModalProps {
 const REASON_HINT =
   "Gardée dans l'historique, avec ton nom et la date. N'y mets pas de données personnelles (adresse, santé, téléphone).";
 
-/** Tout changement passe par cette fenêtre : la raison y est obligatoire, sauf exception demandée. */
-export function ChangeModal({
-  title,
-  description,
-  submitLabel,
-  danger = false,
-  children,
-  validate,
-  change,
-  onClose,
-  onDone,
-  reasonField,
-}: ChangeModalProps) {
-  const formId = useId();
+function ReasonField({
+  value,
+  onChange,
+  hint,
+  missing,
+}: {
+  value: string;
+  onChange: (reason: string) => void;
+  hint: string;
+  missing: boolean;
+}) {
+  return (
+    <TextArea
+      label="Raison"
+      required
+      rows={3}
+      maxLength={500}
+      value={value}
+      onChange={(event) => onChange(event.target.value)}
+      hint={hint}
+      error={missing ? "Indique la raison de ce changement." : undefined}
+    />
+  );
+}
+
+/** Raison saisie et envoi du changement, une fois les champs et la raison vérifiés. */
+function useReasonedChange({ validate, change, onClose, onDone, reasonField }: ChangeModalProps) {
   const [reason, setReason] = useState((reasonField && reasonField.initial) || "");
   const [submitted, setSubmitted] = useState(false);
   const mutation = useRolesChange();
@@ -58,6 +71,14 @@ export function ChangeModal({
       },
     );
   };
+  return { mutation, reason, setReason, missing: submitted && !reason.trim(), submit };
+}
+
+/** Tout changement passe par cette fenêtre : la raison y est obligatoire, sauf exception demandée. */
+export function ChangeModal(props: ChangeModalProps) {
+  const { title, description, submitLabel, danger = false, children, onClose, reasonField } = props;
+  const formId = useId();
+  const { mutation, reason, setReason, missing, submit } = useReasonedChange(props);
 
   return (
     <Modal
@@ -85,16 +106,7 @@ export function ChangeModal({
         )}
         {children}
         {reasonField !== false && (
-          <TextArea
-            label="Raison"
-            required
-            rows={3}
-            maxLength={500}
-            value={reason}
-            onChange={(event) => setReason(event.target.value)}
-            hint={reasonField?.hint ?? REASON_HINT}
-            error={submitted && !reason.trim() ? "Indique la raison de ce changement." : undefined}
-          />
+          <ReasonField value={reason} onChange={setReason} hint={reasonField?.hint ?? REASON_HINT} missing={missing} />
         )}
       </form>
     </Modal>
