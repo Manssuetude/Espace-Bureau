@@ -31,7 +31,7 @@ def main(argv: list[str] | None = None) -> int:
         ensure_bootstrap_allowed(settings.environment, settings.database_url)
 
         from app.core.database import engine
-        from app.modules.socle.repositories import BootstrapRepository
+        from app.modules.socle.access_repositories import BootstrapRepository
 
         if engine is None:
             raise BootstrapRefusedError("Refusé : DATABASE_URL n'est pas définie.")

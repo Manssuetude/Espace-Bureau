@@ -178,7 +178,7 @@ def send_with_resend(email: str, code: str) -> bool:
 def emails_left_today() -> int:
     """Mails qu'un envoi groupé peut encore utiliser aujourd'hui, réserve de connexion déduite."""
     from app.core import database
-    from app.modules.socle.repositories import LoginRepository
+    from app.modules.socle.login_repositories import LoginRepository
 
     if database.engine is None:
         return 0
@@ -194,7 +194,7 @@ def emails_left_today() -> int:
 def count_sent_email(count: int = 1) -> None:
     """Compteur Resend du jour (décision 0010). Ne fait jamais échouer un envoi."""
     from app.core import database
-    from app.modules.socle.repositories import LoginRepository
+    from app.modules.socle.login_repositories import LoginRepository
 
     if database.engine is None:
         return

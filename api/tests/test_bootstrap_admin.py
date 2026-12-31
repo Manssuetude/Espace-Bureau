@@ -6,7 +6,7 @@ import pytest
 
 from app.cli import bootstrap_admin as cli
 from app.core.config import PRODUCTION_PROJECT_REF
-from app.modules.socle.repositories import AccessRow
+from app.modules.socle.access_repositories import AccessRow
 from app.modules.socle.services import BootstrapRefusedError, bootstrap_dev_admin, ensure_bootstrap_allowed
 
 EMAIL = "fictif.dev@manssuetude.com"

@@ -14,17 +14,7 @@ from uuid import UUID
 from zoneinfo import ZoneInfo
 
 from app.core.errors import ApiError
-from app.modules.socle.journal_labels import (
-    ACTIONS,
-    AUTOMATIC_FIELDS,
-    AUTOMATIC_MODULE,
-    MODULES,
-    TABLES,
-    Field,
-    Table,
-    field_of,
-    tables_of,
-)
+from app.modules.socle.journal_labels import TABLES, field_of, tables_of
 from app.modules.socle.journal_repositories import JournalFilter, JournalRepository, JournalRow
 from app.modules.socle.journal_schemas import (
     JournalDetailRead,
@@ -38,6 +28,7 @@ from app.modules.socle.journal_schemas import (
     PersonSearchRead,
     TableOptionRead,
 )
+from app.modules.socle.journal_types import ACTIONS, AUTOMATIC_FIELDS, AUTOMATIC_MODULE, MODULES, Field, Table
 from app.modules.socle.parametres_registry import SETTINGS
 
 PARIS = ZoneInfo("Europe/Paris")

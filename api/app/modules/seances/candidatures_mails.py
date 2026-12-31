@@ -48,7 +48,7 @@ def decision_mail(decision: Decision) -> tuple[str, str, str]:
 
 def _record_status(notification_id: UUID, status: str) -> None:
     from app.core import database
-    from app.modules.socle.repositories import NotificationRepository
+    from app.modules.socle.notifications_repositories import NotificationRepository
 
     if database.engine is None:
         return
