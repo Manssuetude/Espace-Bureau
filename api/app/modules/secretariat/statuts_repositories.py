@@ -22,10 +22,11 @@ class PersonRow:
 
 @dataclass(frozen=True)
 class SeatRow:
-    """Place occupée dans une commission. L'ancien champ `leader_id` compte comme responsable."""
+    """Place occupée dans une commission. `leaders_left` : ses autres responsables."""
 
     commission_name: str
     role: str
+    leaders_left: int
 
 
 class StatusRepository:
@@ -103,16 +104,14 @@ class StatusRepository:
         rows = self.db.execute(
             text(
                 """
-                select btrim(co.name) as commission_name,
-                       case when cm.role = 'vice' then 'vice' else 'leader' end as role
+                select btrim(co.name) as commission_name, cm.role,
+                       (select count(*) from public.commission_members other
+                        where other.commission_id = co.id and other.role = 'leader' and other.left_at is null
+                          and other.user_id <> cm.user_id) as leaders_left
                 from public.commissions co
-                left join public.commission_members cm
+                join public.commission_members cm
                   on cm.commission_id = co.id and cm.user_id = :id and cm.left_at is null
-                where co.kind = 'commission' and co.status <> 'archived'
-                  and (cm.role in ('leader', 'vice') or (
-                    co.leader_id = :id and not exists (
-                      select 1 from public.commission_members other
-                      where other.commission_id = co.id and other.role = 'leader' and other.left_at is null)))
+                where co.kind = 'commission' and co.status <> 'archived' and cm.role in ('leader', 'vice')
                 order by lower(btrim(co.name))
                 """
             ),
@@ -121,16 +120,9 @@ class StatusRepository:
         return [SeatRow(**row) for row in rows]
 
     def leave_commissions(self, user_id: UUID) -> None:
-        """Les lignes se ferment et restent dans l'historique. `leader_id` : ancien champ lu par l'EM."""
+        """Les lignes se ferment et restent dans l'historique."""
         self.db.execute(
             text("update public.commission_members set left_at = now() where user_id = :id and left_at is null"),
-            {"id": user_id},
-        )
-        self.db.execute(
-            text(
-                "update public.commissions set leader_id = null, updated_at = timezone('utc', now()) "
-                "where leader_id = :id"
-            ),
             {"id": user_id},
         )
 

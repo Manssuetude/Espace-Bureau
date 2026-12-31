@@ -26,12 +26,14 @@ const COLUMNS: DataColumn<CommissionSummary>[] = [
     ),
   },
   {
-    key: "leader",
-    header: "Responsable",
-    render: ({ leader }) => {
-      if (leader === null) return <span className="text-ui-text-muted">Aucun</span>;
-      return leader.confirmed ? fullName(leader) : `${fullName(leader)} (à confirmer)`;
-    },
+    key: "leaders",
+    header: "Responsables",
+    render: ({ leaders }) =>
+      leaders.length > 0 ? (
+        leaders.map((leader) => fullName(leader) + (leader.has_role ? "" : " (à confirmer)")).join(", ")
+      ) : (
+        <span className="text-ui-text-muted">Aucun</span>
+      ),
   },
   {
     key: "vice",
@@ -75,8 +77,8 @@ function CommissionList({ canCreate }: { canCreate: boolean }) {
         rows={rows}
         columns={COLUMNS}
         getRowId={(commission) => commission.id}
-        searchText={({ name, leader, vice }) =>
-          [name, leader && fullName(leader), vice && fullName(vice)].filter(Boolean).join(" ")
+        searchText={({ name, leaders, vice }) =>
+          [name, ...leaders.map(fullName), vice && fullName(vice)].filter(Boolean).join(" ")
         }
         loading={isPending}
         error={isError ? apiErrorMessage(error, "Les commissions n'ont pas pu être chargées.") : undefined}

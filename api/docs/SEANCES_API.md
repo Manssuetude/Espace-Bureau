@@ -16,28 +16,31 @@ Toutes les routes exigent une session (`eb_session`), voir [`SOCLE_API.md`](SOCL
 Écran « Commissions » (`/commissions`). Modèle de droits :
 [décision 0014](../../docs/decisions/0014-modele-de-droits.md).
 
-| Route                                                  | Droit                                                       |
-| ------------------------------------------------------ | ----------------------------------------------------------- |
-| `GET /commissions`, `GET /commissions/{id}`            | `seances.commissions` lecture, ou `ma_commission` pour elle |
-| `GET /commissions/{id}/candidatures`                   | `seances.commissions` modification, ou `ma_commission`      |
-| `GET /commissions/{id}/objectifs`                      | `seances.commissions` modification, ou `ma_commission`      |
-| `GET /commissions/{id}/actions`                        | `projets.actions` lecture, pour cette commission            |
-| `GET /commissions/{id}/capacites`                      | Admin                                                       |
-| `GET /commissions/{id}/vitrine`                        | Comme la fiche                                              |
-| `PUT /commissions/{id}/vitrine`                        | `seances.ma_commission` modification pour elle, ou admin    |
-| `POST /commissions/{id}/objectifs`                     | `seances.ma_commission` modification pour elle, ou admin    |
-| `PATCH /commissions/{id}/objectifs/{id}`               | `seances.ma_commission` modification pour elle, ou admin    |
-| `POST /commissions/{id}/capacites/{capacite}`          | Admin                                                       |
-| `POST /commissions/{id}/capacites/{capacite}/retrait`  | Admin                                                       |
-| `POST /commissions`                                    | `seances.commissions` modification                          |
-| `PATCH /commissions/{id}`                              | `seances.commissions` modification                          |
-| `POST /commissions/{id}/archivage`                     | `seances.commissions` modification                          |
-| `POST /commissions/{id}/responsable`                   | `seances.commissions` modification                          |
-| `POST /commissions/{id}/vice`                          | `seances.ma_commission` modification pour elle, ou admin    |
-| `POST /commissions/{id}/membres/{id}/retrait`          | `seances.ma_commission` modification pour elle, ou admin    |
-| `POST /commissions/{id}/membres`                       | `seances.ma_commission` modification pour elle, ou admin    |
-| `POST /commissions/{id}/candidatures/{id}/acceptation` | `seances.ma_commission` modification pour elle, ou admin    |
-| `POST /commissions/{id}/candidatures/{id}/refus`       | `seances.ma_commission` modification pour elle, ou admin    |
+| Route                                                        | Droit                                                       |
+| ------------------------------------------------------------ | ----------------------------------------------------------- |
+| `GET /commissions`, `GET /commissions/{id}`                  | `seances.commissions` lecture, ou `ma_commission` pour elle |
+| `GET /commissions/{id}/candidatures`                         | `seances.commissions` modification, ou `ma_commission`      |
+| `GET /commissions/{id}/objectifs`                            | `seances.commissions` modification, ou `ma_commission`      |
+| `GET /commissions/{id}/actions`                              | `projets.actions` lecture, pour cette commission            |
+| `GET /commissions/{id}/capacites`                            | Admin                                                       |
+| `GET /commissions/{id}/vitrine`                              | Comme la fiche                                              |
+| `PUT /commissions/{id}/vitrine`                              | `seances.ma_commission` modification pour elle, ou admin    |
+| `POST /commissions/{id}/objectifs`                           | `seances.ma_commission` modification pour elle, ou admin    |
+| `PATCH /commissions/{id}/objectifs/{id}`                     | `seances.ma_commission` modification pour elle, ou admin    |
+| `POST /commissions/{id}/capacites/{capacite}`                | Admin                                                       |
+| `POST /commissions/{id}/capacites/{capacite}/retrait`        | Admin                                                       |
+| `POST /commissions`                                          | `seances.commissions` modification                          |
+| `PATCH /commissions/{id}`                                    | `seances.commissions` modification                          |
+| `POST /commissions/{id}/archivage`                           | `seances.commissions` modification                          |
+| `POST /commissions/{id}/responsables`                        | `seances.commissions` modification                          |
+| `POST /commissions/{id}/responsables/{user_id}/confirmation` | `seances.commissions` modification                          |
+| `POST /commissions/{id}/responsables/{user_id}/remplacement` | `seances.commissions` modification                          |
+| `POST /commissions/{id}/responsables/{user_id}/retrait`      | `seances.commissions` modification                          |
+| `POST /commissions/{id}/vice`                                | `seances.ma_commission` modification pour elle, ou admin    |
+| `POST /commissions/{id}/membres/{id}/retrait`                | `seances.ma_commission` modification pour elle, ou admin    |
+| `POST /commissions/{id}/membres`                             | `seances.ma_commission` modification pour elle, ou admin    |
+| `POST /commissions/{id}/candidatures/{id}/acceptation`       | `seances.ma_commission` modification pour elle, ou admin    |
+| `POST /commissions/{id}/candidatures/{id}/refus`             | `seances.ma_commission` modification pour elle, ou admin    |
 
 `GET /commissions` renvoie aussi les archivées (`is_archived`), que l'écran masque. Sans la lecture
 générale, il ne renvoie que la commission du droit. La ligne « Bureau » n'y est jamais.
@@ -60,16 +63,20 @@ générale, il ne renvoie que la commission du droit. La ligne « Bureau » n'y 
 
 - **Historique** : un départ ou un changement de rôle ferme la ligne de `commission_members`
   (`left_at`) et, pour un changement, en ouvre une nouvelle. Jamais de suppression.
-- **Responsable** : tout membre actif. Sa nomination écrit l'équipe, `leader_id` (encore lu par l'EM
-  jusqu'à EM-026) et le rôle EB dans la même transaction. L'ancien redevient membre.
-- **Ancien responsable v1** : sans ligne `leader`, l'API renvoie celui de `leader_id` avec
-  `confirmed: false`. Le nommer suffit à le confirmer.
-- **Sans accès** : `leader_has_access: false` quand le responsable ne peut pas ouvrir l'EB, par
-  exemple sans adresse `@manssuetude.com` reliée.
+- **Responsables (EB-116)** : un ou deux (`leaders`), tout membre actif, nommés par le Bureau seulement.
+  L'équipe et le rôle EB changent dans la même transaction. Un troisième : `409 deux_responsables`.
+- **Remplacer ou retirer** : l'ancien redevient membre et perd le rôle, l'autre responsable n'est pas
+  touché. Le dernier se remplace, il ne se retire pas : `409 dernier_responsable`.
+- **Confirmer** : `has_role: false` pour un responsable repris de l'Espace Membre, à qui il manque le
+  rôle EB. `confirmation` le lui donne.
+- **Sans accès** : `has_access: false` quand le responsable ne peut pas ouvrir l'EB, par exemple sans
+  adresse `@manssuetude.com` reliée.
+- **`leader_id`** : l'ancien champ de `public.commissions` n'est plus lu ni écrit. Il ne sert que dans le
+  corps de la création, pour le premier responsable.
 - **Vice** : choisi dans l'équipe actuelle ; `user_id: null` pour n'en avoir plus. Aucun rôle EB.
-- **Retrait** : refusé pour le responsable, à remplacer d'abord. La raison n'est que dans le journal.
-- **Archivage** : `status = 'archived'` et les trois colonnes d'archivage. Termine le rôle EB du
-  responsable, garde l'équipe et les candidatures. Plus aucune écriture ensuite.
+- **Retrait** : refusé pour un responsable, à remplacer ou à retirer des responsables d'abord. La raison n'est que dans le journal.
+- **Archivage** : `status = 'archived'` et les trois colonnes d'archivage. Termine le rôle EB des
+  responsables, garde l'équipe et les candidatures. Plus aucune écriture ensuite.
 - **Liens** : `settings` est vide pour une simple lecture. Les liens doivent être en `https://`.
 - **Simultanéité** : un verrou partagé avec l'écran Rôles fait passer les écritures une par une, et le
   droit de l'auteur est relu après l'attente.
@@ -125,8 +132,6 @@ générale, il ne renvoie que la commission du droit. La ligne « Bureau » n'y 
 
 - **Synchronisation du groupe Google** : EB-011.
 - **`applications_open`** : l'EM n'en tient pas compte avant EM-015.
-- **Admin actuel de l'EM** : il supprime encore un membre pour de bon et change `leader_id` sans
-  toucher à l'équipe. Gérer les commissions dans l'EB.
 
 ---
 

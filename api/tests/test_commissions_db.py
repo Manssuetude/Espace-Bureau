@@ -3,8 +3,7 @@ eb_api. Personnes et commissions fictives.
 """
 
 from concurrent.futures import ThreadPoolExecutor
-from threading import Barrier
-from uuid import UUID, uuid4
+from uuid import uuid4
 
 from sqlalchemy import text
 
@@ -26,11 +25,8 @@ def test_une_secretaire_cree_puis_archive_et_un_membre_sans_droit_est_refuse(wor
     commission = world.ok("POST", "/commissions", body, by=by)["id"]
     detail = get(world, commission, by)
     assert detail["name"] == " ".join(body["name"].split())
-    assert (detail["leader"]["user_id"], detail["leader"]["confirmed"], detail["is_archived"]) == (
-        str(leader),
-        True,
-        False,
-    )
+    assert [(item["user_id"], item["has_role"]) for item in detail["leaders"]] == [(str(leader), True)]
+    assert not detail["is_archived"]
 
     world.refused(403, "droit_insuffisant", "POST", "/commissions", body, by=other)
     world.refused(403, "droit_insuffisant", "POST", f"/commissions/{commission}/archivage", by=other)
@@ -64,66 +60,13 @@ def test_le_responsable_recoit_le_role_eb_et_ne_gere_que_sa_commission(world: Wo
         "actions": True,
         "capabilities": False,
     }
-    assert detail["settings"] is not None and detail["leader_has_access"]
+    assert detail["settings"] is not None and detail["leaders"][0]["has_access"]
     assert get(world, other, leader)["settings"] is None
     member = add_member(world, other)
     world.refused(403, "droit_insuffisant", "POST", f"/commissions/{other}/vice", {"user_id": str(member)}, by=leader)
     for part in ("candidatures", "objectifs", "actions"):
         assert world.ok("GET", f"/commissions/{mine}/{part}", by=leader) == []
         world.refused(403, "droit_insuffisant", "GET", f"/commissions/{other}/{part}", by=leader)
-
-
-def test_remplacer_le_responsable_ferme_et_ouvre_les_lignes_et_transfere_le_role(world: World):
-    by, former = secretary(world), world.person("ancien")
-    commission = create(world, former, by)
-    chosen = add_member(world, commission, "nouveau", "vice")
-    path = f"/commissions/{commission}/responsable"
-    world.ok("POST", path, {"user_id": str(chosen)}, by=by)
-
-    detail = get(world, commission, by)
-    assert roles_of(detail) == {(str(chosen), "leader"), (str(former), "member")}
-    assert roles_of(detail, "former_members") == {(str(former), "leader"), (str(chosen), "vice")}
-    assert detail["vice"] is None and detail["member_count"] == 2
-    assert open_assignments(world, commission) == [chosen]
-    assert world.one("select leader_id from public.commissions where id = :c", c=commission).leader_id == chosen
-    assert world.one("select count(*) as n from bureau.v_commission_leader_mismatch where commission_id = :c",
-                     c=commission).n == 0  # fmt: skip
-    # L'ancien n'avait que ce rôle : il n'a plus accès à l'Espace Bureau.
-    world.refused(403, "acces_refuse", "GET", f"/commissions/{commission}", by=former)
-    world.refused(409, "deja_responsable", "POST", path, {"user_id": str(chosen)}, by=by)
-
-    guest, suspended = world.person("invité", role="guest"), world.person("suspendu", status="suspended")
-    for person in (guest, suspended):
-        world.refused(409, "membre_inactif", "POST", path, {"user_id": str(person)}, by=by)
-
-
-def test_responsable_sans_adresse_reliee_signale(world: World):
-    leader = world.person("sans adresse", linked=False)
-    detail = get(world, create(world, leader))
-    assert detail["leader"]["user_id"] == str(leader)
-    assert not detail["leader_has_access"]
-
-
-def test_responsable_de_l_ancien_champ_a_confirmer(world: World):
-    """En dev, le responsable de la v1 n'existe que dans leader_id."""
-    commission = str(world.commission())
-    person = add_member(world, commission)
-    with world.engine.begin() as db:
-        world.audit(db, world.admin)
-        db.execute(text("update public.commissions set leader_id = :u where id = :c"), {"u": person, "c": commission})
-    detail = get(world, commission)
-    assert detail["leader"] | {"first_name": "", "last_name": ""} == {
-        "user_id": str(person),
-        "first_name": "",
-        "last_name": "",
-        "confirmed": False,
-    }
-    member_id = detail["team"][0]["id"]
-    world.refused(409, "responsable_a_remplacer", "POST", f"/commissions/{commission}/membres/{member_id}/retrait")
-    world.refused(409, "deja_responsable", "POST", f"/commissions/{commission}/vice", {"user_id": str(person)})
-    world.ok("POST", f"/commissions/{commission}/responsable", {"user_id": str(person)})
-    assert get(world, commission)["leader"]["confirmed"]
-    assert open_assignments(world, commission) == [person]
 
 
 # -- Vice-responsable et retrait ------------------------------------------------------------------
@@ -180,23 +123,6 @@ def test_chaque_changement_est_au_journal(world: World):
     titles = {item["title"]: item["reason"] for item in logged}
     assert titles["Commission créée"] == REASON
     assert titles["Commission archivée"] == "Fin fictive"
-
-
-def test_deux_responsables_nommes_en_meme_temps(world: World):
-    commission = create(world, world.person("responsable"))
-    people = [add_member(world, commission, str(number)) for number in range(4)]
-    barrier = Barrier(len(people))
-
-    def nominate(person: UUID) -> int:
-        barrier.wait()
-        return world.call("POST", f"/commissions/{commission}/responsable", {"user_id": str(person)}).status_code
-
-    with ThreadPoolExecutor(len(people)) as pool:
-        assert list(pool.map(nominate, people)) == [204] * len(people)
-    detail = get(world, commission)
-    leaders = [user for user, role in roles_of(detail) if role == "leader"]
-    assert len(leaders) == 1 and detail["member_count"] == 5
-    assert open_assignments(world, commission) == [UUID(leaders[0])]
 
 
 def test_droit_retire_pendant_l_attente_du_verrou(world: World):

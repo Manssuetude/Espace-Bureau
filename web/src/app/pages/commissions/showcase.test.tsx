@@ -10,7 +10,7 @@ const NONE = { edit: false, manage_team: false, follow: true, actions: false, ca
 const COMMISSION = {
   id: "c1",
   name: "Fictive",
-  leader: null,
+  leaders: [],
   vice: null,
   member_count: 0,
   pending_application_count: 0,
@@ -18,7 +18,6 @@ const COMMISSION = {
   description: "Présentation fictive",
   applications_open: true,
   settings: null,
-  leader_has_access: false,
   archived_at: null,
   archived_by_name: null,
   archive_reason: null,

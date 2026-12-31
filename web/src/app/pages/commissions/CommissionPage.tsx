@@ -6,144 +6,26 @@ import { CapabilitiesTab } from "@/app/pages/commissions/CapabilitiesTab";
 import {
   AddMemberModal,
   ArchiveModal,
-  LeaderModal,
   RemoveMemberModal,
   SettingsModal,
   ViceModal,
 } from "@/app/pages/commissions/modals";
+import { LeaderModal } from "@/app/pages/commissions/LeaderModal";
 import { ObjectivesTab } from "@/app/pages/commissions/ObjectivesTab";
 import { ActionsTab } from "@/app/pages/commissions/readTabs";
 import { ShowcaseTab } from "@/app/pages/commissions/ShowcaseTab";
-import { canRead } from "@/app/navigation";
+import { type TeamChange, TeamTab } from "@/app/pages/commissions/TeamTab";
 import { NotFoundPage } from "@/app/pages/MessagePages";
-import { BACK_LINK, formatMoment, fullName } from "@/app/pages/roles/labels";
+import { BACK_LINK, formatMoment } from "@/app/pages/roles/labels";
 import { Badge, Banner, Button, ErrorState, LoadingState, TabPanel, Tabs } from "@/components/common";
-import { type CommissionDetail, type TeamMember, type TeamRole, useCommission } from "@/modules/seances/commissions";
+import { type CommissionDetail, useCommission } from "@/modules/seances/commissions";
 import { apiErrorCode, apiErrorMessage, type MyRights } from "@/modules/socle/api";
 
-const ROLE_LABELS: Record<TeamRole, string> = {
-  leader: "Responsable",
-  vice: "Vice-responsable",
-  member: "Membre",
-};
-
-const LIST = "divide-y divide-ui-border rounded-ui border border-ui-border";
-const HEADING = "mb-2 mt-6 text-lg font-semibold";
-
-type Open = "member" | "leader" | "vice" | "settings" | "archive" | TeamMember | null;
+type Open = "settings" | "archive" | TeamChange | null;
 
 interface TabProps {
   commission: CommissionDetail;
   open: (modal: Open) => void;
-}
-
-function LeaderNotice({ commission, isAdmin }: { commission: CommissionDetail; isAdmin: boolean }) {
-  const { leader } = commission;
-  if (commission.is_archived) return null;
-  if (leader === null) return <Banner tone="warning">Cette commission n'a pas de responsable.</Banner>;
-  if (!leader.confirmed) {
-    return (
-      <Banner tone="warning" title="Responsable à confirmer">
-        {fullName(leader)} vient de l'ancien réglage de l'Espace Membre.
-        {commission.permissions.edit && " Nomme cette personne, ou une autre, pour lui ouvrir l'Espace Bureau."}
-      </Banner>
-    );
-  }
-  if (commission.leader_has_access) return null;
-  return (
-    <Banner tone="warning" title="Responsable sans accès">
-      {fullName(leader)} n'a pas encore accès à l'Espace Bureau : un admin doit vérifier son adresse @manssuetude.com.
-      {isAdmin && (
-        <>
-          {" "}
-          <Link to={`/roles/personnes/${leader.user_id}`}>Voir ses accès</Link>
-        </>
-      )}
-    </Banner>
-  );
-}
-
-function TeamActions({ permissions, open }: Pick<TabProps, "open"> & Pick<CommissionDetail, "permissions">) {
-  if (!permissions.edit && !permissions.manage_team) return null;
-  return (
-    <div className="flex flex-wrap gap-3">
-      {permissions.edit && (
-        <Button variant="secondary" onClick={() => open("leader")}>
-          Nommer le responsable
-        </Button>
-      )}
-      {permissions.manage_team && (
-        <>
-          <Button variant="secondary" onClick={() => open("vice")}>
-            Nommer le vice-responsable
-          </Button>
-          <Button variant="secondary" onClick={() => open("member")}>
-            Ajouter un membre
-          </Button>
-        </>
-      )}
-    </div>
-  );
-}
-
-function FormerMembers({ members }: { members: TeamMember[] }) {
-  if (members.length === 0) return <p className="text-sm text-ui-text-muted">Aucun départ ni changement de rôle.</p>;
-  return (
-    <ul aria-label="Historique" className={LIST}>
-      {members.map((member) => (
-        <li key={member.id} className="px-4 py-2 text-sm">
-          <span className="font-semibold">{fullName(member)}</span>, {ROLE_LABELS[member.role].toLowerCase()}
-          <span className="block text-ui-text-muted">
-            du {formatMoment(member.joined_at)} au {member.left_at && formatMoment(member.left_at)}
-          </span>
-        </li>
-      ))}
-    </ul>
-  );
-}
-
-function TeamTab({ commission, open, rights }: TabProps & { rights: MyRights }) {
-  const canOpenMember = canRead(rights, "secretariat", ["membres"]);
-  const { team, former_members: former, permissions, leader } = commission;
-  const editable = !commission.is_archived;
-  return (
-    <>
-      <div className="mt-4 space-y-3">
-        <LeaderNotice commission={commission} isAdmin={rights.is_admin} />
-        {editable && <TeamActions permissions={permissions} open={open} />}
-      </div>
-
-      <h2 className={HEADING}>Équipe ({team.length})</h2>
-      {team.length === 0 ? (
-        <p className="text-sm text-ui-text-muted">Aucun membre.</p>
-      ) : (
-        <ul aria-label="Équipe" className={LIST}>
-          {team.map((member) => (
-            <li key={member.id} className="flex min-h-target flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2 text-sm">
-              <span className="font-semibold">
-                {canOpenMember ? <Link to={`/membres/${member.user_id}`}>{fullName(member)}</Link> : fullName(member)}
-              </span>
-              {member.role !== "member" && <Badge tone="primary">{ROLE_LABELS[member.role]}</Badge>}
-              <span className="text-ui-text-muted">depuis le {formatMoment(member.joined_at)}</span>
-              {editable && permissions.manage_team && member.user_id !== leader?.user_id && (
-                <Button
-                  variant="ghost"
-                  className="ml-auto"
-                  aria-label={`Retirer ${fullName(member)}`}
-                  onClick={() => open(member)}
-                >
-                  Retirer
-                </Button>
-              )}
-            </li>
-          ))}
-        </ul>
-      )}
-
-      <h2 className={HEADING}>Historique</h2>
-      <FormerMembers members={former} />
-    </>
-  );
 }
 
 function ExternalLink({ href }: { href: string | null }) {
@@ -231,12 +113,14 @@ function CommissionModals({
 }) {
   return (
     <>
-      {modal === "leader" && <LeaderModal commission={commission} onClose={onClose} />}
       {modal === "member" && <AddMemberModal commission={commission} onClose={onClose} />}
       {modal === "vice" && <ViceModal commission={commission} onClose={onClose} />}
       {modal === "settings" && <SettingsModal commission={commission} onClose={onClose} />}
       {modal === "archive" && <ArchiveModal commission={commission} onClose={onClose} />}
-      {modal !== null && typeof modal === "object" && (
+      {modal !== null && typeof modal === "object" && "action" in modal && (
+        <LeaderModal commission={commission} change={modal} onClose={onClose} />
+      )}
+      {modal !== null && typeof modal === "object" && !("action" in modal) && (
         <RemoveMemberModal commission={commission} member={modal} onClose={onClose} />
       )}
     </>

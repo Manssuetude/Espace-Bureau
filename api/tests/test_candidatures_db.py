@@ -227,10 +227,10 @@ def test_rappel_unique_meme_sans_responsable(world: World):
     """Seul le vice est prévenu, dans l'EM : son lien suffit à ne pas le rappeler deux fois."""
     with world.engine.begin() as db:
         db.execute(text("update public.commission_applications set status = 'rejected' where status = 'pending'"))
-    application = PendingRow(uuid4(), uuid4(), "Fictive", datetime.now(UTC), None, world.person("vice seul"))
+    application = PendingRow(uuid4(), uuid4(), "Fictive", datetime.now(UTC), [], world.person("vice seul"))
     with world.engine.begin() as db:
         repository = NotificationRepository(db)
-        people = [application.leader_id, application.vice_id]
+        people = [*application.leader_ids, application.vice_id]
         assert _remind(repository, application, "team", people, 8) == [application.vice_id]
         assert _remind(repository, application, "team", people, 9) == []
 

@@ -178,11 +178,32 @@ def archive_commission(
     service.archive(commission_id, body.reason)
 
 
-@router.post("/{commission_id}/responsable", status_code=204, dependencies=[Depends(can_edit)])
-def set_leader(
+@router.post("/{commission_id}/responsables", status_code=204, dependencies=[Depends(can_edit)])
+def add_leader(
     commission_id: UUID, body: LeaderIn, service: CommissionsService = Depends(get_commissions_service)
 ) -> None:
-    service.set_leader(commission_id, body.user_id, body.reason)
+    service.add_leader(commission_id, body.user_id, body.reason)
+
+
+@router.post("/{commission_id}/responsables/{user_id}/confirmation", status_code=204, dependencies=[Depends(can_edit)])
+def confirm_leader(
+    commission_id: UUID, user_id: UUID, body: ReasonIn, service: CommissionsService = Depends(get_commissions_service)
+) -> None:
+    service.confirm_leader(commission_id, user_id, body.reason)
+
+
+@router.post("/{commission_id}/responsables/{user_id}/remplacement", status_code=204, dependencies=[Depends(can_edit)])
+def replace_leader(
+    commission_id: UUID, user_id: UUID, body: LeaderIn, service: CommissionsService = Depends(get_commissions_service)
+) -> None:
+    service.replace_leader(commission_id, user_id, body.user_id, body.reason)
+
+
+@router.post("/{commission_id}/responsables/{user_id}/retrait", status_code=204, dependencies=[Depends(can_edit)])
+def remove_leader(
+    commission_id: UUID, user_id: UUID, body: ReasonIn, service: CommissionsService = Depends(get_commissions_service)
+) -> None:
+    service.remove_leader(commission_id, user_id, body.reason)
 
 
 @router.post("/{commission_id}/vice", status_code=204, dependencies=[Depends(can_manage_team)])

@@ -26,6 +26,7 @@ from app.modules.socle.scheduling import paris_day
 
 COMMISSIONS = ("seances", "commissions")
 MY_COMMISSION = ("seances", "ma_commission")
+LEAD_SEATS = (1, 2)
 EMAIL = re.compile(r"[a-z0-9._%+'-]+@[a-z0-9-]+(\.[a-z0-9-]+)+")
 
 
@@ -48,20 +49,14 @@ def permissions_of(user: CurrentUser, commission_id: UUID) -> PermissionsRead:
     )
 
 
-def _person(row: Row, prefix: str) -> Row | None:
-    if row[f"{prefix}_user_id"] is None:
+def _vice(row: Row) -> Row | None:
+    if row["vice_user_id"] is None:
         return None
-    return {key: row[f"{prefix}_{key}"] for key in ("user_id", "first_name", "last_name")}
+    return {key: row[f"vice_{key}"] for key in ("user_id", "first_name", "last_name")}
 
 
 def _summary(row: Row) -> Row:
-    leader = _person(row, "leader")
-    return {
-        **row,
-        "name": row["name"].strip(),
-        "leader": leader and {**leader, "confirmed": row["leader_confirmed"]},
-        "vice": _person(row, "vice"),
-    }
+    return {**row, "name": row["name"].strip(), "vice": _vice(row)}
 
 
 def list_visible(repository: CommissionsRepository, user: CurrentUser) -> list[CommissionSummaryRead]:
@@ -160,7 +155,7 @@ class CommissionsService:
         if not description:
             raise invalid("La description est obligatoire.")
         commission_id = self.repository.create_commission(name, description)
-        self._set_leader(commission_id, body.leader_id, reason)
+        self._name_leader(commission_id, body.leader_id, None, reason)
         self.roles.commit()
         return commission_id
 
@@ -178,7 +173,7 @@ class CommissionsService:
         self.roles.commit()
 
     def archive(self, commission_id: UUID, reason: str) -> None:
-        """L'équipe et les candidatures restent telles quelles, en lecture. Le responsable perd son rôle EB."""
+        """L'équipe et les candidatures restent telles quelles, en lecture. Les responsables perdent leur rôle EB."""
         reason = self._begin(COMMISSIONS, None, reason)
         self._open_commission(commission_id)
         self.repository.archive_commission(commission_id, self.actor_id, reason)
@@ -192,42 +187,88 @@ class CommissionsService:
         self.repository.close_member(member.id)
         self.repository.open_member(commission_id, member.user_id, role)
 
-    def _set_leader(self, commission_id: UUID, user_id: UUID, reason: str) -> None:
+    def _name_leader(self, commission_id: UUID, user_id: UUID, former: MemberRow | None, reason: str) -> None:
+        """Nomme une personne, à une place libre ou à celle de `former`, qui redevient membre."""
         if not self.roles.is_active_member(user_id):
             raise ApiError(409, "membre_inactif", "Cette personne n'est pas un membre actif.")
         team = self.repository.list_active_members(commission_id)
-        former = next((member for member in team if member.role == "leader"), None)
         chosen = next((member for member in team if member.user_id == user_id), None)
-        assignments = self.repository.list_open_leader_assignments(commission_id, self.today)
-        kept = [item for item in assignments if item["user_id"] == user_id and item["is_current"]]
-        if former is None or former.user_id != user_id:
-            if former is not None:
-                self._change_role(commission_id, former, "member")
-            if chosen is not None:
-                self._change_role(commission_id, chosen, "leader")
-            else:
-                self.repository.open_member(commission_id, user_id, "leader")
-        elif kept:
+        if chosen is not None and chosen.role == "leader":
             raise ApiError(409, "deja_responsable", "Cette personne est déjà responsable de cette commission.")
-        self.repository.set_leader_id(commission_id, user_id)
-        for assignment in assignments:
-            if assignment not in kept:
+        others = [member for member in team if member.role == "leader" and member != former]
+        free = [seat for seat in LEAD_SEATS if seat not in {member.lead_seat or 1 for member in others}]
+        if not free:
+            raise ApiError(409, "deux_responsables", "Une commission a deux responsables au plus.")
+        if former is not None:
+            self._change_role(commission_id, former, "member")
+        if chosen is not None:
+            self.repository.close_member(chosen.id)
+        self.repository.open_member(commission_id, user_id, "leader", free[0])
+        self._sync_roles(commission_id, {user_id, *(member.user_id for member in others)}, user_id, reason)
+
+    def _sync_roles(self, commission_id: UUID, leaders: set[UUID], named: UUID | None, reason: str) -> None:
+        """Le rôle EB suit l'équipe : terminé pour qui n'est plus responsable, ouvert pour la personne nommée."""
+        has_role = False
+        for assignment in self.repository.list_open_leader_assignments(commission_id, self.today):
+            is_named = assignment["user_id"] == named
+            if is_named and assignment["is_current"]:
+                has_role = True
+            elif is_named or assignment["user_id"] not in leaders:
                 self.roles.end_assignment(assignment["id"], self.actor_id, reason)
-        if not kept:
+        if named is not None and not has_role:
             self.roles.create_assignment(
-                user_id, self.repository.find_leader_role_id(), commission_id, self.today, None, self.actor_id, reason
+                named, self.repository.find_leader_role_id(), commission_id, self.today, None, self.actor_id, reason
             )
 
-    def set_leader(self, commission_id: UUID, user_id: UUID, reason: str) -> None:
+    def _leader(self, commission_id: UUID, user_id: UUID) -> tuple[MemberRow, set[UUID]]:
+        """La ligne du responsable et les identifiants des autres."""
+        leaders = [item for item in self.repository.list_active_members(commission_id) if item.role == "leader"]
+        leader = next((item for item in leaders if item.user_id == user_id), None)
+        if leader is None:
+            raise ApiError(409, "pas_responsable", "Cette personne n'est pas responsable de cette commission.")
+        return leader, {item.user_id for item in leaders if item != leader}
+
+    def add_leader(self, commission_id: UUID, user_id: UUID, reason: str) -> None:
         reason = self._begin(COMMISSIONS, None, reason)
         self._open_commission(commission_id)
-        self._set_leader(commission_id, user_id, reason)
+        self._name_leader(commission_id, user_id, None, reason)
+        self.roles.commit()
+
+    def confirm_leader(self, commission_id: UUID, user_id: UUID, reason: str) -> None:
+        """Responsable repris de l'Espace Membre : il est dans l'équipe, il lui manque le rôle EB."""
+        reason = self._begin(COMMISSIONS, None, reason)
+        self._open_commission(commission_id)
+        _, others = self._leader(commission_id, user_id)
+        if not self.roles.is_active_member(user_id):
+            raise ApiError(409, "membre_inactif", "Cette personne n'est pas un membre actif.")
+        assignments = self.repository.list_open_leader_assignments(commission_id, self.today)
+        if any(item["user_id"] == user_id and item["is_current"] for item in assignments):
+            raise ApiError(409, "deja_confirme", "Cette personne a déjà le rôle de responsable.")
+        self._sync_roles(commission_id, {user_id, *others}, user_id, reason)
+        self.roles.commit()
+
+    def replace_leader(self, commission_id: UUID, former_id: UUID, user_id: UUID, reason: str) -> None:
+        reason = self._begin(COMMISSIONS, None, reason)
+        self._open_commission(commission_id)
+        former, _ = self._leader(commission_id, former_id)
+        self._name_leader(commission_id, user_id, former, reason)
+        self.roles.commit()
+
+    def remove_leader(self, commission_id: UUID, user_id: UUID, reason: str) -> None:
+        """La personne reste membre. Le dernier responsable se remplace, il ne se retire pas."""
+        reason = self._begin(COMMISSIONS, None, reason)
+        self._open_commission(commission_id)
+        leader, others = self._leader(commission_id, user_id)
+        if not others:
+            raise ApiError(409, "dernier_responsable", "C'est le seul responsable : remplace-le au lieu de le retirer.")
+        self._change_role(commission_id, leader, "member")
+        self._sync_roles(commission_id, others, None, reason)
         self.roles.commit()
 
     def set_vice(self, commission_id: UUID, user_id: UUID | None, reason: str) -> None:
         """Choisi dans l'équipe. Aucun rôle EB : le vice n'a pas accès à l'Espace Bureau."""
         self._begin(MY_COMMISSION, commission_id, reason)
-        commission = self._open_commission(commission_id)
+        self._open_commission(commission_id)
         team = self.repository.list_active_members(commission_id)
         former = next((member for member in team if member.role == "vice"), None)
         chosen = next((member for member in team if member.user_id == user_id), None)
@@ -236,7 +277,7 @@ class CommissionsService:
         if user_id is not None:
             if chosen is None or not self.roles.is_active_member(user_id):
                 raise ApiError(409, "pas_dans_l_equipe", "Le vice-responsable se choisit parmi l'équipe actuelle.")
-            if self._is_leader(commission, team, chosen):
+            if chosen.role == "leader":
                 raise ApiError(409, "deja_responsable", "Cette personne est déjà responsable de cette commission.")
             if chosen.role == "vice":
                 raise ApiError(409, "deja_vice", "Cette personne est déjà vice-responsable.")
@@ -246,22 +287,17 @@ class CommissionsService:
             self._change_role(commission_id, chosen, "vice")
         self.roles.commit()
 
-    @staticmethod
-    def _is_leader(commission: CommissionRow, team: list[MemberRow], member: MemberRow) -> bool:
-        """Sans ligne `leader`, l'ancien champ de l'Espace Membre fait foi."""
-        if any(other.role == "leader" for other in team):
-            return member.role == "leader"
-        return member.user_id == commission.leader_id
-
     def remove_member(self, commission_id: UUID, member_id: UUID, reason: str) -> None:
         """La raison va au journal d'audit : la table n'a pas de colonne pour elle."""
         self._begin(MY_COMMISSION, commission_id, reason)
-        commission = self._open_commission(commission_id)
+        self._open_commission(commission_id)
         team = self.repository.list_active_members(commission_id)
         member = next((item for item in team if item.id == member_id), None)
         if member is None:
             raise not_found()
-        if self._is_leader(commission, team, member):
-            raise ApiError(409, "responsable_a_remplacer", "Nomme d'abord un autre responsable.")
+        if member.role == "leader":
+            raise ApiError(
+                409, "responsable_a_remplacer", "Cette personne est responsable : retire-lui d'abord cette place."
+            )
         self.repository.close_member(member.id)
         self.roles.commit()

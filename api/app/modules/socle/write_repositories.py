@@ -104,9 +104,9 @@ class WriteRepository(SqlRepository):
                   or (:module = 'seances' and :part = 'awards' and exists (
                     select 1 from public.commission_permissions p
                     join public.commissions c on c.id = p.commission_id and c.status = 'active'
-                    where p.capability = 'manage_awards' and p.revoked_at is null and (c.leader_id = u.id or exists (
+                    where p.capability = 'manage_awards' and p.revoked_at is null and exists (
                       select 1 from public.commission_members cm
-                      where cm.commission_id = c.id and cm.user_id = u.id and cm.left_at is null))
+                      where cm.commission_id = c.id and cm.user_id = u.id and cm.left_at is null)
                   ))
                   or (:module = 'seances' and :part in ('seances', 'programme', 'sondages', 'apres_seance') and exists (
                     select 1 from public.commission_permissions p

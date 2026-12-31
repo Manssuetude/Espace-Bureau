@@ -97,7 +97,6 @@ def test_effets_de_la_suspension_puis_de_la_reactivation(world: World):
         detail = get(world, commission)
         assert str(person) not in {row["user_id"] for row in detail["team"]}
         assert (str(person), role) in roles_of(detail, "former_members")
-    assert world.one("select leader_id from public.commissions where id = :c", c=led).leader_id is None
     assert open_assignments(world, led) == []
 
     world.ok("POST", f"/membres/{person}/reactivation", {"reason": "Retour fictif"})
@@ -127,6 +126,21 @@ def test_admin_prevenu_seulement_pour_un_responsable_ou_un_vice(world: World):
     assert {(row.target_app, row.link, row.link_eb) for row in new} == {("eb", None, "/commissions")}
     assert sorted("(vice-responsable)" in row.body for row in new) == [False, True]
     assert all("Absence fictive" not in row.body for row in new)
+
+
+def test_suspendre_un_des_deux_responsables_laisse_l_autre_en_place(world: World):
+    first, second = world.person("premier"), world.person("second")
+    commission = create(world, first)
+    world.ok("POST", f"/commissions/{commission}/responsables", {"user_id": str(second)})
+    suspend(world, first)
+    assert [item["user_id"] for item in get(world, commission)["leaders"]] == [str(second)]
+    assert open_assignments(world, commission) == [second]
+    suspend(world, second)
+    bodies = [row.body for row in notices(world, world.admin) if row.type == "commission_lead_suspended"]
+    assert sum("(responsable, il en reste un)" in body for body in bodies) >= 1
+    assert sum("(responsable, il n'en reste aucun)" in body for body in bodies) >= 1
+    # Plus aucun responsable : le Bureau en nomme un.
+    world.ok("POST", f"/commissions/{commission}/responsables", {"user_id": str(world.person("relève"))})
 
 
 def test_un_suspendu_ne_rejoint_pas_une_commission(world: World):

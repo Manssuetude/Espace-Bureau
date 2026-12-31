@@ -60,7 +60,7 @@ def test_une_commission_archivee_ne_se_modifie_plus(world: World):
     for method, end, body in [
         ("PATCH", "", {**LINKS, "name": "Autre"}),
         ("POST", "/archivage", {}),
-        ("POST", "/responsable", {"user_id": str(member)}),
+        ("POST", "/responsables", {"user_id": str(member)}),
         ("POST", "/vice", {"user_id": str(member)}),
         ("POST", f"/membres/{line}/retrait", {}),
     ]:

@@ -43,8 +43,8 @@ donne la raison d'un refus. L'API ne montre jamais cette raison, sauf pour une a
   (`role_assignments.commission_id`).
 - Ses droits sur une partie limitable (`commission_scope`) ne valent que pour cette commission.
   Sa lecture de base vaut partout.
-- La source de vérité reste le leader actif de `public.commission_members`. L'écran
-  Commissions (EB-010) crée et termine cette attribution quand le responsable change ou que la
+- La source de vérité reste les leaders actifs de `public.commission_members`, deux au plus (EB-116).
+  L'écran Commissions (EB-010) crée et termine cette attribution quand un responsable change ou que la
   commission est archivée. `bureau.v_commission_leader_mismatch` signale tout écart restant.
 
 **Contrôle.**
@@ -177,16 +177,20 @@ donnée fiable ne désigne la commission Process.
 
 ## Écran Commissions (EB-010, 30/12/2026)
 
-- **Nommer le responsable** (`seances.commissions` en modification) : l'équipe, l'ancien champ
-  `leader_id` (lu par l'EM jusqu'à EM-026) et le rôle EB changent dans la même transaction. L'ancien
-  responsable redevient membre et perd le rôle.
-- **Nommer le vice et retirer un membre** : le responsable de la commission
+- **Un ou deux responsables (EB-116, 31/12/2026)**, avec les mêmes droits. Le Bureau seul
+  (`seances.commissions` en modification) les ajoute, les remplace ou les retire : un responsable ne
+  nomme pas le second. L'équipe et le rôle EB changent dans la même transaction, l'ancien redevient
+  membre et perd le rôle. Le dernier se remplace, il ne se retire pas.
+- **Place** : `commission_members.lead_seat` (1 ou 2, colonne de l'EM). Un index unique de la base refuse
+  un troisième responsable et un deuxième vice. `commissions.leader_id` n'est plus lu ni écrit par
+  l'EB ; l'EM le supprimera après la mise en production.
+- **Nommer le vice et retirer un membre** : un responsable de la commission
   (`seances.ma_commission`), ou l'admin en secours. Le président, le vice-président et le secrétaire
   ne le font pas. Le vice ne reçoit aucun rôle : il n'a pas accès à l'EB.
 - **« Droit de publier »** : ce sont les capacités (`commission_permissions`, EB-034), pas une colonne
   de la commission. Seul le rôle admin les donne et les retire : le droit spécial
   `capacites_commissions` n'ouvre rien pour l'instant.
-- **Archiver** termine le rôle EB du responsable. Rien n'est supprimé, et l'écran ne réactive pas.
+- **Archiver** termine le rôle EB des responsables. Rien n'est supprimé, et l'écran ne réactive pas.
 
 ## Options écartées
 
