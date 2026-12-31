@@ -31,6 +31,7 @@ READ = Right("seances", "awards", "read")
 OTHER = Right("seances", "programme", "write")
 ROUTES = [
     ("GET", "/awards", (OTHER,)),
+    ("POST", "/awards/editions", (READ, OTHER)),
     ("PUT", "/awards/calendrier", (READ, OTHER)),
     ("POST", "/awards/prix", (READ, OTHER)),
     ("GET", f"/awards/prix/{ID}", (OTHER,)),
@@ -86,7 +87,7 @@ def test_calendrier_a_l_heure_de_paris_et_dans_l_ordre():
         empty = dict.fromkeys(
             ("teasing_start_at", "nomination_start_at", "nomination_end_at", "vote_start_at", "vote_end_at")
         )
-        return CalendarIn(**{**empty, **dates}, edition_year=2027, ceremony_session_id=None, reason="Test")
+        return CalendarIn(**{**empty, **dates}, ceremony_session_id=None, reason="Test")
 
     calendar = to_calendar(body(nomination_end_at="2027-07-01T20:00", vote_start_at="2027-07-01T20:00"))
     assert calendar.vote_start_at == datetime(2027, 7, 1, 18, tzinfo=UTC)

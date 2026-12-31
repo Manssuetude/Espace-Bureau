@@ -9,7 +9,7 @@ from uuid import UUID
 
 EditionPhase = Literal["not_started", "teasing", "nomination", "selection", "vote", "ceremony_pending", "published"]
 CategoryStatus = Literal[
-    "nomination", "curation", "vote_scheduled", "vote_open", "awaiting_ceremony", "results_published"
+    "nomination", "curation", "vote_scheduled", "vote_open", "awaiting_ceremony", "results_published", "not_awarded"
 ]
 
 
@@ -61,6 +61,11 @@ def category_status(
     if calendar.vote_start_at is None or now < calendar.vote_start_at:
         return "vote_scheduled"
     return "vote_open"
+
+
+def past_status(is_published: bool) -> CategoryStatus:
+    """Édition passée : son calendrier n'existe plus, seul compte le résultat."""
+    return "results_published" if is_published else "not_awarded"
 
 
 def tied_ids(finalists: Sequence[Finalist]) -> list[UUID]:

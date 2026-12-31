@@ -9,7 +9,6 @@ import type { AwardCategory, AwardDates, AwardDetail, Awards } from "@/modules/s
 /** Fenêtres des Awards (EB-036). */
 
 export function CalendarModal({ awards, onClose }: { awards: Awards; onClose: () => void }) {
-  const [year, setYear] = useState(String(awards.edition_year));
   const [sessionId, setSessionId] = useState(awards.ceremony_session_id ?? "");
   const [dates, setDates] = useState<Record<keyof AwardDates, string>>({
     teasing_start_at: toParisInput(awards.teasing_start_at),
@@ -20,21 +19,19 @@ export function CalendarModal({ awards, onClose }: { awards: Awards; onClose: ()
   });
   return (
     <ChangeModal
-      title="Calendrier des Awards"
+      title={`Calendrier des Awards ${awards.edition_year}`}
       description="Les dates font changer de phase, dans l'Espace Membre aussi. Heure de Paris."
       submitLabel="Enregistrer"
       change={() => ({
         method: "put",
         path: "/awards/calendrier",
         body: {
-          edition_year: Number(year),
           ceremony_session_id: sessionId || null,
           ...Object.fromEntries(DATE_FIELDS.map(({ name }) => [name, dates[name] || null])),
         },
       })}
       onClose={onClose}
     >
-      <TextField label="Année" type="number" value={year} onChange={(event) => setYear(event.target.value)} required />
       {DATE_FIELDS.map(({ name, label, hint }) => (
         <TextField
           key={name}
@@ -53,6 +50,57 @@ export function CalendarModal({ awards, onClose }: { awards: Awards; onClose: ()
         options={awards.sessions.map(({ id, title, date }) => ({ value: id, label: `${title} (${formatDay(date)})` }))}
       />
       <Banner tone="info">Aucun mail ne part : les mails aux membres sont suspendus pour l'instant.</Banner>
+    </ChangeModal>
+  );
+}
+
+export function EditionModal({ awards, onClose }: { awards: Awards; onClose: () => void }) {
+  const [year, setYear] = useState(String(awards.edition_year + 1));
+  const [kept, setKept] = useState(() => awards.categories.map(({ id }) => id));
+  const [submitted, setSubmitted] = useState(false);
+  const valid = Number.isInteger(Number(year)) && Number(year) > awards.edition_year;
+  return (
+    <ChangeModal
+      title="Ouvrir une nouvelle édition"
+      description={`L'édition ${awards.edition_year} et son palmarès sont gardés, en lecture seule. C'est définitif.`}
+      submitLabel="Ouvrir l'édition"
+      validate={() => {
+        setSubmitted(true);
+        return valid;
+      }}
+      change={() => ({
+        method: "post",
+        path: "/awards/editions",
+        body: { edition_year: Number(year), category_ids: kept },
+      })}
+      onClose={onClose}
+    >
+      <TextField
+        label="Année"
+        type="number"
+        required
+        min={awards.edition_year + 1}
+        value={year}
+        onChange={(event) => setYear(event.target.value)}
+        error={submitted && !valid ? `Indique une année après ${awards.edition_year}.` : undefined}
+      />
+      {awards.categories.length > 0 && (
+        <fieldset>
+          <legend className="mb-2 text-sm font-semibold">Prix à reprendre</legend>
+          {awards.categories.map(({ id, name }) => (
+            <Checkbox
+              key={id}
+              label={name}
+              checked={kept.includes(id)}
+              onChange={(event) => setKept(event.target.checked ? [...kept, id] : kept.filter((item) => item !== id))}
+            />
+          ))}
+        </fieldset>
+      )}
+      <Banner tone="info">
+        Chaque prix repris est recréé, sans proposition ni finaliste. Un prix ne se supprime pas : ne garde que les
+        bons.
+      </Banner>
     </ChangeModal>
   );
 }

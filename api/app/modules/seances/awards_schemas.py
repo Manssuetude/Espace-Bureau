@@ -17,6 +17,7 @@ Icon = Annotated[str, StringConstraints(strip_whitespace=True, max_length=10)]
 
 class CategoryRead(BaseModel):
     id: UUID
+    edition_year: int
     name: str
     description: str
     icon: str
@@ -37,6 +38,10 @@ class AwardSessionRead(BaseModel):
 
 class AwardsRead(BaseModel):
     edition_year: int
+    # Édition passée : lecture seule, sans calendrier.
+    is_current: bool
+    # Toutes les éditions, la plus récente d'abord.
+    editions: list[int]
     phase: EditionPhase
     teasing_start_at: datetime | None
     nomination_start_at: datetime | None
@@ -94,15 +99,20 @@ class CeremonyCategoryRead(BaseModel):
 
 
 class CalendarIn(ReasonIn):
-    """Dates sans fuseau : heure de Paris. Une date vide efface l'étape."""
+    """Édition en cours. Dates sans fuseau : heure de Paris. Une date vide efface l'étape."""
 
-    edition_year: int = Field(ge=2020, le=2100)
     teasing_start_at: datetime | None
     nomination_start_at: datetime | None
     nomination_end_at: datetime | None
     vote_start_at: datetime | None
     vote_end_at: datetime | None
     ceremony_session_id: UUID | None
+
+
+class EditionIn(ReasonIn):
+    edition_year: int = Field(ge=2020, le=2100)
+    # Prix de l'édition en cours à recréer dans la nouvelle.
+    category_ids: list[UUID] = Field(default=[], max_length=100)
 
 
 class CategoryIn(BaseModel):

@@ -70,7 +70,7 @@ begin
 end
 $$;
 
-insert into public.award_categories (id, name) values ('00000000-0000-4000-8000-0000000000a1', 'Prix fictif');
+insert into public.award_categories (id, edition_year, name) values ('00000000-0000-4000-8000-0000000000a1', 2026, 'Prix fictif');
 insert into public.award_candidates (id, category_id, nominated_user_id) values
   ('00000000-0000-4000-8000-0000000000b1', '00000000-0000-4000-8000-0000000000a1', '00000000-0000-4000-8000-0000000000e2');
 -- Ce que fait l'EM à chaque vote.

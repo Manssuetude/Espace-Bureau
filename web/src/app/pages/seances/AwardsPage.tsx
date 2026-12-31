@@ -1,14 +1,31 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 
+import { NotFoundPage } from "@/app/pages/MessagePages";
 import { DATE_FIELDS, PHASES, STATUS_BADGES } from "@/app/pages/seances/awardLabels";
-import { CalendarModal, CategoryModal, type SimpleAction, SimpleActionModal } from "@/app/pages/seances/awardModals";
+import {
+  CalendarModal,
+  CategoryModal,
+  EditionModal,
+  type SimpleAction,
+  SimpleActionModal,
+} from "@/app/pages/seances/awardModals";
 import { formatDay, formatMoment } from "@/app/pages/roles/labels";
-import { Badge, Button, cx, type DataColumn, DataView, ErrorState, LoadingState } from "@/components/common";
+import {
+  Badge,
+  Banner,
+  Button,
+  cx,
+  type DataColumn,
+  DataView,
+  ErrorState,
+  LoadingState,
+  Select,
+} from "@/components/common";
 import { type AwardCategory, type Awards, useAwards } from "@/modules/seances/awards";
-import { apiErrorMessage } from "@/modules/socle/api";
+import { apiErrorCode, apiErrorMessage } from "@/modules/socle/api";
 
-type Opened = SimpleAction | "calendar" | "create" | null;
+type Opened = SimpleAction | "calendar" | "create" | "edition" | null;
 
 const COLUMNS: DataColumn<AwardCategory>[] = [
   {
@@ -91,6 +108,11 @@ function Actions({ awards, onOpen }: { awards: Awards; onOpen: (opened: Opened) 
           Répartir les révélations
         </Button>
       )}
+      {["not_started", "published"].includes(awards.phase) && !has("awaiting_ceremony") && (
+        <Button variant="secondary" onClick={() => onOpen("edition")}>
+          Ouvrir une nouvelle édition
+        </Button>
+      )}
       {has("nomination") && (
         <Button variant="secondary" onClick={() => onOpen("close")}>
           Clore les nominations
@@ -118,12 +140,14 @@ function Actions({ awards, onOpen }: { awards: Awards; onOpen: (opened: Opened) 
   );
 }
 
-/** Awards (EB-036) : édition en cours, calendrier et prix. */
+/** Awards (EB-036) : édition en cours, calendrier et prix. Une édition passée se consulte seulement. */
 export function AwardsPage() {
-  const { data, isPending, isError, error, refetch } = useAwards();
+  const [params, setParams] = useSearchParams();
+  const { data, isPending, isError, error, refetch } = useAwards(params.get("edition"));
   const [opened, setOpened] = useState<Opened>(null);
   if (isPending) return <LoadingState />;
   if (isError) {
+    if (["introuvable", "donnees_invalides"].includes(apiErrorCode(error) ?? "")) return <NotFoundPage />;
     return (
       <ErrorState
         title={apiErrorMessage(error, "Les Awards n'ont pas pu être chargés.")}
@@ -135,8 +159,25 @@ export function AwardsPage() {
   return (
     <section>
       <h2 className="mb-3 text-xl font-semibold">Awards {data.edition_year}</h2>
-      <PhaseSteps awards={data} />
-      <CalendarSummary awards={data} />
+      {data.editions.length > 1 && (
+        <Select
+          label="Édition"
+          className="mb-4 max-w-xs"
+          value={String(data.edition_year)}
+          onChange={(event) => setParams({ edition: event.target.value }, { replace: true })}
+          options={data.editions.map((year) => ({ value: String(year), label: String(year) }))}
+        />
+      )}
+      {data.is_current ? (
+        <>
+          <PhaseSteps awards={data} />
+          <CalendarSummary awards={data} />
+        </>
+      ) : (
+        <Banner tone="info" className="mb-4">
+          Édition passée, en lecture seule. {data.nominator_count} membres ont proposé et {data.voter_count} ont voté.
+        </Banner>
+      )}
       {data.can_manage && <Actions awards={data} onOpen={setOpened} />}
       <DataView
         id="awards"
@@ -148,7 +189,18 @@ export function AwardsPage() {
       />
       {opened === "calendar" && <CalendarModal awards={data} onClose={close} />}
       {opened === "create" && <CategoryModal onClose={close} />}
-      {opened && opened !== "calendar" && opened !== "create" && <SimpleActionModal action={opened} onClose={close} />}
+      {opened === "edition" && (
+        <EditionModal
+          awards={data}
+          onClose={() => {
+            close();
+            setParams({}, { replace: true });
+          }}
+        />
+      )}
+      {opened && opened !== "calendar" && opened !== "create" && opened !== "edition" && (
+        <SimpleActionModal action={opened} onClose={close} />
+      )}
     </section>
   );
 }
