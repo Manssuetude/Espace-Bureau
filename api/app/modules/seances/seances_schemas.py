@@ -53,6 +53,21 @@ class SessionRead(SessionSummaryRead):
     permissions: SessionPermissionsRead
 
 
+class RegistrantRead(BaseModel):
+    """Le nom seulement : ni coordonnée, ni note, ni commentaire (les avis sont anonymes)."""
+
+    user_id: UUID
+    first_name: str
+    last_name: str
+    registered_at: datetime | None
+    source: Literal["app", "on_site"]
+
+
+class RegistrantsRead(BaseModel):
+    members: list[RegistrantRead]
+    guests: list[RegistrantRead]
+
+
 class LocationOptionRead(BaseModel):
     id: UUID
     name: str

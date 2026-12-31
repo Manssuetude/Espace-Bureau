@@ -1,12 +1,13 @@
 import { type ReactNode, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useParams, useSearchParams } from "react-router-dom";
 
 import { NotFoundPage } from "@/app/pages/MessagePages";
 import { BACK_LINK, formatDay, formatMoment } from "@/app/pages/roles/labels";
+import { RegistrantsTab } from "@/app/pages/seances/RegistrantsTab";
 import { hoursOf, placeOf, TYPE_LABELS } from "@/app/pages/seances/labels";
 import { SessionStatusBadge } from "@/app/pages/seances/SessionStatusBadge";
 import { CancelSessionModal, SessionFormModal } from "@/app/pages/seances/sessionModals";
-import { Banner, Button, ErrorState, LoadingState } from "@/components/common";
+import { Banner, Button, ErrorState, LoadingState, TabPanel, Tabs } from "@/components/common";
 import { type SessionDetail, useSession } from "@/modules/seances/seances";
 import { apiErrorCode, apiErrorMessage } from "@/modules/socle/api";
 
@@ -50,7 +51,7 @@ function Details({ session }: { session: SessionDetail }) {
   ]);
   return (
     <>
-      <dl className="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-[10rem_1fr]">
+      <dl className="mt-4 grid gap-x-6 gap-y-3 text-sm sm:grid-cols-[10rem_1fr]">
         {rows.map(([label, value]) => (
           <div key={label} className="sm:contents">
             <dt className="font-semibold">{label}</dt>
@@ -68,10 +69,11 @@ function Details({ session }: { session: SessionDetail }) {
   );
 }
 
-/** Fiche d'une séance (EB-025). */
+/** Fiche d'une séance (EB-025) et ses inscrits (EB-026). */
 export function SessionPage() {
   const { sessionId = "" } = useParams();
   const { data, isPending, isError, error, refetch } = useSession(sessionId);
+  const [params, setParams] = useSearchParams();
   const [modal, setModal] = useState<"edit" | "cancel" | null>(null);
   if (isPending) return <LoadingState />;
   if (isError) {
@@ -81,6 +83,11 @@ export function SessionPage() {
       <ErrorState title={apiErrorMessage(error, "La séance n'a pas pu être chargée.")} onRetry={() => void refetch()} />
     );
   }
+  const tabs = [
+    { value: "informations", label: "Informations" },
+    { value: "inscrits", label: `Inscrits (${data.registered_count})` },
+  ];
+  const tab = tabs.find((item) => item.value === params.get("onglet"))?.value ?? "informations";
   return (
     <section>
       <Link to="/seances" className={BACK_LINK}>
@@ -101,7 +108,17 @@ export function SessionPage() {
           </Button>
         </div>
       )}
-      <Details session={data} />
+      <Tabs
+        id="seance"
+        label="Séance"
+        tabs={tabs}
+        value={tab}
+        onChange={(value) => setParams(value === "informations" ? {} : { onglet: value }, { replace: true })}
+      />
+      <TabPanel id="seance" value={tab}>
+        {tab === "informations" && <Details session={data} />}
+        {tab === "inscrits" && <RegistrantsTab sessionId={data.id} />}
+      </TabPanel>
       {modal === "edit" && <SessionFormModal session={data} onClose={() => setModal(null)} />}
       {modal === "cancel" && <CancelSessionModal session={data} onClose={() => setModal(null)} />}
     </section>

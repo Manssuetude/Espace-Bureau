@@ -13,6 +13,8 @@ from app.modules.seances.ecriture import SeancesWriter
 from app.modules.seances.seances_repositories import SeancesRepository, SessionFields, SessionRow
 from app.modules.seances.seances_schemas import (
     CancellationRead,
+    RegistrantRead,
+    RegistrantsRead,
     SessionFormRead,
     SessionIn,
     SessionPermissionsRead,
@@ -84,6 +86,17 @@ def read_session(repository: SeancesRepository, user: CurrentUser, session_id: U
         permissions=SessionPermissionsRead(
             edit=user.has_right("seances", PART, "write") and row["status"] in ("upcoming", "ongoing")
         ),
+    )
+
+
+def read_registrants(repository: SeancesRepository, session_id: UUID) -> RegistrantsRead:
+    """Membres et invités séparés (EB-026)."""
+    if repository.find_session(session_id) is None:
+        raise not_found()
+    rows = repository.list_registered(session_id)
+    return RegistrantsRead(
+        members=[RegistrantRead(**row) for row in rows if not row["is_guest"]],
+        guests=[RegistrantRead(**row) for row in rows if row["is_guest"]],
     )
 
 

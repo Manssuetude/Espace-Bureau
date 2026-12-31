@@ -1,4 +1,5 @@
 import { apiClient } from "@/lib/apiClient";
+import { downloadFile } from "@/lib/download";
 
 /** Recherche rapide d'un membre (EB-014) : seulement de quoi le reconnaître. */
 export interface MemberSearchItem {
@@ -102,14 +103,5 @@ export async function fetchMember(id: string): Promise<MemberDetail> {
 }
 
 /** Télécharge la liste filtrée entière. */
-export async function downloadMembers(criteria: MemberCriteria): Promise<void> {
-  const response = await apiClient.get<Blob>(`${MEMBERS}/export`, { params: criteria, responseType: "blob" });
-  const header = String(response.headers["content-disposition"] ?? "");
-  const url = URL.createObjectURL(response.data);
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = /filename="([^"]+)"/.exec(header)?.[1] ?? "membres.xlsx";
-  link.click();
-  // Laisse au navigateur le temps de lire le fichier.
-  setTimeout(() => URL.revokeObjectURL(url), 10_000);
-}
+export const downloadMembers = (criteria: MemberCriteria) =>
+  downloadFile(`${MEMBERS}/export`, "membres.xlsx", criteria);
