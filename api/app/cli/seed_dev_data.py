@@ -1,8 +1,8 @@
 """Données de test de la base de dev (COM-006, EB-014), en une seule commande : python -m app.cli.seed_dev_data
 
 Lancée à la main, jamais en CI. Ajoute les comptes de test aux rôles différents, puis des personnes, une
-commission, des séances, des sondages et des questionnaires fictifs. Elle n'écrit que des lignes nouvelles :
-rien d'existant n'est modifié ni supprimé. Rejouable : ce qui est déjà là n'est pas recréé.
+commission, des séances, des sondages et des questionnaires fictifs. Rejouable : ce qui est déjà là n'est pas
+recréé, et les séances fictives « à venir » sont replacées dans le futur. Rien d'autre n'est modifié, ni supprimé.
 
 DATABASE_URL (rôle eb_api) et EM_DATABASE_URL (rôle em_api), lues dans l'environnement ou api/.env,
 doivent viser la base de dev, et elle seule.
@@ -45,7 +45,7 @@ def main() -> int:
             raise SeedRefusedError("Refusé : une des deux URL est vide.")
         with bureau.begin() as connection:
             accounts = seed_test_accounts(BootstrapRepository(connection))
-        count = seed(bureau, member)
+        result = seed(bureau, member)
     except ValidationError:
         # Garde-fous de config.py : message sans l'URL.
         print("Refusé : configuration invalide (voir les garde-fous de app/core/config.py).", file=sys.stderr)
@@ -58,12 +58,13 @@ def main() -> int:
         print(f"Échec de l'écriture ({type(exc).__name__}) : {getattr(exc, 'orig', None)}", file=sys.stderr)
         return 1
 
-    for account, result in accounts:
-        access = "oui" if result.has_access else f"non ({result.refusal})"
-        print(f"{account.login_email} : {'créé' if result.user_created else 'déjà là'}, accès à l'EB : {access}")
-    for label, added in count.items():
+    for account, state in accounts:
+        access = "oui" if state.has_access else f"non ({state.refusal})"
+        print(f"{account.login_email} : {'créé' if state.user_created else 'déjà là'}, accès à l'EB : {access}")
+    for label, added in result.added.items():
         print(f"{label} : {added} ajoutées" if added else f"{label} : déjà là")
-    return 0 if all(result.has_access for _, result in accounts) else 1
+    print(f"séances à venir replacées dans le futur : {result.moved_sessions}")
+    return 0 if all(state.has_access for _, state in accounts) else 1
 
 
 if __name__ == "__main__":
