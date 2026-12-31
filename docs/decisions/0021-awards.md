@@ -15,6 +15,9 @@ finalistes, changer des co-lauréats ou réinitialiser l'édition ; `eb_api` n'a
 - **Droit** : `seances.awards`, donné par un rôle ou par la capacité `manage_awards` d'une commission active, à
   ses membres actuels et à son responsable. Calculé dans `bureau.v_effective_rights`. La capacité n'ouvre pas
   l'EB : il faut aussi un rôle ou un droit ponctuel.
+- **Éditions** : un prix porte son année (`award_categories.edition_year`, colonne de l'EM). L'édition en cours est
+  celle de `award_settings.edition_year`, et toute écriture s'y limite. Ouvrir une édition recrée les prix choisis
+  et vide le calendrier. Une édition passée se consulte seulement.
 - **Phases** : mêmes règles que l'EM, d'après les dates. Changer de phase, c'est changer une date.
 - **Journal** : trigger d'audit sur `award_categories`, `award_candidates`, `award_settings`, `award_winners` et
   `user_award_wins`. Jamais sur `award_votes` ni `award_nominations`. Le compteur `award_candidates.votes`,
@@ -46,7 +49,6 @@ flowchart LR
 
 ## Conséquences
 
-- **Une deuxième édition n'est pas possible dans l'EB.** Rien ne rattache un prix à son année, et les prix publiés
-  resteraient dans la nouvelle édition. Il faut une colonne d'année dans `public.award_categories` (EM), ou
-  un droit de suppression.
+- Le calendrier d'une édition passée n'est pas gardé, sauf au journal : `award_settings` n'a qu'une ligne.
+- L'année d'une édition ouverte ne se change plus dans l'EB.
 - Un prix créé par erreur se renomme, mais ne se supprime pas.

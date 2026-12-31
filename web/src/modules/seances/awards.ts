@@ -6,10 +6,17 @@ export type AwardPhase =
   "not_started" | "teasing" | "nomination" | "selection" | "vote" | "ceremony_pending" | "published";
 
 export type AwardStatus =
-  "nomination" | "curation" | "vote_scheduled" | "vote_open" | "awaiting_ceremony" | "results_published";
+  | "nomination"
+  | "curation"
+  | "vote_scheduled"
+  | "vote_open"
+  | "awaiting_ceremony"
+  | "results_published"
+  | "not_awarded";
 
 export interface AwardCategory {
   id: string;
+  edition_year: number;
   name: string;
   description: string;
   icon: string;
@@ -32,6 +39,10 @@ export interface AwardDates {
 
 export interface Awards extends AwardDates {
   edition_year: number;
+  /** Édition passée : lecture seule, sans calendrier. */
+  is_current: boolean;
+  /** La plus récente d'abord. */
+  editions: number[];
   phase: AwardPhase;
   ceremony_session_id: string | null;
   /** Séances possibles pour la cérémonie. */
@@ -62,6 +73,8 @@ export interface CeremonyCategory {
   winner_ids: string[];
 }
 
-export const useAwards = () => useSeancesQuery<Awards>("/awards");
+/** `edition` : une année passée. Vide : l'édition en cours. */
+export const useAwards = (edition: string | null) =>
+  useSeancesQuery<Awards>(edition ? `/awards?edition=${encodeURIComponent(edition)}` : "/awards");
 export const useAward = (id: string) => useSeancesQuery<AwardDetail>(`/awards/prix/${id}`);
 export const useCeremony = () => useSeancesQuery<CeremonyCategory[]>("/awards/ceremonie");

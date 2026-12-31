@@ -19,8 +19,12 @@ PUBLISHED_REASON = "Résultats des Awards publiés"
 
 def read_ceremony(repository: AwardsRepository, now: datetime) -> list[CeremonyCategoryRead]:
     """Prix dont le vote est clos et les résultats pas encore publiés, dans l'ordre de passage."""
-    calendar = load_settings(repository, now).calendar
-    rows = [row for row in repository.list_categories() if status_of(row, calendar, now) == "awaiting_ceremony"]
+    settings = load_settings(repository, now)
+    rows = [
+        row
+        for row in repository.list_categories(settings.edition_year)
+        if status_of(row, settings, now) == "awaiting_ceremony"
+    ]
     finalists = repository.list_finalists([row["id"] for row in rows])
     items = []
     for row in rows:

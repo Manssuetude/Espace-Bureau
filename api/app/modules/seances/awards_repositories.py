@@ -18,7 +18,8 @@ from app.modules.seances.awards_phases import Calendar
 Row = dict[str, Any]
 
 CATEGORIES = """
-    select c.id, btrim(c.name) as name, coalesce(c.description, '') as description, coalesce(c.icon, '') as icon,
+    select c.id, c.edition_year, btrim(c.name) as name, coalesce(c.description, '') as description,
+           coalesce(c.icon, '') as icon,
            c.target_type, c.nominations_open, c.results_published_at is not null as is_published,
            c.reveal_at at time zone 'utc' as reveal_at,
            (select count(*) from public.award_nominations n where n.category_id = c.id) as nomination_count,
@@ -66,20 +67,36 @@ class AwardsRepository:
         row = rows[0]
         return SettingsRow(row.pop("edition_year"), row.pop("ceremony_session_id"), Calendar(**row))
 
-    def list_categories(self) -> list[Row]:
-        return self._rows(f"{CATEGORIES} order by coalesce(c.ceremony_order, c.order_index), c.created_at, c.id")
+    def list_editions(self) -> list[int]:
+        """Années qui ont des prix, la plus récente d'abord."""
+        return [
+            row["edition_year"]
+            for row in self._rows("select distinct edition_year from public.award_categories order by 1 desc")
+        ]
+
+    def list_categories(self, edition: int) -> list[Row]:
+        return self._rows(
+            f"{CATEGORIES} where c.edition_year = :edition "
+            "order by coalesce(c.ceremony_order, c.order_index), c.created_at, c.id",
+            edition=edition,
+        )
 
     def find_category(self, category_id: UUID) -> Row | None:
         return next(iter(self._rows(f"{CATEGORIES} where c.id = :id", id=category_id)), None)
 
-    def count_participation(self) -> Row:
+    def count_participation(self, edition: int) -> Row:
         return self._rows(
             """
-            select (select count(distinct proposed_by_user_id) from public.award_nominations) as nominator_count,
-                   (select count(distinct voter_user_id) from public.award_votes) as voter_count,
+            select (select count(distinct n.proposed_by_user_id) from public.award_nominations n
+                    join public.award_categories c on c.id = n.category_id
+                    where c.edition_year = :edition) as nominator_count,
+                   (select count(distinct v.voter_user_id) from public.award_votes v
+                    join public.award_categories c on c.id = v.category_id
+                    where c.edition_year = :edition) as voter_count,
                    (select count(*) from public.users where status = 'active' and role <> 'guest')
                      as active_member_count
-            """
+            """,
+            edition=edition,
         )[0]
 
     def list_sessions(self, selected_id: UUID | None) -> list[Row]:
@@ -133,11 +150,13 @@ class AwardsRepository:
             ids=list(category_ids),
         )
 
-    def has_name(self, name: str, except_id: UUID | None = None) -> bool:
+    def has_name(self, edition: int, name: str, except_id: UUID | None = None) -> bool:
         return bool(
             self._rows(
-                "select 1 from public.award_categories where lower(btrim(name)) = lower(:name) "
+                "select 1 from public.award_categories where edition_year = :edition "
+                "and lower(btrim(name)) = lower(:name) "
                 "and id is distinct from cast(:id as uuid)",
+                edition=edition,
                 name=name,
                 id=except_id,
             )
@@ -169,14 +188,38 @@ class AwardsRepository:
             {"year": edition_year, "session": session_id, **asdict(calendar)},
         )
 
-    def create_category(self, name: str, description: str, icon: str, target_type: str) -> UUID:
+    def reset_settings(self, edition_year: int) -> None:
+        """Nouvelle édition : calendrier vide, et repères d'envoi effacés pour ses propres mails."""
+        self.save_settings(edition_year, None, Calendar())
+        self.db.execute(
+            text(
+                "update public.award_settings set teasing_email_sent_at = null, nominations_open_email_sent_at = null, "
+                "vote_open_email_sent_at = null, reminder_sent_at = null where id = 1"
+            )
+        )
+
+    def copy_categories(self, category_ids: Collection[UUID], from_edition: int, to_edition: int) -> int:
+        """De nouveaux prix, avec le même nom : ni proposition, ni finaliste, ni date."""
+        return self._count(
+            "insert into public.award_categories "
+            "(id, edition_year, name, description, icon, target_type, order_index) "
+            "select gen_random_uuid(), :new, name, description, icon, target_type, order_index "
+            "from public.award_categories where id = any(cast(:ids as uuid[])) and edition_year = :old",
+            ids=list(category_ids),
+            old=from_edition,
+            new=to_edition,
+        )
+
+    def create_category(self, edition: int, name: str, description: str, icon: str, target_type: str) -> UUID:
         return self.db.execute(
             text(
-                "insert into public.award_categories (id, name, description, icon, target_type, order_index) "
-                "select gen_random_uuid(), :name, nullif(:description, ''), nullif(:icon, ''), :target, "
-                "coalesce(max(order_index) + 1, 0) from public.award_categories returning id"
+                "insert into public.award_categories "
+                "(id, edition_year, name, description, icon, target_type, order_index) "
+                "select gen_random_uuid(), :edition, :name, nullif(:description, ''), nullif(:icon, ''), :target, "
+                "coalesce(max(order_index) + 1, 0) from public.award_categories "
+                "where edition_year = :edition returning id"
             ),
-            {"name": name, "description": description, "icon": icon, "target": target_type},
+            {"edition": edition, "name": name, "description": description, "icon": icon, "target": target_type},
         ).scalar_one()
 
     def update_category(self, category_id: UUID, name: str, description: str, icon: str) -> None:
@@ -198,22 +241,24 @@ class AwardsRepository:
         )
 
     # -- Écriture : nominations et finalistes -------------------------------------------------
-    def close_nominations(self) -> int:
+    def close_nominations(self, edition: int) -> int:
         return self._count(
             "update public.award_categories set nominations_open = false, updated_at = timezone('utc', now()) "
-            "where nominations_open"
+            "where nominations_open and edition_year = :edition",
+            edition=edition,
         )
 
-    def reopen_nominations(self) -> int:
+    def reopen_nominations(self, edition: int) -> int:
         """Sauf les prix qui ont leurs finalistes, ou un vote pour les commissions (finalistes d'office)."""
         return self._count(
             """
             update public.award_categories c set nominations_open = true, updated_at = timezone('utc', now())
-            where not c.nominations_open and c.results_published_at is null
+            where c.edition_year = :edition and not c.nominations_open and c.results_published_at is null
               and not exists (select 1 from public.award_votes v where v.category_id = c.id)
               and (c.target_type = 'commission'
                    or not exists (select 1 from public.award_candidates a where a.category_id = c.id))
-            """
+            """,
+            edition=edition,
         )
 
     def add_finalists(self, category_id: UUID, user_ids: Collection[UUID]) -> None:
@@ -229,7 +274,7 @@ class AwardsRepository:
             {"id": category_id, "users": list(user_ids)},
         )
 
-    def add_commissions(self) -> None:
+    def add_commissions(self, edition: int) -> None:
         """Toute commission active est finaliste d'office, tant que personne n'a voté. Même règle que l'EM."""
         self.db.execute(
             text(
@@ -237,11 +282,13 @@ class AwardsRepository:
                 insert into public.award_candidates (id, category_id, nominated_commission_id)
                 select gen_random_uuid(), c.id, co.id
                 from public.award_categories c cross join public.commissions co
-                where c.target_type = 'commission' and c.results_published_at is null and co.status = 'active'
+                where c.edition_year = :edition and c.target_type = 'commission' and c.results_published_at is null
+                  and co.status = 'active'
                   and not exists (select 1 from public.award_votes v where v.category_id = c.id)
                 on conflict (category_id, nominated_commission_id) do nothing
                 """
-            )
+            ),
+            {"edition": edition},
         )
 
     # -- Écriture : cérémonie et palmarès -----------------------------------------------------

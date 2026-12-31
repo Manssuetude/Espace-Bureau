@@ -32,6 +32,7 @@ AWARDS_TABLES: Mapping[str, Table] = {
         "seances",
         "Prix des Awards",
         {
+            "edition_year": Field("Édition"),
             "name": Field("Nom"),
             "description": Field("Description"),
             "icon": Field("Emoji"),

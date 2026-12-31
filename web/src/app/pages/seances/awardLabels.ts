@@ -8,6 +8,7 @@ export const STATUS_BADGES: Record<AwardStatus, { label: string; tone: BadgeProp
   vote_open: { label: "Vote ouvert", tone: "success" },
   awaiting_ceremony: { label: "En attente de la cérémonie", tone: "warning" },
   results_published: { label: "Résultats publiés", tone: "success" },
+  not_awarded: { label: "Sans résultat", tone: "neutral" },
 };
 
 export const PHASES: { id: AwardPhase; label: string }[] = [
