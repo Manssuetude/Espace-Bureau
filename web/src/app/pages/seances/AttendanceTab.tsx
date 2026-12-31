@@ -15,6 +15,21 @@ const METHODS: Record<NonNullable<Attendee["method"]>, string> = {
 const LIST = "divide-y divide-ui-border rounded-ui border border-ui-border";
 const nameOf = (person: Person) => `${fullName(person)}${person.is_guest ? " (invité)" : ""}`;
 
+function PeopleFound({ people, onPick }: { people: Person[]; onPick: (person: Person) => void }) {
+  return (
+    <ul aria-label="Personnes trouvées" className={LIST}>
+      {people.length === 0 && <li className="p-3 text-ui-text-muted">Aucune personne trouvée.</li>}
+      {people.map((person) => (
+        <li key={person.user_id}>
+          <Button variant="ghost" fullWidth onClick={() => onPick(person)}>
+            {nameOf(person)}
+          </Button>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 function OnSiteModal({ sessionId, onClose }: { sessionId: string; onClose: () => void }) {
   const [text, setText] = useState("");
   const [chosen, setChosen] = useState<Person | null>(null);
@@ -61,16 +76,7 @@ function OnSiteModal({ sessionId, onClose }: { sessionId: string; onClose: () =>
         <Banner tone="danger">{apiErrorMessage(search.error, "La recherche n'a pas abouti.")}</Banner>
       )}
       {!chosen && text.trim().length >= SEARCH_MIN_LENGTH && search.data && (
-        <ul aria-label="Personnes trouvées" className={LIST}>
-          {search.data.items.length === 0 && <li className="p-3 text-ui-text-muted">Aucune personne trouvée.</li>}
-          {search.data.items.map((person) => (
-            <li key={person.user_id}>
-              <Button variant="ghost" fullWidth onClick={() => setChosen(person)}>
-                {nameOf(person)}
-              </Button>
-            </li>
-          ))}
-        </ul>
+        <PeopleFound people={search.data.items} onPick={setChosen} />
       )}
     </ChangeModal>
   );

@@ -85,13 +85,134 @@ function Vote({
   );
 }
 
+const COLUMNS: DataColumn<Theme>[] = [
+  {
+    key: "title",
+    header: "Thème",
+    cardTitle: true,
+    sortValue: (theme) => theme.title,
+    render: (theme) => (
+      <div>
+        <span className="font-semibold">{theme.title}</span>
+        <p className="whitespace-pre-line text-sm font-normal text-ui-text-muted">{theme.description}</p>
+      </div>
+    ),
+  },
+  {
+    key: "author",
+    header: "Proposé par",
+    sortValue: (theme) => theme.submitted_at ?? "",
+    render: (theme) =>
+      [theme.submitted_by_name ?? "Inconnu", theme.submitted_at && `le ${formatMomentDay(theme.submitted_at)}`]
+        .filter(Boolean)
+        .join(", "),
+  },
+  { key: "sessions", header: "Séances", sortValue: (theme) => theme.session_count, render: (t) => t.session_count },
+  {
+    key: "status",
+    header: "État",
+    filter: { options: optionsOf(THEME_STATUSES), value: (theme) => theme.status },
+    render: (theme) => (
+      <div>
+        <Badge tone={TONES[theme.status]}>{THEME_STATUSES[theme.status]}</Badge>
+        {theme.review_notes && <p className="mt-1 text-sm">{theme.review_notes}</p>}
+      </div>
+    ),
+  },
+];
+
+function ThemeActions({ theme, onOpen }: { theme: Theme; onOpen: (modal: OpenModal) => void }) {
+  return (
+    <div className="flex flex-wrap gap-2">
+      {theme.status !== "approved" && (
+        <Button
+          size="sm"
+          variant="secondary"
+          aria-label={`Accepter ${theme.title}`}
+          onClick={() => onOpen({ theme, decision: "approved" })}
+        >
+          Accepter
+        </Button>
+      )}
+      {theme.status !== "rejected" && (
+        <Button
+          size="sm"
+          variant="ghost"
+          aria-label={`Écarter ${theme.title}`}
+          onClick={() => onOpen({ theme, decision: "rejected" })}
+        >
+          Écarter
+        </Button>
+      )}
+    </div>
+  );
+}
+
+const actionsColumn = (voting: string[], onOpen: (modal: OpenModal) => void): DataColumn<Theme> => ({
+  key: "actions",
+  header: "Actions",
+  render: (theme) => (voting.includes(theme.id) ? "Soumis au vote" : <ThemeActions theme={theme} onOpen={onOpen} />),
+});
+
+function PeriodActions({
+  isOpen,
+  canVote,
+  onOpen,
+}: {
+  isOpen: boolean;
+  canVote: boolean;
+  onOpen: (modal: OpenModal) => void;
+}) {
+  return (
+    <div className="mt-3 flex flex-wrap gap-2">
+      {isOpen ? (
+        <Button variant="secondary" onClick={() => onOpen("close")}>
+          Fermer les propositions
+        </Button>
+      ) : (
+        <Button variant="secondary" onClick={() => onOpen("open")}>
+          Ouvrir les propositions
+        </Button>
+      )}
+      {canVote && <Button onClick={() => onOpen("vote")}>Lancer le vote</Button>}
+    </div>
+  );
+}
+
+function ThemeModals({
+  modal,
+  approved,
+  windowOpen,
+  onClose,
+}: {
+  modal: OpenModal;
+  approved: Theme[];
+  windowOpen: boolean;
+  onClose: () => void;
+}) {
+  const navigate = useNavigate();
+  return (
+    <>
+      {modal === "open" && <OpenWindowModal onClose={onClose} />}
+      {modal === "close" && <CloseWindowModal onClose={onClose} />}
+      {modal === "vote" && <StartVoteModal themes={approved} windowOpen={windowOpen} onClose={onClose} />}
+      {modal && typeof modal === "object" && "theme" in modal && <DecisionModal {...modal} onClose={onClose} />}
+      {modal && typeof modal === "object" && "plan" in modal && (
+        <SessionFormModal
+          winner={modal.plan}
+          onClose={onClose}
+          onDone={(id) => id !== null && navigate(`/seances/${id}`)}
+        />
+      )}
+    </>
+  );
+}
+
 /** Thèmes (EB-031) : ouvrir les propositions, trier, faire voter, créer la séance du thème gagnant. */
 export function ThemesPage({ canManage, canPlan }: { canManage: boolean; canPlan: boolean }) {
-  const navigate = useNavigate();
   const period = useThemePeriod();
   const { data, isPending, isError, error, refetch } = useThemes();
   const [modal, setModal] = useState<OpenModal>(null);
-  const close = () => setModal(null);
 
   if (period.isPending) return <LoadingState />;
   if (period.isError)
@@ -106,73 +227,7 @@ export function ThemesPage({ canManage, canPlan }: { canManage: boolean; canPlan
   const approved = (data ?? []).filter((theme) => theme.status === "approved" && theme.session_count === 0);
   const planned = (data ?? []).filter((theme) => theme.session_count > 0).map((theme) => theme.id);
 
-  const columns: DataColumn<Theme>[] = [
-    {
-      key: "title",
-      header: "Thème",
-      cardTitle: true,
-      sortValue: (theme) => theme.title,
-      render: (theme) => (
-        <div>
-          <span className="font-semibold">{theme.title}</span>
-          <p className="whitespace-pre-line text-sm font-normal text-ui-text-muted">{theme.description}</p>
-        </div>
-      ),
-    },
-    {
-      key: "author",
-      header: "Proposé par",
-      sortValue: (theme) => theme.submitted_at ?? "",
-      render: (theme) =>
-        [theme.submitted_by_name ?? "Inconnu", theme.submitted_at && `le ${formatMomentDay(theme.submitted_at)}`]
-          .filter(Boolean)
-          .join(", "),
-    },
-    { key: "sessions", header: "Séances", sortValue: (theme) => theme.session_count, render: (t) => t.session_count },
-    {
-      key: "status",
-      header: "État",
-      filter: { options: optionsOf(THEME_STATUSES), value: (theme) => theme.status },
-      render: (theme) => (
-        <div>
-          <Badge tone={TONES[theme.status]}>{THEME_STATUSES[theme.status]}</Badge>
-          {theme.review_notes && <p className="mt-1 text-sm">{theme.review_notes}</p>}
-        </div>
-      ),
-    },
-  ];
-  if (canManage)
-    columns.push({
-      key: "actions",
-      header: "Actions",
-      render: (theme) =>
-        voting.includes(theme.id) ? (
-          "Soumis au vote"
-        ) : (
-          <div className="flex flex-wrap gap-2">
-            {theme.status !== "approved" && (
-              <Button
-                size="sm"
-                variant="secondary"
-                aria-label={`Accepter ${theme.title}`}
-                onClick={() => setModal({ theme, decision: "approved" })}
-              >
-                Accepter
-              </Button>
-            )}
-            {theme.status !== "rejected" && (
-              <Button
-                size="sm"
-                variant="ghost"
-                aria-label={`Écarter ${theme.title}`}
-                onClick={() => setModal({ theme, decision: "rejected" })}
-              >
-                Écarter
-              </Button>
-            )}
-          </div>
-        ),
-    });
+  const columns = canManage ? [...COLUMNS, actionsColumn(voting, setModal)] : COLUMNS;
 
   return (
     <section>
@@ -183,20 +238,11 @@ export function ThemesPage({ canManage, canPlan }: { canManage: boolean; canPlan
           : "Propositions fermées."}
       </p>
       {canManage && (
-        <div className="mt-3 flex flex-wrap gap-2">
-          {window?.is_open ? (
-            <Button variant="secondary" onClick={() => setModal("close")}>
-              Fermer les propositions
-            </Button>
-          ) : (
-            <Button variant="secondary" onClick={() => setModal("open")}>
-              Ouvrir les propositions
-            </Button>
-          )}
-          {window && voting.length === 0 && approved.length >= 2 && (
-            <Button onClick={() => setModal("vote")}>Lancer le vote</Button>
-          )}
-        </div>
+        <PeriodActions
+          isOpen={window?.is_open ?? false}
+          canVote={window !== null && voting.length === 0 && approved.length >= 2}
+          onOpen={setModal}
+        />
       )}
       {vote && <Vote vote={vote} planned={planned} onPlan={canPlan ? (plan) => setModal({ plan }) : undefined} />}
       <DataView
@@ -212,17 +258,12 @@ export function ThemesPage({ canManage, canPlan }: { canManage: boolean; canPlan
         onRetry={() => void refetch()}
         empty={{ title: "Aucun thème proposé" }}
       />
-      {modal === "open" && <OpenWindowModal onClose={close} />}
-      {modal === "close" && <CloseWindowModal onClose={close} />}
-      {modal === "vote" && <StartVoteModal themes={approved} windowOpen={window?.is_open ?? false} onClose={close} />}
-      {modal && typeof modal === "object" && "theme" in modal && <DecisionModal {...modal} onClose={close} />}
-      {modal && typeof modal === "object" && "plan" in modal && (
-        <SessionFormModal
-          winner={modal.plan}
-          onClose={close}
-          onDone={(id) => id !== null && navigate(`/seances/${id}`)}
-        />
-      )}
+      <ThemeModals
+        modal={modal}
+        approved={approved}
+        windowOpen={window?.is_open ?? false}
+        onClose={() => setModal(null)}
+      />
     </section>
   );
 }

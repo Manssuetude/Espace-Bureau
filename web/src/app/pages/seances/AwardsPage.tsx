@@ -140,6 +140,37 @@ function Actions({ awards, onOpen }: { awards: Awards; onOpen: (opened: Opened) 
   );
 }
 
+function AwardModals({
+  awards,
+  opened,
+  onClose,
+  onNewEdition,
+}: {
+  awards: Awards;
+  opened: Opened;
+  onClose: () => void;
+  onNewEdition: () => void;
+}) {
+  return (
+    <>
+      {opened === "calendar" && <CalendarModal awards={awards} onClose={onClose} />}
+      {opened === "create" && <CategoryModal onClose={onClose} />}
+      {opened === "edition" && (
+        <EditionModal
+          awards={awards}
+          onClose={() => {
+            onClose();
+            onNewEdition();
+          }}
+        />
+      )}
+      {opened && opened !== "calendar" && opened !== "create" && opened !== "edition" && (
+        <SimpleActionModal action={opened} onClose={onClose} />
+      )}
+    </>
+  );
+}
+
 /** Awards (EB-036) : édition en cours, calendrier et prix. Une édition passée se consulte seulement. */
 export function AwardsPage() {
   const [params, setParams] = useSearchParams();
@@ -155,7 +186,6 @@ export function AwardsPage() {
       />
     );
   }
-  const close = () => setOpened(null);
   return (
     <section>
       <h2 className="mb-3 text-xl font-semibold">Awards {data.edition_year}</h2>
@@ -187,20 +217,12 @@ export function AwardsPage() {
         getRowId={(category) => category.id}
         empty={{ title: "Aucun prix" }}
       />
-      {opened === "calendar" && <CalendarModal awards={data} onClose={close} />}
-      {opened === "create" && <CategoryModal onClose={close} />}
-      {opened === "edition" && (
-        <EditionModal
-          awards={data}
-          onClose={() => {
-            close();
-            setParams({}, { replace: true });
-          }}
-        />
-      )}
-      {opened && opened !== "calendar" && opened !== "create" && opened !== "edition" && (
-        <SimpleActionModal action={opened} onClose={close} />
-      )}
+      <AwardModals
+        awards={data}
+        opened={opened}
+        onClose={() => setOpened(null)}
+        onNewEdition={() => setParams({}, { replace: true })}
+      />
     </section>
   );
 }

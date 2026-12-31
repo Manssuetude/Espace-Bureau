@@ -4,7 +4,7 @@ import { countFilters, type FilterName, withFilter } from "@/app/pages/journal/f
 import { PersonPicker } from "@/app/pages/roles/PersonPicker";
 import { todayInParis } from "@/app/pages/roles/labels";
 import { Button, Checkbox, cx, Select, TextField } from "@/components/common";
-import { type JournalPage, useJournalOptions, usePeopleSearch } from "@/modules/socle/journal";
+import { type JournalOptions, type JournalPage, useJournalOptions, usePeopleSearch } from "@/modules/socle/journal";
 
 interface JournalFiltersProps {
   search: URLSearchParams;
@@ -22,7 +22,6 @@ export function JournalFilters({ search, onChange, names }: JournalFiltersProps)
   const count = countFilters(search);
   const value = (name: FilterName) => search.get(name) ?? "";
   const set = (name: FilterName, next: string) => onChange(withFilter(search, name, next));
-  const tables = (options.data?.tables ?? []).filter((table) => !value("module") || table.module === value("module"));
 
   const person = (name: "personne" | "auteur", label: string, chosen: string | undefined) => (
     <PickedFilter
@@ -48,75 +47,19 @@ export function JournalFilters({ search, onChange, names }: JournalFiltersProps)
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {person("personne", "Personne", names?.person?.name)}
           {person("auteur", "Auteur", names?.author?.name)}
-          <Select
-            label="Module"
-            placeholder="Tous"
-            options={options.data?.modules ?? []}
-            value={value("module")}
-            onChange={(event) => set("module", event.target.value)}
-          />
-          <Select
-            label="Table"
-            placeholder="Toutes"
-            options={tables}
-            value={value("table")}
-            onChange={(event) => set("table", event.target.value)}
-          />
-          <Select
-            label="Action"
-            placeholder="Toutes"
-            options={options.data?.actions ?? []}
-            value={value("action")}
-            onChange={(event) => set("action", event.target.value)}
-          />
-          <TextField
-            type="date"
-            label="Du"
-            max={value("au") || todayInParis()}
-            value={value("du")}
-            onChange={(event) => set("du", event.target.value)}
-          />
-          <TextField
-            type="date"
-            label="Au"
-            min={value("du") || undefined}
-            value={value("au")}
-            onChange={(event) => set("au", event.target.value)}
-          />
+          <LineFilters options={options.data} value={value} set={set} />
           {value("role") && <PickedFilter label="Rôle" chosen={names?.role ?? "…"} onClear={() => set("role", "")} />}
         </div>
-        <div className="mt-2 flex flex-wrap items-center gap-x-6 gap-y-2">
-          <Checkbox
-            label="Afficher les connexions et les tâches automatiques"
-            checked={value("automatiques") !== ""}
-            onChange={(event) => set("automatiques", event.target.checked ? "oui" : "")}
-          />
-          {count > 0 && (
-            <Button variant="secondary" size="sm" onClick={() => onChange(new URLSearchParams())}>
-              Effacer les filtres
-            </Button>
-          )}
-        </div>
-        {options.isError && (
-          <p role="alert" className="mt-2 text-sm text-ui-danger">
-            Les listes de modules et de tables n'ont pas pu être chargées.{" "}
-            <button
-              type="button"
-              className="min-h-target font-semibold underline"
-              onClick={() => void options.refetch()}
-            >
-              Réessayer
-            </button>
-          </p>
-        )}
+        <OtherFilters
+          automatic={value("automatiques") !== ""}
+          onAutomatic={(checked) => set("automatiques", checked ? "oui" : "")}
+          onClear={count > 0 ? () => onChange(new URLSearchParams()) : undefined}
+        />
+        {options.isError && <OptionsError onRetry={() => void options.refetch()} />}
       </div>
       {picking && (
-        <PersonPicker
-          title={picking === "personne" ? "Filtrer par personne" : "Filtrer par auteur"}
-          label="Nom de la personne"
-          hint="Membres suspendus et invités compris, à partir de 2 lettres."
-          empty="Aucune personne trouvée."
-          useSearch={usePeopleSearch}
+        <PersonFilterPicker
+          picking={picking}
           onPick={(userId) => {
             set(picking, userId);
             setPicking(null);
@@ -155,5 +98,116 @@ function PickedFilter({
         </div>
       )}
     </div>
+  );
+}
+
+/** Module, table, action et période. */
+function LineFilters({
+  options,
+  value,
+  set,
+}: {
+  options?: JournalOptions;
+  value: (name: FilterName) => string;
+  set: (name: FilterName, next: string) => void;
+}) {
+  const tables = (options?.tables ?? []).filter((table) => !value("module") || table.module === value("module"));
+  return (
+    <>
+      <Select
+        label="Module"
+        placeholder="Tous"
+        options={options?.modules ?? []}
+        value={value("module")}
+        onChange={(event) => set("module", event.target.value)}
+      />
+      <Select
+        label="Table"
+        placeholder="Toutes"
+        options={tables}
+        value={value("table")}
+        onChange={(event) => set("table", event.target.value)}
+      />
+      <Select
+        label="Action"
+        placeholder="Toutes"
+        options={options?.actions ?? []}
+        value={value("action")}
+        onChange={(event) => set("action", event.target.value)}
+      />
+      <TextField
+        type="date"
+        label="Du"
+        max={value("au") || todayInParis()}
+        value={value("du")}
+        onChange={(event) => set("du", event.target.value)}
+      />
+      <TextField
+        type="date"
+        label="Au"
+        min={value("du") || undefined}
+        value={value("au")}
+        onChange={(event) => set("au", event.target.value)}
+      />
+    </>
+  );
+}
+
+function OtherFilters({
+  automatic,
+  onAutomatic,
+  onClear,
+}: {
+  automatic: boolean;
+  onAutomatic: (checked: boolean) => void;
+  /** Absente : aucun filtre à effacer. */
+  onClear?: () => void;
+}) {
+  return (
+    <div className="mt-2 flex flex-wrap items-center gap-x-6 gap-y-2">
+      <Checkbox
+        label="Afficher les connexions et les tâches automatiques"
+        checked={automatic}
+        onChange={(event) => onAutomatic(event.target.checked)}
+      />
+      {onClear && (
+        <Button variant="secondary" size="sm" onClick={onClear}>
+          Effacer les filtres
+        </Button>
+      )}
+    </div>
+  );
+}
+
+function OptionsError({ onRetry }: { onRetry: () => void }) {
+  return (
+    <p role="alert" className="mt-2 text-sm text-ui-danger">
+      Les listes de modules et de tables n'ont pas pu être chargées.{" "}
+      <button type="button" className="min-h-target font-semibold underline" onClick={onRetry}>
+        Réessayer
+      </button>
+    </p>
+  );
+}
+
+function PersonFilterPicker({
+  picking,
+  onPick,
+  onClose,
+}: {
+  picking: "personne" | "auteur";
+  onPick: (userId: string) => void;
+  onClose: () => void;
+}) {
+  return (
+    <PersonPicker
+      title={picking === "personne" ? "Filtrer par personne" : "Filtrer par auteur"}
+      label="Nom de la personne"
+      hint="Membres suspendus et invités compris, à partir de 2 lettres."
+      empty="Aucune personne trouvée."
+      useSearch={usePeopleSearch}
+      onPick={onPick}
+      onClose={onClose}
+    />
   );
 }
