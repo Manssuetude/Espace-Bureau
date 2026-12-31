@@ -29,7 +29,9 @@ L'EM et l'EB envoient avec le même compte Resend. L'offre gratuite s'arrête à
 `public.email_daily_counters`, une ligne par jour **UTC**. Une seule fonction SQL,
 `public.reserve_emails(nombre, priorité)`, verrouille la ligne du jour, réserve ce qui reste et renvoie
 combien de mails peuvent partir. Les deux apps l'appellent **avant** chaque envoi : elles ne peuvent
-donc pas dépasser la limite ensemble. Une seconde fonction rend les places d'un envoi refusé par Resend.
+donc pas dépasser la limite ensemble. `public.release_emails` rend
+les places d'un envoi refusé par Resend. **L'EB n'écrit alors plus lui-même dans `email_daily_counters`** :
+il passe par ces deux fonctions, en UTC.
 Les deux appartiennent à l'EM (Alembic) et sont exécutables par `em_api` et `eb_api`.
 
 ## Priorités
@@ -77,7 +79,7 @@ Resend ne donne plus accès au contenu d'un mail reçu : une facture pourrait ê
 
 ## Ordre des travaux
 
-1. **EM** : `reserve_emails` et la fonction qui rend des places, avec `docs/schema-workspace/`.
+1. **EM** : `reserve_emails` et `release_emails` (EM #91), avec `docs/schema-workspace/`.
 2. **EM** : appeler `reserve_emails` dans `email/sender.py` et `bulk_email_service.py`, les deux seuls
    points d'envoi (codes en priorité 1), et envoyer les mails reportés dans son cron.
 3. **EB** : réservation dans `api/app/modules/socle/email_service.py`, report et alerte. Le comptage au
@@ -90,9 +92,12 @@ Aucune migration n'est prévue côté EB.
 ## Mails suspendus : ordre de rebranchement
 
 1. Ouverture d'un sondage : le plus simple, il valide toute la chaîne.
-2. Rappel avant la fin d'un sondage (priorité 3).
-3. Publication d'un questionnaire.
-4. Ouverture des propositions de thèmes.
-5. Lancement du vote des thèmes.
-6. Awards : nominations, vote, rappel (priorité 3), résultats, puis annonce de l'édition.
-7. Fermeture des propositions de thèmes : notification dans l'app, mail selon les préférences (EM-053).
+2. Relance d'un sondage, avant sa fin (priorité 3), retirée de l'EM par EM-026. Elle peut viser les seuls
+   inscrits de la séance du sondage.
+3. Rappel des avis après une séance (priorité 3), retiré de l'EM par EM-026. Une seule fois par séance, aux
+   présents sans avis : l'EM le notait dans `sessions.rating_reminder_sent`.
+4. Publication d'un questionnaire.
+5. Ouverture des propositions de thèmes.
+6. Lancement du vote des thèmes.
+7. Awards : nominations, vote, rappel (priorité 3), résultats, puis annonce de l'édition.
+8. Fermeture des propositions de thèmes : notification dans l'app, mail selon les préférences (EM-053).
