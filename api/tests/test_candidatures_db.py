@@ -14,8 +14,8 @@ from app.main import app
 from app.modules.seances import candidatures_mails
 from app.modules.seances.candidatures_mails import decision_mail, get_decision_mailer
 from app.modules.seances.candidatures_services import Decision, remind_pending
+from app.modules.socle.notifications_repositories import NotificationRepository
 from app.modules.socle.push_service import Delivery
-from app.modules.socle.repositories import NotificationRepository
 from tests.db_world import World, needs_database
 from tests.test_commissions_db import create, get, roles_of, secretary
 

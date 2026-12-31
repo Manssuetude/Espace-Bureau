@@ -18,9 +18,10 @@ from app.core.origin import is_origin_allowed
 from app.core.security import get_access_reader, get_login_store, get_now
 from app.main import app
 from app.modules.socle import email_service
+from app.modules.socle.access_repositories import AccessRow
 from app.modules.socle.email_service import DeliveryMode, delivery_mode
 from app.modules.socle.login import code_hash, email_hash, token_hash
-from app.modules.socle.repositories import AccessRow, LoginCodeRow, SessionRow
+from app.modules.socle.login_repositories import LoginCodeRow, SessionRow
 from app.modules.socle.routes import get_code_sender
 
 EMAIL = "fictif.bureau@manssuetude.com"

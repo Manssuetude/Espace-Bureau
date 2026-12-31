@@ -14,7 +14,7 @@ from fastapi.testclient import TestClient
 from app.core.errors import ApiError, register_error_handlers
 from app.core.security import CurrentUser, Right, get_current_user, require_right
 from app.main import app
-from app.modules.socle.repositories import AccessRow
+from app.modules.socle.access_repositories import AccessRow
 from app.modules.socle.services import check_access, compute_navigation, load_current_user
 
 COMMISSION_X = UUID("00000000-0000-4000-8000-0000000000c1")

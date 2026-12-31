@@ -10,8 +10,8 @@ from app.core.errors import ApiError
 from app.core.security import CurrentUser, right_missing
 from app.modules.secretariat.statuts_repositories import PersonRow, SeatRow, StatusRepository
 from app.modules.socle.appareils_repositories import DeviceRepository
+from app.modules.socle.notifications_repositories import NotificationRepository
 from app.modules.socle.push_service import PushMessage, PushSender, send_push
-from app.modules.socle.repositories import NotificationRepository
 from app.modules.socle.roles_repositories import RolesRepository
 from app.modules.socle.roles_services import invalid, not_found
 from app.modules.socle.scheduling import paris_day

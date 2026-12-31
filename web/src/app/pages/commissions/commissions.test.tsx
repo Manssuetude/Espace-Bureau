@@ -303,7 +303,6 @@ test("réglages : lien https exigé, tous les champs envoyés", async () => {
         call: "patch /commissions/c1",
         body: {
           name: "Fictive",
-          description: "Description fictive",
           applications_open: false,
           whatsapp_url: "https://chat.example.test/x",
           drive_url: "",
