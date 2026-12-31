@@ -1,4 +1,5 @@
 import type { PollState } from "@/modules/seances/sondages";
+import type { ThemeStatus } from "@/modules/seances/themes";
 import type { SessionStatus, SessionSummary, SessionType } from "@/modules/seances/seances";
 
 export const TYPE_LABELS: Record<SessionType, string> = {
@@ -20,6 +21,13 @@ export const POLL_STATES: Record<PollState, string> = {
   scheduled: "Pas encore ouvert",
   open: "En cours",
   closed: "Terminé",
+};
+
+export const THEME_STATUSES: Record<ThemeStatus, string> = {
+  pending: "À trier",
+  approved: "Accepté",
+  rejected: "Écarté",
+  current: "En cours",
 };
 
 export const optionsOf = <T extends string>(labels: Record<T, string>) =>

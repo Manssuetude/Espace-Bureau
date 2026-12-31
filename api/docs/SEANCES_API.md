@@ -1,8 +1,8 @@
 # API Séances : guide
 
 > Séances, événements, programme, ressources, commissions, Awards. En place : les commissions
-> (EB-010), leurs candidatures (EB-023) et les séances (EB-025,
-> EB-026), les salles (EB-030) et les sondages (EB-032).
+> (EB-010), leurs candidatures (EB-023), les séances (EB-025, EB-026), les salles (EB-030), les
+> sondages (EB-032) et les thèmes (EB-031).
 
 Base : `/api/v1`
 
@@ -238,3 +238,48 @@ Les autres paramètres des séances (loyer habituel, durée du QR, places, messa
 - **`is_theme_vote`** : lu dans `bureau.theme_votes`, jamais déduit du titre.
 
 **Erreurs** : `404 introuvable`, `409 sondage_clos`, `422` (`motif_obligatoire`, `donnees_invalides`).
+
+---
+
+## 5. Thèmes (EB-031)
+
+Écran `/seances/themes`.
+
+| Route                          | Droit                            |
+| ------------------------------ | -------------------------------- |
+| `GET /themes`                  | `seances.programme` lecture      |
+| `GET /themes/periode`          | `seances.programme` lecture      |
+| `POST /themes/periode`         | `seances.programme` modification |
+| `POST /themes/periode/cloture` | `seances.programme` modification |
+| `POST /themes/{id}/decision`   | `seances.programme` modification |
+| `POST /themes/vote`            | `seances.programme` modification |
+
+```mermaid
+flowchart LR
+  O[Ouvrir les propositions] --> P[Les membres proposent, dans l'EM]
+  P --> T[Le Bureau accepte ou écarte]
+  T --> V[Lancer le vote : ferme les propositions]
+  V --> G[Thème gagnant]
+  G --> S[Créer la séance, préremplie]
+```
+
+À retenir : le Bureau trie, les membres votent, et une égalité revient au Bureau.
+
+- **Période** : `POST /themes/periode` attend `ends_on`, dernier jour inclus à l'heure de Paris, dans les 90
+  jours. Une seule période ouverte à la fois. La fermer demande une raison.
+- **Décision** : `{"decision": "approved"}` ou `{"decision": "rejected", "reason": "..."}`. Elle peut
+  changer, sauf pendant un vote sur ce thème. La raison d'un refus est gardée dans `review_notes`, que l'EM
+  renvoie à la personne qui a proposé.
+- **Vote** : `{"theme_ids": [...]}`, de 2 à 20 thèmes acceptés, aux titres différents. Il crée un sondage
+  anonyme d'une semaine pour tous les membres, à plusieurs choix, totaux cachés aux membres jusqu'à la fin.
+  Un seul vote à la fois. Il se clôt par `POST /sondages/{id}/cloture`.
+- **Lien** : `bureau.theme_votes` et `bureau.theme_vote_options`, écrits avec le sondage. Aucun titre ne sert
+  à reconnaître un vote ou un gagnant.
+- **`winner_ids`** : vide pendant le vote et si personne n'a voté ; plusieurs en cas d'égalité.
+- **Créer la séance** : le formulaire des séances, prérempli. Il demande en plus `seances.seances`.
+- **`session_count`** : séances non annulées dont le champ `theme` porte ce titre. `sessions.theme` est un
+  texte : renommer un thème ou une séance casse ce compte, pas le vote.
+- **Aucun mail** : [README, « Mails suspendus »](../../README.md#mails-suspendus).
+
+**Erreurs** : `404 introuvable`, `409` (`periode_ouverte`, `periode_fermee`, `aucune_periode`, `deja_decide`,
+`theme_en_vote`, `vote_en_cours`), `422` (`motif_obligatoire`, `donnees_invalides`).

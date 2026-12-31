@@ -45,12 +45,13 @@ const api = fakeApi(() => ({
 }));
 
 test("un droit sur le programme seulement ouvre les sondages, pas les séances", async () => {
-  open("/seances");
+  open("/seances/sondages");
   const table = within(await screen.findByTestId("sondages-table"));
   expect(table.getAllByText("3 sur 40")).toHaveLength(2);
   expect(table.getByText("Vote de thèmes")).toBeInTheDocument();
   expect(api.reads).not.toContain("/seances");
-  expect(screen.queryByRole("navigation", { name: "Rubriques des séances" })).not.toBeInTheDocument();
+  const sections = within(screen.getByRole("navigation", { name: "Rubriques des séances" }));
+  expect(sections.getAllByRole("link").map((link) => link.textContent)).toEqual(["Thèmes", "Sondages"]);
 });
 
 test("un droit sur les séances seulement refuse les sondages", async () => {

@@ -24,7 +24,7 @@ reconnaissait à son titre.
 - **Compteurs** : `bureau.v_sessions` compte les inscrits et les avis, et calcule l'état à l'heure de Paris.
 - **Votes de thèmes** : `bureau.theme_votes` relie le sondage à sa période de propositions, et
   `bureau.theme_vote_options` relie chaque choix à son thème. Écrits dans la même transaction que le
-  sondage.
+  sondage. En cas d'égalité, le Bureau choisit.
 - **Annulation** : `bureau.session_cancellations` garde la raison, l'auteur et la date, écrits avec le statut.
   L'EM lit la raison et la date par `bureau.v_annulations_seances`
   ([décision 0017](0017-vues-em-api.md)), jamais l'auteur.
