@@ -5,7 +5,7 @@ un autre site. Une requête POST, PUT, PATCH ou DELETE est acceptée si :
 - elle n'a pas d'en-tête Origin (outil en ligne de commande, cron, webhook : pas de cookie de
   navigateur en jeu) ;
 - son origine a le même hôte que la requête : front et API sont servis à la même adresse, quelle
-  qu'elle soit (espace-bureau-dusky.vercel.app, dev.bureau.manssuetude.com, adresse de Preview) ;
+  qu'elle soit (espace-bureau-dusky.vercel.app, bureau.manssuetude.com, adresse de Preview) ;
 - ou son origine est dans CORS_ORIGINS (en local : le front Vite sur un autre port).
 Sinon : 403 `origine_refusee`.
 """
