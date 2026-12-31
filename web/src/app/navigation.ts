@@ -27,7 +27,7 @@ export const NAVIGATION: readonly NavigationEntry[] = [
     path: "/seances",
     label: "Séances",
     icon: "calendar-days",
-    right: { module: "seances", parts: ["seances"] },
+    right: { module: "seances", parts: ["seances", "programme"] },
   },
   {
     id: "commissions",

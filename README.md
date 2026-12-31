@@ -397,6 +397,21 @@ dans `web/`, avec l'API lancée à côté.
 
 **Icônes** : toutes tirées de `web/public/logo-M-1024.png` par `python3 web/scripts/icones.py` (Pillow).
 
+## Mails suspendus
+
+**À rebrancher avant la mise en production.** L'offre gratuite de Resend s'arrête à 100 mails par jour,
+codes de connexion compris. Tant que le garde-fou de quota n'existe pas (COM-014,
+[décision 0010](docs/decisions/0010-resend-garde-fou.md)), l'EB n'envoie aucun mail de masse. Ces envois,
+que l'ancien admin de l'EM faisait, sont donc suspendus :
+
+| Quand                            | À qui                | Tâche  |
+| -------------------------------- | -------------------- | ------ |
+| Ouverture d'un sondage           | Membres actifs       | EB-032 |
+| Rappel avant la fin d'un sondage | Membres sans réponse | EB-032 |
+
+Seule exception : l'annulation d'une séance prévient ses inscrits, dans la limite de 80 mails par jour
+(EB-025). Une fois COM-014 en place, rebrancher chaque ligne, puis la retirer d'ici.
+
 ## Migrations
 
 La base est partagée par deux applications. L'Espace Membre gère le schéma `public` avec Alembic.

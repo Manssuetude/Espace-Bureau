@@ -1,118 +1,71 @@
-import { useState } from "react";
-import { Link, Route, Routes, useNavigate, useSearchParams } from "react-router-dom";
+import type { ReactNode } from "react";
+import { Navigate, NavLink, Route, Routes } from "react-router-dom";
 
-import { canWrite } from "@/app/navigation";
-import { NotFoundPage } from "@/app/pages/MessagePages";
-import { formatDay } from "@/app/pages/roles/labels";
-import { hoursOf, optionsOf, placeOf, STATUS_LABELS, TYPE_LABELS } from "@/app/pages/seances/labels";
-import { SessionCalendar } from "@/app/pages/seances/SessionCalendar";
-import { SessionStatusBadge } from "@/app/pages/seances/SessionStatusBadge";
-import { SessionFormModal } from "@/app/pages/seances/sessionModals";
+import { canRead, canWrite } from "@/app/navigation";
+import { ForbiddenPage, NotFoundPage } from "@/app/pages/MessagePages";
+import { PollList } from "@/app/pages/seances/PollList";
+import { PollPage } from "@/app/pages/seances/PollPage";
+import { SECTIONS, type Section } from "@/app/pages/seances/sections";
+import { SessionList } from "@/app/pages/seances/SessionList";
 import { SessionPage } from "@/app/pages/seances/SessionPage";
-import { Button, type DataColumn, DataView, TabPanel, Tabs } from "@/components/common";
-import { type SessionSummary, useSessions } from "@/modules/seances/seances";
-import { apiErrorMessage, type MyRights } from "@/modules/socle/api";
+import { cx } from "@/components/common";
+import type { MyRights } from "@/modules/socle/api";
 
-const COLUMNS: DataColumn<SessionSummary>[] = [
-  {
-    key: "title",
-    header: "Séance",
-    cardTitle: true,
-    sortValue: (session) => session.title,
-    render: (session) => (
-      <Link to={`/seances/${session.id}`} className="inline-flex min-h-target items-center font-semibold">
-        {session.title}
-      </Link>
-    ),
-  },
-  {
-    key: "date",
-    header: "Date",
-    sortValue: (session) => `${session.date ?? ""} ${session.start_time ?? ""}`,
-    render: (session) => (session.date ? `${formatDay(session.date)} ${hoursOf(session)}` : "Sans date"),
-  },
-  {
-    key: "type",
-    header: "Type",
-    filter: { options: optionsOf(TYPE_LABELS), value: (session) => session.type },
-    render: (session) => TYPE_LABELS[session.type],
-  },
-  { key: "place", header: "Salle", render: placeOf },
-  {
-    key: "registered",
-    header: "Inscrits",
-    sortValue: (session) => session.registered_count,
-    render: (session) => `${session.registered_count} / ${session.max_participants}`,
-  },
-  {
-    key: "status",
-    header: "État",
-    filter: { options: optionsOf(STATUS_LABELS), value: (session) => session.status },
-    render: (session) => <SessionStatusBadge status={session.status} />,
-  },
-];
-
-function SessionList({ canCreate }: { canCreate: boolean }) {
-  const navigate = useNavigate();
-  const [params, setParams] = useSearchParams();
-  const { data, isPending, isError, error, refetch } = useSessions();
-  const [creating, setCreating] = useState(false);
-  const view = params.get("vue") === "calendrier" ? "calendrier" : "liste";
-  const failure = isError ? apiErrorMessage(error, "Les séances n'ont pas pu être chargées.") : undefined;
+/** Titre et liens vers les sous-pages que la personne peut lire. */
+function Overview({ sections, children }: { sections: Section[]; children: ReactNode }) {
   return (
-    <section>
+    <>
       <h1 className="mb-3 text-2xl font-semibold">Séances</h1>
-      {canCreate && (
-        <Button className="mb-4" onClick={() => setCreating(true)}>
-          Nouvelle séance
-        </Button>
+      {sections.length > 1 && (
+        <nav aria-label="Rubriques des séances" className="mb-4 flex flex-wrap gap-2">
+          {sections.map((section) => (
+            <NavLink
+              key={section.path}
+              to={section.path}
+              end
+              className={({ isActive }) =>
+                cx(
+                  "inline-flex min-h-target items-center rounded-ui border px-4 text-sm font-semibold",
+                  isActive ? "border-ui-primary bg-ui-primary/10 text-ui-primary" : "border-ui-border text-ui-text",
+                )
+              }
+            >
+              {section.label}
+            </NavLink>
+          ))}
+        </nav>
       )}
-      <Tabs
-        id="seances-vue"
-        label="Affichage des séances"
-        tabs={[
-          { value: "liste", label: "Liste" },
-          { value: "calendrier", label: "Calendrier" },
-        ]}
-        value={view}
-        onChange={(value) => setParams(value === "liste" ? {} : { vue: value }, { replace: true })}
-      />
-      <TabPanel id="seances-vue" value={view}>
-        {view === "calendrier" && data ? (
-          <SessionCalendar sessions={data} />
-        ) : (
-          <DataView
-            id="seances"
-            className="mt-4"
-            caption="Séances"
-            rows={data ?? []}
-            columns={COLUMNS}
-            getRowId={(session) => session.id}
-            searchText={({ title, theme, location_name }) => [title, theme, location_name].filter(Boolean).join(" ")}
-            initialSort={{ key: "date", direction: "desc" }}
-            loading={isPending}
-            error={failure}
-            onRetry={() => void refetch()}
-            empty={{ title: "Aucune séance" }}
-          />
-        )}
-      </TabPanel>
-      {creating && (
-        <SessionFormModal
-          onClose={() => setCreating(false)}
-          onDone={(id) => id !== null && navigate(`/seances/${id}`)}
-        />
-      )}
-    </section>
+      {children}
+    </>
   );
 }
 
-/** Écran Séances (EB-025). L'API revérifie chaque droit. */
+/** Écran Séances (EB-025 à EB-033). Le front masque ; l'API revérifie chaque droit. */
 export function SeancesPage({ rights }: { rights: MyRights }) {
+  const sections = SECTIONS.filter((section) => canRead(rights, "seances", [section.part]));
+  const guarded = (part: Section["part"], page: ReactNode) =>
+    sections.some((section) => section.part === part) ? page : <ForbiddenPage />;
+  const overview = (part: Section["part"], page: ReactNode) =>
+    guarded(part, <Overview sections={sections}>{page}</Overview>);
+  const first = sections[0]?.path ?? "/";
   return (
     <Routes>
-      <Route index element={<SessionList canCreate={canWrite(rights, "seances", "seances")} />} />
-      <Route path=":sessionId" element={<SessionPage />} />
+      <Route
+        index
+        element={
+          first === "/seances" ? (
+            overview("seances", <SessionList canCreate={canWrite(rights, "seances", "seances")} />)
+          ) : (
+            <Navigate to={first} replace />
+          )
+        }
+      />
+      <Route
+        path="sondages"
+        element={overview("programme", <PollList canCreate={canWrite(rights, "seances", "programme")} />)}
+      />
+      <Route path="sondages/:pollId" element={guarded("programme", <PollPage />)} />
+      <Route path=":sessionId" element={guarded("seances", <SessionPage />)} />
       <Route path="*" element={<NotFoundPage />} />
     </Routes>
   );

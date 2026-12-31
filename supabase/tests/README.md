@@ -65,8 +65,9 @@ La dernière ligne doit être `OK : … migrations EB, … scripts de test`.
 **4. Les tests d'API sur cette base** (depuis `api/`, environnement virtuel activé). Sans la variable, `pytest` les saute :
 
 ```bash
-psql -h 127.0.0.1 -p 55432 -U supabase_admin eb_test -c "alter role eb_api password 'jetable'"
-EB_TEST_DATABASE_URL=postgresql://eb_api:jetable@127.0.0.1:55432/eb_test python -m pytest tests/test_roles_db.py tests/test_journal_db.py tests/test_commissions_db.py tests/test_parametres_db.py tests/test_appareils_db.py
+psql -h 127.0.0.1 -p 55432 -U supabase_admin eb_test -c "alter role eb_api password 'jetable'; alter role em_api password 'jetable'"
+EB_TEST_DATABASE_URL=postgresql://eb_api:jetable@127.0.0.1:55432/eb_test \
+  EM_TEST_DATABASE_URL=postgresql://em_api:jetable@127.0.0.1:55432/eb_test python -m pytest tests/test_roles_db.py tests/test_journal_db.py tests/test_commissions_db.py tests/test_parametres_db.py tests/test_appareils_db.py
 ```
 
 **5. Jeter le serveur :** `docker stop eb-sql`, ou `pg_ctl -D /tmp/eb-sql stop && rm -r /tmp/eb-sql`.
