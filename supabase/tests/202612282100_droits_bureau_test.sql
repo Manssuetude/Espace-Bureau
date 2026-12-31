@@ -10,7 +10,7 @@ select set_config('app.name', 'eb', true);
 select set_config('app.reason', 'Test EB-007', true);
 
 -- Personnes fictives -------------------------------------------------------------
--- a : secrétaire + trésorier + droit ponctuel (cumul) ; b : droit ponctuel expiré ;
+-- a : responsable Intégration + trésorier + droit ponctuel (cumul) ; b : droit ponctuel expiré ;
 -- c : responsable de la commission X ; d : suspendu avec un rôle ; e : sans rôle ;
 -- f : compte désactivé ; g : leader de X sans attribution ; h : admin ; i : droit révoqué.
 insert into public.users (id, email, first_name, last_name, role, status) values
@@ -39,7 +39,7 @@ insert into bureau.role_assignments (role_id, user_id, commission_id, assigned_b
 select (select id from t_role where code = x.code), x.user_id::uuid, x.commission_id::uuid,
        '00000000-0000-4000-8000-000000000011', 'Test EB-007'
 from (values
-  ('secretaire', '00000000-0000-4000-8000-00000000000a', null),
+  ('responsable_integration', '00000000-0000-4000-8000-00000000000a', null),
   ('tresorier', '00000000-0000-4000-8000-00000000000a', null),
   ('responsable_commission', '00000000-0000-4000-8000-00000000000c', '00000000-0000-4000-8000-0000000000c1'),
   ('president', '00000000-0000-4000-8000-00000000000d', null),
@@ -85,8 +85,8 @@ begin
   where user_id = '00000000-0000-4000-8000-00000000000a' and module = 'tresorerie' and part = 'operations' and commission_id is null;
   if v is distinct from 'write' then raise exception 'ECHEC cumul : tresorerie.operations = % (attendu write)', v; end if;
   select level into v from bureau.v_effective_rights
-  where user_id = '00000000-0000-4000-8000-00000000000a' and module = 'secretariat' and part = 'documents';
-  if v is distinct from 'write' then raise exception 'ECHEC secrétaire : documents = %', v; end if;
+  where user_id = '00000000-0000-4000-8000-00000000000a' and module = 'integration' and part = 'invitations';
+  if v is distinct from 'write' then raise exception 'ECHEC responsable Intégration : invitations = %', v; end if;
   select level into v from bureau.v_effective_rights
   where user_id = '00000000-0000-4000-8000-00000000000a' and module = 'seances' and part = 'noter_seances';
   if v is distinct from 'write' then raise exception 'ECHEC droit spécial ponctuel : %', v; end if;

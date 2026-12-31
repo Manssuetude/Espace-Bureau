@@ -59,7 +59,7 @@ def lines(world: World, author) -> list[dict]:
 def test_modification_enregistree_et_tracee_refusee_sans_droit_ou_hors_bornes(world: World):
     person, _ = editor(world)
     reader = world.person("lecture")
-    world.assign(reader, world.role_id("tresorier"))
+    world.assign(reader, world.role_id("responsable_vie_asso"))
     path = "/parametres/seances"
 
     world.ok("PATCH", path, {"values": {SCAN: "  Va voir l'accueil.  "}, "reason": "Texte plus court"}, by=person)

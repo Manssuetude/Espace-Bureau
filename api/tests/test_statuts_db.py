@@ -81,7 +81,7 @@ def test_effets_de_la_suspension_puis_de_la_reactivation(world: World):
             ),
             {"t": uuid4().hex * 2, "u": person},
         )
-    world.assign(person, world.role_id("tresorier"))
+    world.assign(person, world.role_id("responsable_vie_asso"))
     world.ok("GET", "/me/droits", by=person)
 
     suspend(world, person)
@@ -164,8 +164,8 @@ def test_droit_par_defaut(world: World, code: str):
 
 
 def test_sans_le_droit(world: World):
-    by, person = world.person("trésorier"), world.person("visée")
-    world.assign(by, world.role_id("tresorier"))
+    by, person = world.person("lecture"), world.person("visée")
+    world.assign(by, world.role_id("responsable_vie_asso"))
     for action in ("suspension", "reactivation"):
         world.refused(403, "droit_insuffisant", "POST", f"/membres/{person}/{action}", SUSPENSION, by=by)
     assert world.ok("GET", f"/membres/{person}", by=by)["suspensions"] is None

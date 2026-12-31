@@ -1,4 +1,4 @@
-"""Routes des sondages (EB-032), avec le droit `seances.programme`. Aucune ne dit qui a répondu."""
+"""Routes des sondages (EB-032), avec le droit `seances.sondages`. Aucune ne dit qui a répondu."""
 
 from datetime import datetime
 from uuid import UUID
@@ -16,8 +16,8 @@ from app.modules.socle.scheduling import paris_day
 
 router = APIRouter(prefix="/sondages", tags=["seances"])
 
-can_read_program = require_right("seances", PART, "read")
-can_write_program = require_right("seances", PART, "write")
+can_read_polls = require_right("seances", PART, "read")
+can_write_polls = require_right("seances", PART, "write")
 
 
 def get_polls_service(
@@ -26,7 +26,7 @@ def get_polls_service(
     return PollsService(db, user, now)
 
 
-@router.get("", response_model=list[PollSummaryRead], dependencies=[Depends(can_read_program)])
+@router.get("", response_model=list[PollSummaryRead], dependencies=[Depends(can_read_polls)])
 def list_polls(db: Session = Depends(get_db), now: datetime = Depends(get_now)) -> list[PollSummaryRead]:
     return [PollSummaryRead(**row) for row in PollsRepository(db).list_polls(paris_day(now))]
 
@@ -34,19 +34,19 @@ def list_polls(db: Session = Depends(get_db), now: datetime = Depends(get_now)) 
 @router.get("/{poll_id}", response_model=PollRead)
 def get_poll(
     poll_id: UUID,
-    user: CurrentUser = Depends(can_read_program),
+    user: CurrentUser = Depends(can_read_polls),
     db: Session = Depends(get_db),
     now: datetime = Depends(get_now),
 ) -> PollRead:
     return read_poll(PollsRepository(db), user, poll_id, paris_day(now))
 
 
-@router.post("", response_model=CreatedRead, status_code=201, dependencies=[Depends(can_write_program)])
+@router.post("", response_model=CreatedRead, status_code=201, dependencies=[Depends(can_write_polls)])
 def create_poll(body: PollIn, service: PollsService = Depends(get_polls_service)) -> CreatedRead:
     """Ouvert aussitôt, pour une semaine."""
     return CreatedRead(id=service.create(body))
 
 
-@router.post("/{poll_id}/cloture", status_code=204, dependencies=[Depends(can_write_program)])
+@router.post("/{poll_id}/cloture", status_code=204, dependencies=[Depends(can_write_polls)])
 def close_poll(poll_id: UUID, body: ReasonIn, service: PollsService = Depends(get_polls_service)) -> None:
     service.close(poll_id, body.reason)

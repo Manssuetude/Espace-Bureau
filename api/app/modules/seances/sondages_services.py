@@ -11,11 +11,12 @@ from sqlalchemy.orm import Session
 from app.core.errors import ApiError
 from app.core.security import CurrentUser
 from app.modules.seances.ecriture import SeancesWriter
-from app.modules.seances.sondages_repositories import NewPoll, NewQuestion, PollsRepository
+from app.modules.seances.sondages_repositories import NewPoll, NewQuestion, PollsRepository, Row
 from app.modules.seances.sondages_schemas import PollIn, PollPermissionsRead, PollQuestionIn, PollRead
 from app.modules.socle.roles_services import invalid, not_found
 
-PART = "programme"
+PART = "sondages"
+THEMES_PART = "programme"
 CREATED_REASON = "Création du sondage"
 DAYS_TO_ANSWER = timedelta(days=7)
 
@@ -28,9 +29,14 @@ def read_poll(repository: PollsRepository, user: CurrentUser, poll_id: UUID, tod
         **row,
         questions=repository.list_results(poll_id),
         permissions=PollPermissionsRead(
-            close=user.has_right("seances", PART, "write") and row["state"] in ("open", "scheduled")
+            close=user.has_right("seances", closing_part(row), "write") and row["state"] in ("open", "scheduled")
         ),
     )
+
+
+def closing_part(poll: Row) -> str:
+    """Clore un vote de thèmes demande le droit sur les thèmes, pas seulement sur les sondages."""
+    return THEMES_PART if poll["is_theme_vote"] else PART
 
 
 def check_options(labels: list[str]) -> list[str]:
@@ -83,6 +89,7 @@ class PollsService:
         poll = self.repository.find_poll(poll_id, self.writer.today)
         if poll is None:
             raise not_found()
+        self.writer.check_right(closing_part(poll))
         if poll["state"] not in ("open", "scheduled"):
             raise ApiError(409, "sondage_clos", "Ce sondage est déjà clos.")
         self.repository.close_poll(poll_id)

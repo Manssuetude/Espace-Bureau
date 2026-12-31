@@ -27,7 +27,7 @@ export const NAVIGATION: readonly NavigationEntry[] = [
     path: "/seances",
     label: "Séances",
     icon: "calendar-days",
-    right: { module: "seances", parts: ["seances", "programme", "apres_seance", "awards"] },
+    right: { module: "seances", parts: ["seances", "programme", "sondages", "apres_seance", "awards"] },
   },
   {
     id: "commissions",
@@ -58,7 +58,14 @@ export const NAVIGATION: readonly NavigationEntry[] = [
     right: { module: "secretariat", parts: ["documents", "comptes_rendus_bureau", "retours"] },
   },
   { id: "annonces", path: "/annonces", label: "Annonces", icon: "bullhorn", right: { module: "annonces" } },
-  { id: "tresorerie", path: "/tresorerie", label: "Trésorerie", icon: "coins", right: { module: "tresorerie" } },
+  {
+    id: "tresorerie",
+    path: "/tresorerie",
+    label: "Trésorerie",
+    icon: "coins",
+    // Ni les simulations ni les demandes de budget des responsables n'ouvrent ce menu (COM-016).
+    right: { module: "tresorerie", parts: ["operations", "cotisations", "budget", "cloture", "recouvrement"] },
+  },
   { id: "engagement", path: "/engagement", label: "Engagement", icon: "chart-line", right: { module: "engagement" } },
   { id: "projets", path: "/projets", label: "Projets", icon: "list-check", right: { module: "projets" } },
   { id: "parametres", path: "/parametres", label: "Paramètres", icon: "gear", settings: true },

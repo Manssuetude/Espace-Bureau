@@ -26,10 +26,13 @@ class SeancesWriter:
         if not reason:
             raise ApiError(422, "motif_obligatoire", "Indique la raison de ce changement.")
         self.roles.lock()
-        if not self.roles.still_has_right(self.actor_id, "seances", part, None, self.now, self.today):
-            raise right_missing()
+        self.check_right(part)
         self.roles.set_audit(self.actor_id, reason)
         return reason
+
+    def check_right(self, part: str) -> None:
+        if not self.roles.still_has_right(self.actor_id, "seances", part, None, self.now, self.today):
+            raise right_missing()
 
     def commit(self) -> None:
         self.roles.commit()

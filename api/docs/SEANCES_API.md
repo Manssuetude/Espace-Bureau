@@ -108,11 +108,13 @@ générale, il ne renvoie que la commission du droit. La ligne « Bureau » n'y 
 **Capacités (EB-034)**
 
 - **Quatre valeurs** : `manage_session_plan` (Activités), `publish_session_resources` (Ressources),
-  `publish_minutes` (Restitution ou Production), `manage_awards` (Gestion des Awards). Le nom de la
+  `publish_minutes` (Production), `manage_awards` (Gestion des Awards). Le nom de la
   commission ne compte jamais, et plusieurs commissions peuvent avoir la même capacité.
 - **Donner** : ouvre une ligne de `commission_permissions`. **Retirer** : date `revoked_at`, sans
   suppression. Redonner ouvre une nouvelle ligne. Qui a retiré et pourquoi : dans le journal.
 - **Effet** : l'EM relit la table à chaque appel, donc un retrait coupe aussitôt.
+- **Dans l'EB** : `manage_awards` donne `seances.awards` à toute l'équipe. `manage_session_plan` donne au
+  responsable seul `seances.seances`, `programme`, `sondages` et `apres_seance` en modification.
 
 **Erreurs** : `404 introuvable`, `409` (`capacite_deja_donnee`, `capacite_non_donnee`, `nom_deja_pris`, `commission_archivee`, `membre_inactif`,
 `deja_responsable`, `deja_vice`, `pas_de_vice`, `pas_dans_l_equipe`, `responsable_a_remplacer`,
@@ -269,12 +271,12 @@ Les autres paramètres des séances (loyer habituel, durée du QR, places, messa
 
 Écran `/seances/sondages`.
 
-| Route                         | Droit                            |
-| ----------------------------- | -------------------------------- |
-| `GET /sondages`               | `seances.programme` lecture      |
-| `GET /sondages/{id}`          | `seances.programme` lecture      |
-| `POST /sondages`              | `seances.programme` modification |
-| `POST /sondages/{id}/cloture` | `seances.programme` modification |
+| Route                         | Droit                           |
+| ----------------------------- | ------------------------------- |
+| `GET /sondages`               | `seances.sondages` lecture      |
+| `GET /sondages/{id}`          | `seances.sondages` lecture      |
+| `POST /sondages`              | `seances.sondages` modification |
+| `POST /sondages/{id}/cloture` | `seances.sondages` modification |
 
 ```json
 {
@@ -292,6 +294,7 @@ Les autres paramètres des séances (loyer habituel, durée du QR, places, messa
 }
 ```
 
+- **Vote des thèmes** : le clore demande `seances.programme` en modification, pas `seances.sondages`.
 - **Toujours anonyme** : l'API écrit `anonymous = true` et ne renvoie que des totaux, comptés sur
   `poll_votes`. Aucune route ne dit qui a répondu ou non.
 - **Une semaine** : ouvert le jour même, dernier jour pour répondre sept jours plus tard, à l'heure de Paris.

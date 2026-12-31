@@ -83,7 +83,7 @@ def get_status_repository(db: Session = Depends(get_db)) -> StatusRepository:
 
 
 def can_see_contact(user: CurrentUser) -> bool:
-    """Tout le Bureau lit la liste des membres : leurs coordonnées demandent un droit de modification,
+    """Lire la liste des membres ne suffit pas : leurs coordonnées demandent un droit de modification,
     sur les fiches ou sur les statuts (par défaut : admin, président, secrétaire, Intégration)."""
     return any(user.has_right("secretariat", part, "write") for part in ("membres", "statut_membres"))
 

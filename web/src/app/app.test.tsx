@@ -20,7 +20,7 @@ const right = (module: string, part: string, level: Right["level"] = "read"): Ri
   commission_id: null,
 });
 
-// Lecture de base de tous les rôles (décision 0014).
+// Lecture de base des responsables (décision 0014).
 const BASE = [
   right("seances", "seances"),
   right("seances", "commissions"),
@@ -35,7 +35,7 @@ const person = (rights: Right[], navigation: MyRights["navigation"], is_admin = 
   is_admin,
   rights,
   navigation,
-  // La lecture des séances, commune à tous les rôles, montre l'onglet Séances.
+  // La lecture des séances, commune aux responsables, montre l'onglet Séances.
   settings_tabs: is_admin ? ["general", "seances"] : ["seances"],
 });
 const TREASURER = person(
@@ -167,6 +167,19 @@ test("module pas encore construit, avec le droit : bientôt", async () => {
 test("sans session : écran de connexion", async () => {
   open("/tresorerie");
   expect(await screen.findByLabelText("Adresse Manssuétude")).toBeInTheDocument();
+});
+
+test("un Trésorier ne voit que la Trésorerie", async () => {
+  open("/membres", person([right("tresorerie", "operations", "write")], ["accueil", "tresorerie", "plus"]));
+  expect(await linksOf("Menu principal")).toEqual(["Accueil", "Trésorerie", "Paramètres"]);
+  expect(screen.queryByRole("searchbox", { name: "Rechercher un membre" })).not.toBeInTheDocument();
+});
+
+test("simulations et demandes de budget seules : pas de menu Trésorerie", async () => {
+  const budget = [right("tresorerie", "simulations", "write"), right("tresorerie", "demandes_budget", "write")];
+  open("/tresorerie", person([...BASE, ...budget], ["accueil", "seances", "membres", "plus"]));
+  expect(await linksOf("Menu principal")).not.toContain("Trésorerie");
+  expect(screen.getByRole("heading", { name: "Accès refusé" })).toBeInTheDocument();
 });
 
 test("cloche vide, puis avec une notification non lue", async () => {
