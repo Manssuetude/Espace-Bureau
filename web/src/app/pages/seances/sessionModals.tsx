@@ -1,0 +1,211 @@
+import { useId, useState } from "react";
+
+import { ChangeModal } from "@/app/pages/roles/ChangeModal";
+import { todayInParis } from "@/app/pages/roles/labels";
+import { optionsOf, shortTime, TYPE_LABELS } from "@/app/pages/seances/labels";
+import { Banner, Checkbox, ErrorState, LoadingState, Modal, Select, TextArea, TextField } from "@/components/common";
+import { type SessionDetail, type SessionForm, type SessionType, useSessionForm } from "@/modules/seances/seances";
+import { apiErrorMessage } from "@/modules/socle/api";
+
+const MAX_PLACES = 200;
+
+interface FormProps {
+  /** Absente : nouvelle séance. */
+  session?: SessionDetail;
+  onClose: () => void;
+  onDone?: (id: string | null) => void;
+}
+
+function SessionFields({ session, form, onClose, onDone }: FormProps & { form: SessionForm }) {
+  const themesId = useId();
+  const [fields, setFields] = useState({
+    title: session?.title ?? "",
+    theme: session?.theme ?? "",
+    description: session?.description ?? "",
+    type: session?.type ?? ("group" as SessionType),
+    date: session?.date ?? "",
+    start_time: shortTime(session?.start_time ?? null),
+    end_time: shortTime(session?.end_time ?? null),
+    location_id: session?.location_id ?? "",
+    is_online: session?.is_online ?? false,
+    places: String(session?.max_participants ?? form.default_places),
+  });
+  const [checked, setChecked] = useState(false);
+  const set = (change: Partial<typeof fields>) => setFields({ ...fields, ...change });
+
+  const places = Number(fields.places);
+  const registered = session?.registered_count ?? 0;
+  const minimum = Math.max(1, registered);
+  const errors = {
+    title: !fields.title.trim() && "Le titre est obligatoire.",
+    date: !fields.date && "La date est obligatoire.",
+    start_time: !fields.start_time && "L'heure de début est obligatoire.",
+    end_time:
+      (!fields.end_time && "L'heure de fin est obligatoire.") ||
+      (fields.end_time <= fields.start_time && "La fin doit être après le début."),
+    places:
+      !(Number.isInteger(places) && places >= minimum && places <= MAX_PLACES) &&
+      `Indique un nombre de ${minimum} à ${MAX_PLACES}.`,
+  };
+  const error = (name: keyof typeof errors) => (checked && errors[name]) || undefined;
+
+  return (
+    <ChangeModal
+      title={session ? "Modifier la séance" : "Nouvelle séance"}
+      submitLabel={session ? "Enregistrer" : "Créer la séance"}
+      reasonField={session ? undefined : false}
+      validate={() => {
+        setChecked(true);
+        return !Object.values(errors).some(Boolean);
+      }}
+      change={() => {
+        const { places: _, location_id, ...body } = fields;
+        return {
+          method: session ? "patch" : "post",
+          path: session ? `/seances/${session.id}` : "/seances",
+          body: { ...body, location_id: fields.is_online ? null : location_id || null, max_participants: places },
+        };
+      }}
+      onClose={onClose}
+      onDone={onDone}
+    >
+      {registered > 0 && (
+        <Banner tone="info">
+          {registered} {registered > 1 ? "personnes sont inscrites" : "personne est inscrite"}. Une modification ne les
+          prévient pas : pour une nouvelle date ou un nouveau lieu, pense à leur écrire.
+        </Banner>
+      )}
+      <TextField
+        label="Titre"
+        required
+        maxLength={255}
+        value={fields.title}
+        onChange={(event) => set({ title: event.target.value })}
+        error={error("title")}
+      />
+      <TextField
+        label="Thème"
+        list={themesId}
+        autoComplete="off"
+        maxLength={255}
+        value={fields.theme}
+        onChange={(event) => set({ theme: event.target.value })}
+        hint="Choisis un thème accepté ou écris le tien."
+      />
+      <datalist id={themesId}>
+        {form.themes.map((theme) => (
+          <option key={theme} value={theme} />
+        ))}
+      </datalist>
+      <Select
+        label="Type"
+        required
+        options={optionsOf(TYPE_LABELS)}
+        value={fields.type}
+        onChange={(event) => set({ type: event.target.value as SessionType })}
+      />
+      <div className="grid gap-4 sm:grid-cols-3">
+        <TextField
+          type="date"
+          label="Date"
+          required
+          min={todayInParis()}
+          value={fields.date}
+          onChange={(event) => set({ date: event.target.value })}
+          error={error("date")}
+        />
+        <TextField
+          type="time"
+          label="Début"
+          required
+          value={fields.start_time}
+          onChange={(event) => set({ start_time: event.target.value })}
+          error={error("start_time")}
+        />
+        <TextField
+          type="time"
+          label="Fin"
+          required
+          value={fields.end_time}
+          onChange={(event) => set({ end_time: event.target.value })}
+          error={error("end_time")}
+        />
+      </div>
+      <Checkbox
+        label="Séance en ligne"
+        checked={fields.is_online}
+        onChange={(event) => set({ is_online: event.target.checked })}
+      />
+      {!fields.is_online && (
+        <Select
+          label="Salle"
+          placeholder="À préciser plus tard"
+          options={form.locations.map(({ id, name }) => ({ value: id, label: name }))}
+          value={fields.location_id}
+          onChange={(event) => set({ location_id: event.target.value })}
+        />
+      )}
+      <TextField
+        type="number"
+        inputMode="numeric"
+        label="Nombre de places"
+        required
+        min={minimum}
+        max={MAX_PLACES}
+        value={fields.places}
+        onChange={(event) => set({ places: event.target.value })}
+        error={error("places")}
+      />
+      <TextArea
+        label="Description"
+        maxLength={5000}
+        value={fields.description}
+        onChange={(event) => set({ description: event.target.value })}
+      />
+    </ChangeModal>
+  );
+}
+
+/** Création ou modification d'une séance. Le programme s'écrit dans l'Espace Membre. */
+export function SessionFormModal(props: FormProps) {
+  const { data, isError, error, refetch } = useSessionForm();
+  if (data) return <SessionFields {...props} form={data} />;
+  return (
+    <Modal open onClose={props.onClose} title={props.session ? "Modifier la séance" : "Nouvelle séance"}>
+      {isError ? (
+        <ErrorState
+          title={apiErrorMessage(error, "Le formulaire n'a pas pu être chargé.")}
+          onRetry={() => void refetch()}
+        />
+      ) : (
+        <LoadingState />
+      )}
+    </Modal>
+  );
+}
+
+export function CancelSessionModal({ session, onClose }: { session: SessionDetail; onClose: () => void }) {
+  const count = session.registered_count;
+  return (
+    <ChangeModal
+      title="Annuler la séance"
+      description={`« ${session.title} » reste visible, marquée comme annulée. Cette action est définitive.`}
+      submitLabel="Annuler la séance"
+      danger
+      reasonField={{
+        hint:
+          count > 0
+            ? "Envoyée telle quelle aux personnes inscrites, par mail et dans leurs notifications."
+            : "Gardée dans le journal, avec ton nom et la date.",
+      }}
+      change={() => ({ method: "post", path: `/seances/${session.id}/annulation` })}
+      onClose={onClose}
+    >
+      <Banner tone="warning">
+        {count === 0
+          ? "Personne n'est inscrit à cette séance."
+          : `${count} ${count > 1 ? "personnes inscrites seront prévenues" : "personne inscrite sera prévenue"}.`}
+      </Banner>
+    </ChangeModal>
+  );
+}

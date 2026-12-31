@@ -364,13 +364,19 @@ class LoginRepository:
             {"u": user_id, "now": now},
         )
 
-    def count_sent_email(self) -> None:
-        """Compteur Resend du jour (décision 0010), sans plafond pour l'instant."""
+    def emails_sent_today(self) -> int:
+        return self.db.execute(
+            text("select coalesce((select sent from public.email_daily_counters where day = bureau.today_paris()), 0)")
+        ).scalar_one()
+
+    def count_sent_email(self, count: int = 1) -> None:
+        """Compteur Resend du jour (décision 0010)."""
         self.db.execute(
             text(
-                "insert into public.email_daily_counters (day, sent) values (bureau.today_paris(), 1) "
-                "on conflict (day) do update set sent = public.email_daily_counters.sent + 1"
-            )
+                "insert into public.email_daily_counters (day, sent) values (bureau.today_paris(), :count) "
+                "on conflict (day) do update set sent = public.email_daily_counters.sent + :count"
+            ),
+            {"count": count},
         )
 
     def commit(self) -> None:

@@ -24,6 +24,11 @@ Mise à jour du 30/12/2026 (EB-022, statuts des membres) : le schéma
 bureau gagne la table member_suspensions. L'EM ne la lit pas : pour elle,
 seule public.users.status compte.
 
+Mise à jour du 31/12/2026 (EB-025 à EB-033, domaine Séances) : le
+journal d'audit couvre 10 tables de plus dans public (voir § 2). Le
+schéma bureau gagne les tables theme_votes et theme_vote_options et la
+vue v_sessions. L'EM ne les lit pas. Aucune colonne de public ne change.
+
 ## 1. Principe
 
 - Une seule base Supabase pour l'Espace Membre (EM) et l'Espace Bureau
@@ -63,7 +68,14 @@ seule public.users.status compte.
   motif.
 - Journal d'audit unique (bureau.audit_log) alimenté par trigger sur les
   tables de bureau et tresorerie, et sur les tables sensibles de public
-  (users, commission_members, session_attendances, guest_decisions).
+  (users, commission_members, session_attendances, guest_decisions,
+  commissions, commission_permissions) et celles que le Bureau écrit
+  pour les séances (sessions, locations, themes, theme_proposal_windows,
+  polls, poll_questions, poll_options, questionnaires,
+  questionnaire_questions, questionnaire_options). Jamais sur
+  session_registrations, poll_votes, questionnaire_responses ni
+  questionnaire_answers : le journal casserait l'anonymat. L'EM n'écrit
+  donc aucun compteur de votes ou d'avis dans les tables journalisées.
 - Noms : anglais dans public et bureau ; français dans tresorerie
   (modèle et dictionnaire déjà écrits).
 - Chaque API se connecte avec son propre rôle, jamais avec postgres
@@ -575,6 +587,25 @@ lui-même est public.users.status, seule colonne que l'EM lit.
 - **ended_at**, **ended_by**, **end_reason** : Réactivation, avec qui et
   pourquoi
 
+**theme_votes** : Sondages qui sont un vote de thèmes, écrits avec le
+sondage. Écrite par : EB. Lue par : EB. Le titre du sondage ne sert
+jamais à reconnaître un vote de thèmes (EB-031).
+
+- **poll_id** : Sondage (clé primaire)
+- **theme_proposal_window_id** : Période de propositions conclue par ce
+  vote
+- **created_at** : Date de création de la ligne
+- **updated_at** : Dernière modification
+
+**theme_vote_options** : Thème derrière chaque choix d'un vote de
+thèmes. Écrite par : EB. Lue par : EB.
+
+- **poll_option_id** : Choix du sondage (clé primaire)
+- **poll_id** : Vote de thèmes
+- **theme_id** : Thème, une seule fois par vote
+- **created_at** : Date de création de la ligne
+- **updated_at** : Dernière modification
+
 **audit_log** : Journal d'audit unique : qui, quoi, quand, sur qui,
 motif. Écrite par : Trigger en base (les deux apps). Lue par : EB
 (admin).
@@ -785,6 +816,8 @@ atelier du 23/12).
 - **bureau.v_bureau_access** : Accès à l'EB par adresse
   @manssuetude.com (fiche active, compte ouvert, au moins un rôle ou
   droit ponctuel), admin, raison du refus
+- **bureau.v_sessions** : État d'une séance à l'heure de Paris, inscrits
+  (membres, invités) et avis comptés sur session_registrations (EB-025)
 - **bureau.v_commission_leader_mismatch** : Attributions de responsable
   de commission qui ne correspondent plus au leader actif
 - **bureau.v_engagement_indicators** : Indicateurs calculés par axe

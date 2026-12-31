@@ -22,7 +22,13 @@ export interface NavigationEntry {
 
 export const NAVIGATION: readonly NavigationEntry[] = [
   { id: "accueil", path: "/", label: "Accueil", icon: "house" },
-  { id: "seances", path: "/seances", label: "Séances", icon: "calendar-days", right: { module: "seances" } },
+  {
+    id: "seances",
+    path: "/seances",
+    label: "Séances",
+    icon: "calendar-days",
+    right: { module: "seances", parts: ["seances"] },
+  },
   {
     id: "commissions",
     path: "/commissions",
