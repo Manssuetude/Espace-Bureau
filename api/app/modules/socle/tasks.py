@@ -7,7 +7,7 @@ from sqlalchemy.engine import Connection
 
 from app.core.scheduler import daily_task
 from app.modules.socle.login import SESSION_IDLE_TIMEOUT
-from app.modules.socle.repositories import LoginRepository
+from app.modules.socle.login_repositories import LoginRepository
 
 logger = logging.getLogger(__name__)
 

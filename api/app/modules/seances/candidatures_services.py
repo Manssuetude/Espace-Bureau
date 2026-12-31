@@ -19,10 +19,10 @@ from app.modules.seances.candidatures_repositories import ApplicationRow, Applic
 from app.modules.seances.commissions_repositories import CommissionsRepository
 from app.modules.seances.commissions_services import MY_COMMISSION, CommissionsService
 from app.modules.socle.appareils_repositories import DeviceRepository
+from app.modules.socle.notifications_repositories import NotificationRepository
 from app.modules.socle.parametres_registry import RAPPEL_CANDIDATURE_BUREAU, RAPPEL_CANDIDATURE_RESPONSABLE
 from app.modules.socle.parametres_services import get_setting
 from app.modules.socle.push_service import PushMessage, PushSender, send_push
-from app.modules.socle.repositories import NotificationRepository
 from app.modules.socle.roles_repositories import RolesRepository
 from app.modules.socle.roles_services import not_found
 from app.modules.socle.scheduling import paris_day

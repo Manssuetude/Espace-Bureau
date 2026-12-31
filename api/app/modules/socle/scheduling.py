@@ -22,7 +22,7 @@ def paris_day(now: datetime) -> date:
 def execute_in_transaction(task: DailyTask, now: datetime) -> dict[str, int] | None:
     """Lance la tâche dans sa propre transaction : validée si elle réussit, annulée sinon."""
     from app.core import database
-    from app.modules.socle.repositories import set_task_session
+    from app.modules.socle.schedule_repositories import set_task_session
 
     if database.engine is None:
         raise RuntimeError("DATABASE_URL n'est pas configurée")

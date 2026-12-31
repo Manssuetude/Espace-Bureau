@@ -6,7 +6,7 @@ import pytest
 
 from app.cli import seed_test_accounts as cli
 from app.core import config
-from app.modules.socle.repositories import AccessRow
+from app.modules.socle.access_repositories import AccessRow
 from app.modules.socle.services import TEST_ACCOUNTS, seed_test_accounts
 from tests.test_bootstrap_admin import DEV_URL, FakeBase
 

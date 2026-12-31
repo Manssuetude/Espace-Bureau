@@ -407,12 +407,12 @@ lui-même est écrit par trigger ([décision 0011](../../docs/decisions/0011-aud
 Le détail ajoute `fields` : `[{ "label": "Téléphone", "before": "Renseigné", "after": "Modifié",
 "masked": true }]`. Une modification ne montre que les champs changés.
 
-**Masquage** : `api/app/modules/socle/journal_labels.py` est une liste blanche. Un champ qui n'y est
+**Masquage** : `api/app/modules/socle/journal_labels_*.py` est une liste blanche. Un champ qui n'y est
 pas décrit, ou qui y est `masked`, ne montre jamais sa valeur : seulement « Renseigné », « Modifié »
 ou « Effacé ». Règle complète :
 [`docs/securite-donnees.md`](../../docs/securite-donnees.md#7-données-personnelles).
 
-**Ajouter une table ou un écran** : décrire la table et ses champs dans `journal_labels.py`. Une
+**Ajouter une table ou un écran** : décrire la table et ses champs dans le fichier `journal_labels_*.py` de son module. Une
 table tracée sans libellé fait échouer `tests/test_journal_db.py`.
 
 **Limites connues**

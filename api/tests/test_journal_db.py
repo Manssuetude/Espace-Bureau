@@ -7,7 +7,8 @@ from uuid import UUID, uuid4
 
 from sqlalchemy import text
 
-from app.modules.socle.journal_labels import AUTOMATIC_FIELDS, TABLES
+from app.modules.socle.journal_labels import TABLES
+from app.modules.socle.journal_types import AUTOMATIC_FIELDS
 from tests.db_world import World, needs_database
 
 pytestmark = needs_database

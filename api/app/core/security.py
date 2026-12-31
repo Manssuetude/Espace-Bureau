@@ -24,7 +24,8 @@ from app.core.database import get_db
 from app.core.errors import ApiError
 
 if TYPE_CHECKING:
-    from app.modules.socle.repositories import AccessRepository, LoginRepository
+    from app.modules.socle.access_repositories import AccessRepository
+    from app.modules.socle.login_repositories import LoginRepository
 
 SESSION_COOKIE = "eb_session"
 
@@ -108,7 +109,7 @@ def get_session_token(eb_session: str | None = Cookie(default=None)) -> str:
 
 def get_login_store(db: Session = Depends(get_db)) -> "LoginRepository":
     # Import ici : le module socle importe core.security, l'inverse se fait à l'appel.
-    from app.modules.socle.repositories import LoginRepository
+    from app.modules.socle.login_repositories import LoginRepository
 
     return LoginRepository(db)
 
@@ -126,7 +127,7 @@ def get_authenticated_email(
 
 
 def get_access_reader(db: Session = Depends(get_db)) -> "AccessRepository":
-    from app.modules.socle.repositories import AccessRepository
+    from app.modules.socle.access_repositories import AccessRepository
 
     return AccessRepository(db)
 

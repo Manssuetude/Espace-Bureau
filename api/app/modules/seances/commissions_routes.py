@@ -30,7 +30,7 @@ from app.modules.seances.commissions_services import (
     permissions_of,
     read_commission,
 )
-from app.modules.socle.journal_labels import CAPABILITIES
+from app.modules.socle.journal_types import CAPABILITIES
 from app.modules.socle.parametres_registry import TEXTE_REFUS_CANDIDATURE
 from app.modules.socle.parametres_services import get_setting
 from app.modules.socle.roles_repositories import RolesRepository
