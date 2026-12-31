@@ -286,3 +286,32 @@ test("recherche rapide d'un invité, par le nom ou la séance", async () => {
   );
   expect(api.reads).not.toContain("/membres/recherche");
 });
+
+test("nouveaux membres : étapes, champs manquants et absence de progrès, avec ce seul droit", async () => {
+  api.answers["/me/droits"] = me("nouveaux_membres");
+  api.answers["/nouveaux-membres"] = {
+    months: 3,
+    alert_days: 30,
+    items: [
+      {
+        id: "m9",
+        first_name: "Fictive",
+        last_name: "Nouvelle",
+        member_since: "2026-11-20",
+        first_login: true,
+        profile: false,
+        missing_fields: ["photo", "bio"],
+        first_session: false,
+        commission: false,
+        last_progress_on: "2026-11-21",
+        is_stalled: true,
+      },
+    ],
+  };
+  open("/integration");
+  expect((await screen.findAllByText("Fictive Nouvelle")).length).toBeGreaterThan(0);
+  expect(screen.getAllByText("Manque : photo, bio").length).toBeGreaterThan(0);
+  expect(screen.getAllByText("Sans progrès").length).toBeGreaterThan(0);
+  expect(screen.queryByRole("link", { name: "Fictive Nouvelle" })).not.toBeInTheDocument();
+  expect(screen.queryByRole("link", { name: "En attente" })).not.toBeInTheDocument();
+});

@@ -4,7 +4,8 @@
   l'API EM, le rôle `postgres`
 - **Date :** 2026-12-29, complétée le 2026-12-30 (EB-015 : `bureau.v_parametres_em`) et le 2026-12-31
   (EB-025 : `bureau.v_annulations_seances` ; EB-024 : `bureau.v_vitrines_commissions` et
-  `bureau.v_objectifs_commissions` ; EB-112 : `bureau.v_refus_invitations`)
+  `bureau.v_objectifs_commissions` ; EB-112 : `bureau.v_refus_invitations` ; EB-042 : trois clés de plus
+  dans `bureau.v_parametres_em`)
 - **Décideurs :** Wilfried
 
 ## Contexte
@@ -28,7 +29,7 @@ toutes leurs colonnes. C'est ce qu'on refuse.
 - `tresorerie.v_situation_membre`, `tresorerie.v_mois_dus`, `tresorerie.v_historique_cotisations` ;
 - `bureau.v_public_bureau` ;
 - `bureau.v_parametres_em` : module, clé et valeur des seuls paramètres dont la clé est écrite dans
-  la vue (messages affichés par l'EM). Ni les autres paramètres, ni l'auteur du changement ;
+  la vue (messages affichés par l'EM, objet, texte et documents du mail n°2 qu'il envoie). Ni les autres paramètres, ni l'auteur du changement ;
 - `bureau.v_annulations_seances` : séance, raison et date d'annulation, seulement tant que la séance est
   annulée. L'auteur reste dans `bureau.session_cancellations`, que l'EM ne lit pas ;
 - `bureau.v_vitrines_commissions` : ce que fait la commission et ses médias (liens Drive) ;

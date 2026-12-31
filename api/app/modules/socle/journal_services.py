@@ -78,6 +78,8 @@ def show(spec: Field, value: Any, row: Mapping[str, Any], names: Names) -> str |
     if spec.kind in REFERENCES:
         return names.of(spec.kind, str(value))
     if spec.kind == "choice":
+        if isinstance(value, list):
+            return ", ".join(spec.choices.get(str(item), str(item)) for item in value)
         return spec.choices.get(str(value), str(value))
     if spec.kind == "session_type":
         return session_type_label(names.session_types, str(value))

@@ -152,7 +152,7 @@ def test_registre_et_vue_de_l_em_concordent(world: World):
         parts = {(row.module, row.part) for row in db.execute(text("select module, part from bureau.rights_catalog"))}
         first = db.execute(
             text(
-                "select after ->> 'key' as key, after ->> 'value' as value from bureau.audit_log "
+                "select after ->> 'key' as key, after -> 'value' as value from bureau.audit_log "
                 "where table_name = 'settings' and action = 'insert' and app = 'system'"
             )
         ).all()

@@ -310,6 +310,28 @@ SEANCES_TABLES: Mapping[str, Table] = {
         },
         created="Raison d'un refus enregistrée",
     ),
+    "bureau.new_member_progress": Table(
+        "integration",
+        "Suivi des nouveaux membres",
+        {
+            "user_id": Field("Membre", "person"),
+            "steps": Field(
+                "Étapes faites",
+                "choice",
+                {
+                    "premiere_connexion": "Première connexion",
+                    "profil_rempli": "Profil rempli",
+                    "premiere_seance": "Première séance",
+                    "commission_rejointe": "Commission rejointe",
+                },
+            ),
+            "progressed_on": Field("Dernier progrès", "day"),
+            "alerted_on": Field("Alerte à l'Intégration", "day"),
+        },
+        subject=("user_id",),
+        created="Suivi d'un nouveau membre commencé",
+        updated="Suivi d'un nouveau membre mis à jour",
+    ),
     "bureau.website_guest_requests": Table(
         "integration",
         "Demandes du site",

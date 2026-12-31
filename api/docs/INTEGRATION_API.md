@@ -167,7 +167,8 @@ Tâche quotidienne `rappel_invites` du cron commun (COM-015).
 | n°1, validation   | EB         | « Valider comme membre »                    | `mail_validation_objet`, `_texte`, `_documents`   |
 | n°2, premiers pas | EM         | La personne confirme son adhésion dans l'EM | `mail_premiers_pas_objet`, `_texte`, `_documents` |
 
-- **Réglage** : Paramètres > Intégration, droit `integration.invitations`, raison obligatoire.
+- **Réglage** : Paramètres > Intégration, droit `integration.invitations`, raison obligatoire. L'EM lit les trois
+  paramètres du mail n°2 dans `bureau.v_parametres_em` et remplit lui-même les champs à l'envoi.
 - **Champs** : `[prénom]` et `[lien Espace Membre]`, remplis à l'envoi. « [Prenom] » est corrigé à l'enregistrement, un
   autre texte entre crochets est refusé.
 - **Documents** : dix liens Google Drive au plus, affichés sous le texte. Rien n'est joint au mail.
@@ -176,3 +177,27 @@ Tâche quotidienne `rappel_invites` du cron commun (COM-015).
 `POST /mails-accueil/apercu` (modification sur `integration.invitations`) reçoit `subject`, `body` et `documents`, et
 renvoie `subject` et `html` avec un prénom fictif. Rien n'est enregistré ni envoyé. L'écran affiche le HTML dans un
 cadre isolé.
+
+---
+
+## Suivi des nouveaux membres (EB-042)
+
+`GET /nouveaux-membres` (lecture sur `integration.nouveaux_membres`) renvoie `months`, `alert_days` et `items` : les
+membres actifs entrés depuis moins de `integration.suivi_nouveaux_membres_mois` (3 par défaut).
+
+| Étape               | Faite quand                                                                              |
+| ------------------- | ---------------------------------------------------------------------------------------- |
+| Première connexion  | `last_login` au moment de l'entrée comme membre, ou après                                |
+| Profil rempli       | Téléphone, date de naissance, contact d'urgence (nom et téléphone), photo et bio remplis |
+| Première séance     | Présence à une séance après l'entrée comme membre                                        |
+| Commission rejointe | Membre d'une commission en ce moment                                                     |
+
+- **Calculées** par `bureau.v_suivi_nouveaux_membres`, jamais cochées à la main. L'API dit quels champs du profil
+  manquent (`missing_fields`), jamais leur contenu.
+- **Dernier progrès** : rien dans `public` ne date une connexion ou un profil rempli. La tâche quotidienne
+  `suivi_nouveaux_membres` note dans `bureau.new_member_progress` le jour où elle voit une étape de plus. Sans étape,
+  c'est le jour d'entrée. Une étape perdue puis refaite n'est pas un progrès.
+- **Alerte** : après `integration.alerte_nouveaux_membres_jours` (30 par défaut) sans étape de plus, une notification
+  groupée, sans aucun nom, à chaque personne qui peut modifier `integration.nouveaux_membres`. Une seule fois par
+  membre, jusqu'à son prochain progrès. Aucun mail.
+- La cotisation s'ajoutera aux étapes avec le lot Trésorerie.
