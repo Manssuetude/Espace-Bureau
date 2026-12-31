@@ -5,17 +5,20 @@ Un mail est une suite de blocs. Chaque bloc donne à la fois sa version texte et
 et la mise en page en tableau, seules formes lues par toutes les messageries.
 """
 
+from base64 import b64encode
 from dataclasses import dataclass
 from html import escape
+from pathlib import Path
 from typing import Protocol
-
-from app.core.config import get_settings
 
 SENDER = "Manssuétude"
 ORANGE = "#D66B1E"  # RGB 214, 107, 30
 GREY = "#5A5A5A"  # RGB 90, 90, 90
 FONT = "font-family:Arial,Helvetica,sans-serif"
 FOOTER = "Message automatique : merci de ne pas y répondre."
+# Joint à chaque mail et affiché par `cid:` : aucune image à charger depuis un site.
+LOGO_ID = "logo-manssuetude"
+LOGO = b64encode(Path(__file__).with_name("logo_mail.png").read_bytes()).decode()
 
 
 @dataclass(frozen=True)
@@ -100,7 +103,6 @@ def compose(to: str, subject: str, title: str, blocks: list[Block]) -> Mail:
 
 
 def _page(title: str, content: str) -> str:
-    logo = f"{get_settings().web_base_url.rstrip('/')}/icons/icon-192.png"
     return (
         '<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8">'
         '<meta name="viewport" content="width=device-width, initial-scale=1"></head>'
@@ -110,7 +112,7 @@ def _page(title: str, content: str) -> str:
         '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" '
         f'style="max-width:600px;background:#FFFFFF;border-top:4px solid {ORANGE}">'
         '<tr><td align="center" style="padding:24px 24px 0">'
-        f'<img src="{escape(logo)}" width="72" height="72" alt="{SENDER}" '
+        f'<img src="cid:{LOGO_ID}" width="72" height="72" alt="{SENDER}" '
         f'style="display:block;border:0;{FONT};font-size:14px;font-weight:bold;color:{ORANGE}"></td></tr>'
         f'<tr><td style="padding:16px 32px 24px;{FONT};font-size:16px;line-height:1.5;color:{GREY}">'
         f'<h1 style="margin:0 0 16px;font-size:22px;line-height:1.3;color:{ORANGE}">{escape(title)}</h1>'

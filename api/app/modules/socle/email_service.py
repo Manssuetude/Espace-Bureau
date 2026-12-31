@@ -11,6 +11,7 @@ membres. Les logs disent quel envoi a échoué, jamais l'adresse ni le contenu.
 
 import logging
 import os
+import time
 from enum import Enum
 from uuid import UUID
 
@@ -18,13 +19,17 @@ import httpx
 
 from app.core.config import get_settings
 from app.core.errors import ApiError
-from app.modules.socle.email_template import SENDER, Mail
+from app.modules.socle.email_template import LOGO, LOGO_ID, SENDER, Mail
 
 logger = logging.getLogger(__name__)
 
 RESEND_URL = "https://api.resend.com/emails"
-RESEND_BATCH_URL = f"{RESEND_URL}/batch"
-MAX_PER_BATCH = 100
+# Un appel par mail : l'envoi groupé de Resend refuse les pièces jointes, donc le logo. Limite de 10
+# appels par seconde, partagée avec l'Espace Membre : l'EB reste à 5 au plus.
+PAUSE_SECONDS = 0.2
+RETRY_SECONDS = 1
+# Une fonction Vercel s'arrête à 60 secondes : l'envoi s'arrête avant, pour noter chaque résultat.
+SENDING_SECONDS = 35
 # Offre gratuite de Resend, partagée avec l'Espace Membre. La réserve garde de quoi se connecter
 # (code par mail) après un envoi groupé, en attendant le garde-fou commun (COM-014).
 DAILY_QUOTA = 100
@@ -82,7 +87,7 @@ def send_mail(mail: Mail, purpose: str) -> MailStatus:
 
 
 def send_mails(mails: list[Mail], purpose: str) -> list[MailStatus]:
-    """Un mail par personne, par paquets de 100. Donne le résultat de chacun, dans le même ordre."""
+    """Un mail par personne, l'un après l'autre. Donne le résultat de chacun, dans le même ordre."""
     mode = delivery_mode()
     if mode is DeliveryMode.CONSOLE:
         for mail in mails:
@@ -95,10 +100,16 @@ def send_mails(mails: list[Mail], purpose: str) -> list[MailStatus]:
     if len(allowed) < len(mails):
         logger.info("Envoi %s : %s mails écartés (EMAIL_ALLOWED_DOMAINS).", purpose, len(mails) - len(allowed))
     statuses = [MailStatus.SKIPPED] * len(mails)
-    for start in range(0, len(allowed), MAX_PER_BATCH):
-        chunk = allowed[start : start + MAX_PER_BATCH]
-        for index, sent in zip(chunk, _post([mails[index] for index in chunk], purpose), strict=True):
-            statuses[index] = MailStatus.SENT if sent else MailStatus.FAILED
+    deadline = time.monotonic() + SENDING_SECONDS
+    for position, index in enumerate(allowed):
+        if time.monotonic() > deadline:
+            logger.warning("Envoi %s arrêté : trop long, %s mails non partis.", purpose, len(allowed) - position)
+            for late in allowed[position:]:
+                statuses[late] = MailStatus.FAILED
+            break
+        if position:
+            time.sleep(PAUSE_SECONDS)
+        statuses[index] = MailStatus.SENT if _post(mails[index], purpose) else MailStatus.FAILED
     if MailStatus.SENT in statuses:
         count_sent_emails(statuses.count(MailStatus.SENT))
     return statuses
@@ -112,26 +123,27 @@ def _payload(mail: Mail) -> dict[str, object]:
         "subject": mail.subject,
         "text": mail.text,
         "html": mail.html,
+        "attachments": [
+            {"filename": "logo.png", "content": LOGO, "content_type": "image/png", "content_id": LOGO_ID},
+        ],
     }
 
 
-def _post(mails: list[Mail], purpose: str) -> list[bool]:
-    """Un appel à Resend. Une adresse refusée n'empêche pas les autres (validation permissive)."""
-    headers = {"Authorization": f"Bearer {get_settings().resend_api_key}", "x-batch-validation": "permissive"}
+def _post(mail: Mail, purpose: str) -> bool:
+    """Un appel à Resend, refait une fois si l'équipe a dépassé sa limite d'appels par seconde."""
+    headers = {"Authorization": f"Bearer {get_settings().resend_api_key}"}
     try:
-        response = httpx.post(
-            RESEND_BATCH_URL, headers=headers, json=[_payload(mail) for mail in mails], timeout=TIMEOUT_SECONDS
-        )
-        if response.status_code >= 300:
-            logger.warning("Envoi %s refusé par Resend (statut %s).", purpose, response.status_code)
-            return [False] * len(mails)
-        refused = {error["index"] for error in response.json().get("errors") or []}
-    except (httpx.HTTPError, ValueError, KeyError, TypeError, AttributeError):
-        logger.warning("Envoi %s échoué : réponse de Resend absente ou illisible.", purpose)
-        return [False] * len(mails)
-    if refused:
-        logger.warning("Envoi %s : %s adresses refusées par Resend.", purpose, len(refused))
-    return [index not in refused for index in range(len(mails))]
+        response = httpx.post(RESEND_URL, headers=headers, json=_payload(mail), timeout=TIMEOUT_SECONDS)
+        if response.status_code == 429:
+            time.sleep(RETRY_SECONDS)
+            response = httpx.post(RESEND_URL, headers=headers, json=_payload(mail), timeout=TIMEOUT_SECONDS)
+    except httpx.HTTPError:
+        logger.warning("Envoi %s échoué : Resend n'a pas répondu.", purpose)
+        return False
+    if response.status_code >= 300:
+        logger.warning("Envoi %s refusé par Resend (statut %s).", purpose, response.status_code)
+        return False
+    return True
 
 
 def emails_left_today() -> int:
