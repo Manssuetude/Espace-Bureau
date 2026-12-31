@@ -172,27 +172,31 @@ chemin complet à FastAPI, préfixe compris.
 
 ### Déployer la dev
 
-Un push ou une fusion sur `develop` ne déploie pas : le compte Vercel est limité à 100 déploiements
-par jour, tous projets compris. La dev se déploie **à la fin d'une série**
-([`CONTRIBUTING.md`](CONTRIBUTING.md) §3), ou quand Wilfried le demande, avec un Deploy Hook.
+**Aucun développeur n'a besoin d'un accès à Vercel** : le déploiement passe par le workflow
+[`deploy-dev.yml`](.github/workflows/deploy-dev.yml) de GitHub, et il suffit d'avoir le droit d'écriture sur le dépôt
+(EB-002). Fusionner dans `develop` ne déploie rien tout seul, car le compte Vercel est limité à 100 déploiements par jour,
+tous projets compris.
 
-**Déployer la dev** : mettre `[deploy]` dans le titre de la PR fusionnée dans `develop`, ou lancer
-`gh workflow run deploy-dev.yml --ref develop`. Seule la PR de fin de série porte `[deploy]`. Suivre avec
-`gh run watch`. Sans `[deploy]`, le workflow apparaît « Skipped » : c'est normal.
+| Quand                                                     | Comment                                                                               |
+| --------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| Fin d'une série ([`CONTRIBUTING.md`](CONTRIBUTING.md) §3) | Mettre `[deploy]` dans le titre de la PR vers `develop` : sa fusion lance le workflow |
+| À la main, si Wilfried le demande ou après un échec       | GitHub > **Actions** > « Déployer la dev » > **Run workflow**, branche `develop`      |
+| La même chose au clavier                                  | `gh workflow run deploy-dev.yml --ref develop`, puis `gh run watch`                   |
 
-Le workflow [`deploy-dev.yml`](.github/workflows/deploy-dev.yml) ne fait que demander le déploiement : vert,
-il ne prouve pas que le build a réussi. Vérifier dans Vercel > Deployments que le nouveau déploiement est
-« Ready » sur le dernier commit de `develop`, puis que `/api/health` répond.
+Sur une fusion sans `[deploy]`, le workflow apparaît « Skipped » : c'est normal. Il déploie toujours le dernier commit de
+`develop`.
 
-**Réglage, une seule fois** : Vercel > `espace-bureau` > Settings > Git > **Deploy Hooks**, nom `dev`, branche
-`develop`. Mettre l'adresse obtenue dans GitHub > Settings > Secrets and variables > Actions, secret
-`VERCEL_DEPLOY_HOOK_DEV`, et dans Bitwarden, entrée « EB dev ». **C'est un secret** : qui l'a peut déployer.
-Jamais dans le code, dans une PR ni dans une discussion. En cas de fuite, la supprimer dans Vercel et en
-créer une autre.
+**Vérifier, sans Vercel.** Un workflow vert veut dire que le déploiement est demandé, pas qu'il a réussi. Quelques minutes
+plus tard, ouvrir la dev et constater le changement livré. `/api/health` seul ne suffit pas : l'ancienne version y répond
+aussi. Si rien n'a changé après quinze minutes, prévenir Wilfried, qui lit le résultat dans Vercel > Deployments.
 
-Le hook construit toujours le dernier commit de `develop`. Le bouton **Redeploy** reconstruit le commit
-de la ligne choisie, même ancien, et lui donne l'adresse de dev : ne l'utiliser que sur la ligne la plus
-récente, et seulement s'il n'y a rien de nouveau sur `develop`.
+**Réglage, une seule fois, par Wilfried** : Vercel > `espace-bureau` > Settings > Git > **Deploy Hooks**, nom `dev`,
+branche `develop`. Mettre l'adresse obtenue dans GitHub > Settings > Secrets and variables > Actions, secret
+`VERCEL_DEPLOY_HOOK_DEV`, et dans Bitwarden, entrée « EB dev ». **C'est un secret** : qui l'a peut déployer. Jamais dans le
+code, dans une PR ni dans une discussion. En cas de fuite, la supprimer dans Vercel et en créer une autre.
+
+Dans Vercel, le bouton **Redeploy** reconstruit le commit de la ligne choisie, même ancien, et lui donne l'adresse de dev :
+préférer le workflow.
 
 ## Mails
 
