@@ -19,6 +19,7 @@ from app.core.origin import OriginCheckMiddleware
 from app.modules.integration import routes as integration_routes
 from app.modules.seances import (
     avis_routes,
+    awards_routes,
     candidatures_routes,
     commissions_routes,
     emargement_routes,
@@ -93,6 +94,7 @@ app.include_router(lieux_routes.router, prefix=f"{API_PREFIX}/v1")
 app.include_router(presence_routes.router, prefix=f"{API_PREFIX}/v1")
 app.include_router(sondages_routes.router, prefix=f"{API_PREFIX}/v1")
 app.include_router(themes_routes.router, prefix=f"{API_PREFIX}/v1")
+app.include_router(awards_routes.router, prefix=f"{API_PREFIX}/v1")
 app.include_router(avis_routes.router, prefix=f"{API_PREFIX}/v1")
 app.include_router(questionnaires_routes.router, prefix=f"{API_PREFIX}/v1")
 app.include_router(integration_routes.router, prefix=f"{API_PREFIX}/v1")

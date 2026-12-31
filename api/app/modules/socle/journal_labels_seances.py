@@ -242,6 +242,17 @@ SEANCES_TABLES: Mapping[str, Table] = {
         subject=("decision",),
         created="Décision sur un invité",
     ),
+    "public.guest_limit_exceptions": Table(
+        "integration",
+        "Invitations en plus",
+        {
+            "guest_user_id": Field("Invité", "person"),
+            "extra_invitations": Field("Invitations en plus"),
+            "reason": Field("Raison de l'exception"),
+            "granted_by": Field("Accordée par", "person"),
+        },
+        created="Invitation en plus accordée",
+    ),
     "bureau.session_cancellations": Table(
         "seances",
         "Annulations de séances",

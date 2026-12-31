@@ -3,6 +3,9 @@ import { Navigate, NavLink, Route, Routes } from "react-router-dom";
 
 import { canRead, canWrite } from "@/app/navigation";
 import { ForbiddenPage, NotFoundPage } from "@/app/pages/MessagePages";
+import { AwardCeremonyPage } from "@/app/pages/seances/AwardCeremonyPage";
+import { AwardPage } from "@/app/pages/seances/AwardPage";
+import { AwardsPage } from "@/app/pages/seances/AwardsPage";
 import { OpinionList } from "@/app/pages/seances/OpinionList";
 import { OpinionsPage } from "@/app/pages/seances/OpinionsPage";
 import { PollList } from "@/app/pages/seances/PollList";
@@ -46,7 +49,7 @@ function Overview({ sections, children }: { sections: Section[]; children: React
   );
 }
 
-/** Écran Séances (EB-025 à EB-033). Le front masque ; l'API revérifie chaque droit. */
+/** Écran Séances (EB-025 à EB-033, EB-036). Le front masque ; l'API revérifie chaque droit. */
 export function SeancesPage({ rights }: { rights: MyRights }) {
   const sections = SECTIONS.filter((section) => canRead(rights, "seances", [section.part]));
   const guarded = (part: Section["part"], page: ReactNode) =>
@@ -66,6 +69,9 @@ export function SeancesPage({ rights }: { rights: MyRights }) {
           )
         }
       />
+      <Route path="awards" element={overview("awards", <AwardsPage />)} />
+      <Route path="awards/ceremonie" element={guarded("awards", <AwardCeremonyPage />)} />
+      <Route path="awards/:categoryId" element={guarded("awards", <AwardPage />)} />
       <Route
         path="themes"
         element={overview(

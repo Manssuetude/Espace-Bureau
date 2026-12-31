@@ -57,7 +57,7 @@ Ce qui compte le plus, dans l'ordre :
 Base : projet Supabase partagé avec l'Espace Membre (`manssuetude-dev` en dev). Le schéma `public`
 appartient à l'Espace Membre (Alembic) : **ne jamais y créer ni modifier une table, une colonne ou
 une contrainte**. Les migrations EB n'y posent que des droits (grants) et les triggers d'audit des
-16 tables écrites par le Bureau ([README, section « Migrations »](README.md#migrations)).
+22 tables écrites par le Bureau ([README, section « Migrations »](README.md#migrations)).
 
 ```
 web : Page (src/app/) → hook de données (src/modules/<module>/) → apiClient → API

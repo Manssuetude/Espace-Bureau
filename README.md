@@ -404,17 +404,23 @@ codes de connexion compris. Tant que le garde-fou de quota n'existe pas (COM-014
 [décision 0010](docs/decisions/0010-resend-garde-fou.md)), l'EB n'envoie aucun mail de masse. Ces envois,
 que l'ancien admin de l'EM faisait, sont donc suspendus :
 
-| Quand                                | À qui                | Tâche  |
-| ------------------------------------ | -------------------- | ------ |
-| Ouverture d'un sondage               | Membres actifs       | EB-032 |
-| Rappel avant la fin d'un sondage     | Membres sans réponse | EB-032 |
-| Ouverture des propositions de thèmes | Membres actifs       | EB-031 |
-| Fermeture des propositions de thèmes | Membres actifs       | EB-031 |
-| Lancement du vote des thèmes         | Membres actifs       | EB-031 |
-| Publication d'un questionnaire       | Membres actifs       | EB-033 |
+| Quand                                | À qui                              | Tâche  |
+| ------------------------------------ | ---------------------------------- | ------ |
+| Ouverture d'un sondage               | Membres actifs                     | EB-032 |
+| Rappel avant la fin d'un sondage     | Membres sans réponse               | EB-032 |
+| Ouverture des propositions de thèmes | Membres actifs                     | EB-031 |
+| Fermeture des propositions de thèmes | Membres actifs                     | EB-031 |
+| Lancement du vote des thèmes         | Membres actifs                     | EB-031 |
+| Publication d'un questionnaire       | Membres actifs                     | EB-033 |
+| Awards : annonce de l'édition        | Membres actifs                     | EB-036 |
+| Awards : ouverture des nominations   | Membres actifs                     | EB-036 |
+| Awards : ouverture du vote           | Membres actifs                     | EB-036 |
+| Awards : rappel avant la fin du vote | Membres qui n'ont pas voté partout | EB-036 |
+| Awards : résultats publiés           | Membres actifs                     | EB-036 |
 
 Seule exception : l'annulation d'une séance prévient ses inscrits, dans la limite de 80 mails par jour
-(EB-025). Une fois COM-014 en place, rebrancher chaque ligne, puis la retirer d'ici.
+(EB-025). Pour les Awards, enregistrer le calendrier dans l'EB met `award_settings.email_mode` à `off`,
+car le cron de l'EM envoie ces mails. Une fois COM-014 en place, rebrancher chaque ligne, puis la retirer d'ici.
 
 ## Migrations
 
@@ -435,10 +441,11 @@ déjà appliquée n'est jamais modifiée ; supprimer ou renommer une colonne pre
 évolution sur les deux dépôts, **EM d'abord, puis EB**.
 
 Règle propre à l'EB : **les migrations EB ne touchent au schéma `public` que pour des droits
-(grants) et les triggers d'audit de 16 tables** (`users`, `commission_members`,
-`session_attendances`, `guest_decisions`, `commissions`, `commission_permissions`, et depuis EB-025 les
-10 tables du domaine Séances, voir les décisions [0011](docs/decisions/0011-audit-et-acces-em.md) et
-[0020](docs/decisions/0020-domaine-seances.md)). Elles ne créent ni ne modifient jamais
+(grants) et les triggers d'audit de 22 tables** (`users`, `commission_members`,
+`session_attendances`, `guest_decisions`, `commissions`, `commission_permissions`, depuis EB-025 les
+10 tables du domaine Séances, et depuis EB-036 5 tables des Awards et `guest_limit_exceptions`, voir les
+décisions [0011](docs/decisions/0011-audit-et-acces-em.md), [0020](docs/decisions/0020-domaine-seances.md) et
+[0021](docs/decisions/0021-awards.md)). Elles ne créent ni ne modifient jamais
 une table, une colonne ou une contrainte de `public` : si une migration EB en a besoin, l'évolution
 se fait d'abord dans l'EM, par Alembic.
 
@@ -503,7 +510,9 @@ union all
 select 'trigger audit absent', 'public.' || t
 from unnest(array['users', 'commission_members', 'session_attendances', 'guest_decisions', 'commissions',
   'commission_permissions', 'sessions', 'locations', 'themes', 'theme_proposal_windows', 'polls',
-  'poll_questions', 'poll_options', 'questionnaires', 'questionnaire_questions', 'questionnaire_options']) t
+  'poll_questions', 'poll_options', 'questionnaires', 'questionnaire_questions', 'questionnaire_options',
+  'award_categories', 'award_candidates', 'award_settings', 'award_winners', 'user_award_wins',
+  'guest_limit_exceptions']) t
 where not exists (
   select 1 from pg_trigger g join pg_class c on c.oid = g.tgrelid
   where g.tgname = 'audit_row' and c.relnamespace = 'public'::regnamespace and c.relname = t
@@ -512,7 +521,8 @@ union all
 select 'trigger audit interdit (anonymat)', c.relname
 from pg_trigger g join pg_class c on c.oid = g.tgrelid join pg_proc p on p.oid = g.tgfoid
 where p.proname = 'audit_row' and c.relnamespace = 'public'::regnamespace
-  and c.relname in ('session_registrations', 'poll_votes', 'questionnaire_responses', 'questionnaire_answers')
+  and c.relname in ('session_registrations', 'poll_votes', 'questionnaire_responses', 'questionnaire_answers',
+    'award_votes', 'award_nominations')
 union all
 select 'compte objets', n.nspname || ' : ' || count(*) filter (where c.relkind = 'r') || ' tables, '
        || count(*) filter (where c.relkind = 'v') || ' vues'
@@ -520,7 +530,7 @@ from pg_class c join pg_namespace n on n.oid = c.relnamespace
 where n.nspname in ('bureau', 'tresorerie') group by n.nspname;
 ```
 
-Après EB-024, les comptes attendus sont `bureau : 23 tables, 11 vues` et
+Après EB-036, les comptes attendus sont `bureau : 23 tables, 11 vues` et
 `tresorerie : 21 tables, 9 vues`. Une migration qui ajoute des tables ou des vues met ces chiffres à
 jour dans la même PR.
 
