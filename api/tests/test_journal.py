@@ -9,9 +9,10 @@ from fastapi.testclient import TestClient
 from app.core.security import CurrentUser, Right, get_current_user
 from app.main import app
 from app.modules.socle import journal_routes
-from app.modules.socle.journal_labels import MODULES, TABLES, field_of
+from app.modules.socle.journal_labels import TABLES, field_of
 from app.modules.socle.journal_repositories import JournalRow
 from app.modules.socle.journal_services import JournalService, Names, describe, start_of_day, title_of
+from app.modules.socle.journal_types import MODULES
 
 ID = UUID("00000000-0000-4000-8000-0000000000f1")
 ROUTES = ["/journal", "/journal/filtres", "/journal/personnes", "/journal/1"]

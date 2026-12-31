@@ -21,9 +21,9 @@ from app.modules.seances.seances_schemas import (
     SessionRead,
     SessionUpdateIn,
 )
+from app.modules.socle.notifications_repositories import NotificationRepository
 from app.modules.socle.parametres_registry import PLACES_PAR_DEFAUT
 from app.modules.socle.parametres_services import get_setting
-from app.modules.socle.repositories import NotificationRepository
 from app.modules.socle.roles_services import invalid, not_found
 
 PART = "seances"

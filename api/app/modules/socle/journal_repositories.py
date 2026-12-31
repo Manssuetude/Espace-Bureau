@@ -10,7 +10,8 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from app.modules.secretariat.repositories import ACCENTS, PLAIN
-from app.modules.socle.journal_labels import AUTOMATIC_FIELDS, AUTOMATIC_MODULE, tables_of
+from app.modules.socle.journal_labels import tables_of
+from app.modules.socle.journal_types import AUTOMATIC_FIELDS, AUTOMATIC_MODULE
 
 
 @dataclass(frozen=True)

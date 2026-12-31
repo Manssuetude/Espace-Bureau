@@ -40,7 +40,7 @@ def cancellation_mail(cancellation: Cancellation, recipient: Recipient) -> Mail:
 
 def _record(statuses: dict[str, list[Recipient]]) -> None:
     from app.core import database
-    from app.modules.socle.repositories import NotificationRepository
+    from app.modules.socle.notifications_repositories import NotificationRepository
 
     if database.engine is None:
         return
