@@ -420,19 +420,23 @@ que l'ancien admin de l'EM faisait, sont donc suspendus. Le plan validé, avec l
 dans [`docs/plan-com-014.md`](docs/plan-com-014.md). D'ici là, toute nouvelle fonction qui envoie des mails
 (annonces, relances) se code avec l'envoi coupé et s'ajoute à cette liste :
 
-| Quand                                | À qui                              | Tâche  |
-| ------------------------------------ | ---------------------------------- | ------ |
-| Ouverture d'un sondage               | Membres actifs                     | EB-032 |
-| Rappel avant la fin d'un sondage     | Membres sans réponse               | EB-032 |
-| Ouverture des propositions de thèmes | Membres actifs                     | EB-031 |
-| Fermeture des propositions de thèmes | Membres qui l'ont demandé (EM-053) | EB-031 |
-| Lancement du vote des thèmes         | Membres actifs                     | EB-031 |
-| Publication d'un questionnaire       | Membres actifs                     | EB-033 |
-| Awards : annonce de l'édition        | Membres actifs                     | EB-036 |
-| Awards : ouverture des nominations   | Membres actifs                     | EB-036 |
-| Awards : ouverture du vote           | Membres actifs                     | EB-036 |
-| Awards : rappel avant la fin du vote | Membres qui n'ont pas voté partout | EB-036 |
-| Awards : résultats publiés           | Membres actifs                     | EB-036 |
+| Quand                                | À qui                                                        | Tâche  |
+| ------------------------------------ | ------------------------------------------------------------ | ------ |
+| Ouverture d'un sondage               | Membres actifs                                               | EB-032 |
+| Relance d'un sondage, avant sa fin   | Membres sans réponse, ou seulement les inscrits de sa séance | EB-032 |
+| Rappel des avis après une séance     | Présents qui n'ont pas donné d'avis                          | EB-033 |
+| Ouverture des propositions de thèmes | Membres actifs                                               | EB-031 |
+| Fermeture des propositions de thèmes | Membres qui l'ont demandé (EM-053)                           | EB-031 |
+| Lancement du vote des thèmes         | Membres actifs                                               | EB-031 |
+| Publication d'un questionnaire       | Membres actifs                                               | EB-033 |
+| Awards : annonce de l'édition        | Membres actifs                                               | EB-036 |
+| Awards : ouverture des nominations   | Membres actifs                                               | EB-036 |
+| Awards : ouverture du vote           | Membres actifs                                               | EB-036 |
+| Awards : rappel avant la fin du vote | Membres qui n'ont pas voté partout                           | EB-036 |
+| Awards : résultats publiés           | Membres actifs                                               | EB-036 |
+
+La relance des sondages et le rappel des avis partaient d'un bouton de l'ancien admin de l'EM, retiré avec
+EM-026 : plus aucune des deux apps ne les envoie.
 
 Seule exception : l'annulation d'une séance prévient ses inscrits, dans la limite de 80 mails par jour
 (EB-025). Pour les Awards, enregistrer le calendrier dans l'EB met `award_settings.email_mode` à `off`,
