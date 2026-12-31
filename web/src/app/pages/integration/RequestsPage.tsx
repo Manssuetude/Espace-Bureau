@@ -1,6 +1,6 @@
 import { useState } from "react";
 
-import { SentNotice } from "@/app/pages/integration/InviteModal";
+import { InviteModal, SentNotice } from "@/app/pages/integration/InviteModal";
 import { sessionFilter, sessionText } from "@/app/pages/integration/sessionText";
 import { ChangeModal } from "@/app/pages/roles/ChangeModal";
 import { formatMoment } from "@/app/pages/roles/labels";
@@ -41,11 +41,20 @@ function StatusCell({ request }: { request: InvitationRequest }) {
   );
 }
 
+function ReasonCell({ request }: { request: InvitationRequest }) {
+  return (
+    <>
+      {request.participation_reason && <span className="block font-semibold">{request.participation_reason}</span>}
+      <span className="whitespace-pre-line break-words">{request.reason}</span>
+    </>
+  );
+}
+
 function AnswerButtons({ request, onAccept, onRefuse, accepting }: Answer & { request: InvitationRequest }) {
   if (request.status !== "pending") return null;
   return (
     <div className="flex flex-wrap gap-2">
-      {request.is_session_open ? (
+      {request.origin === "site" || request.is_session_open ? (
         <Button
           loading={accepting === request.id}
           disabled={accepting !== null}
@@ -69,6 +78,9 @@ function AnswerButtons({ request, onAccept, onRefuse, accepting }: Answer & { re
   );
 }
 
+const refusalPath = ({ origin, id }: InvitationRequest) =>
+  `/demandes-invitation/${origin === "site" ? "site/" : ""}${id}`;
+
 function columnsOf(rows: InvitationRequest[], answer: Answer | null): DataColumn<InvitationRequest>[] {
   return [
     {
@@ -76,10 +88,11 @@ function columnsOf(rows: InvitationRequest[], answer: Answer | null): DataColumn
       header: "Personne à inviter",
       cardTitle: true,
       sortValue: ({ full_name }) => full_name,
-      render: ({ full_name, email }) => (
+      render: ({ full_name, email, phone }) => (
         <>
           <span className="font-semibold">{full_name}</span>
           <span className="block break-all text-xs text-ui-text-muted">{email}</span>
+          {phone && <span className="block text-xs text-ui-text-muted">{phone}</span>}
         </>
       ),
     },
@@ -88,10 +101,23 @@ function columnsOf(rows: InvitationRequest[], answer: Answer | null): DataColumn
       header: "Séance",
       sortValue: ({ session_date }) => session_date,
       filter: sessionFilter(rows),
-      render: (row) => sessionText(row.session_title, row.session_date),
+      render: (row) => (row.session_title ? sessionText(row.session_title, row.session_date) : "À choisir"),
     },
-    { key: "by", header: "Demandée par", render: ({ requested_by_name }) => requested_by_name },
-    { key: "reason", header: "Pourquoi", render: ({ reason }) => <span className="break-words">{reason}</span> },
+    {
+      key: "by",
+      header: "Origine",
+      filter: {
+        options: [
+          { value: "member", label: "Membres" },
+          { value: "site", label: "Site" },
+        ],
+        value: ({ origin }) => origin,
+        allLabel: "Toutes les origines",
+      },
+      render: ({ origin, requested_by_name }) =>
+        origin === "site" ? <Badge tone="info">Site</Badge> : requested_by_name,
+    },
+    { key: "reason", header: "Pourquoi", render: (row) => <ReasonCell request={row} /> },
     {
       key: "status",
       header: "Réponse",
@@ -114,16 +140,21 @@ function columnsOf(rows: InvitationRequest[], answer: Answer | null): DataColumn
   ];
 }
 
-/** « Demandes » : invitations demandées par les membres dans l'Espace Membre (EB-112). */
+/** « Demandes » : faites par les membres dans l'Espace Membre (EB-112), ou venues du site (EB-044). */
 export function RequestsPage({ canAnswer }: { canAnswer: boolean }) {
   const { data, isPending, isError, error, refetch } = useInvitationRequests();
   const accept = useAcceptRequest();
+  const [chosen, setChosen] = useState<InvitationRequest | null>(null);
   const [refused, setRefused] = useState<InvitationRequest | null>(null);
   const [result, setResult] = useState<{ sent: SentInvitation; email: string } | null>(null);
   const rows = data ?? [];
   const answer: Answer = {
     onAccept: (request) => {
       setResult(null);
+      if (request.origin === "site") {
+        setChosen(request);
+        return;
+      }
       accept.mutate(request.id, { onSuccess: (sent) => setResult({ sent, email: request.email }) });
     },
     onRefuse: setRefused,
@@ -139,24 +170,37 @@ export function RequestsPage({ canAnswer }: { canAnswer: boolean }) {
       )}
       <DataView
         id="demandes-invitation"
-        caption="Demandes d'invitation des membres"
+        caption="Demandes d'invitation"
         rows={rows}
         columns={columnsOf(rows, canAnswer ? answer : null)}
         getRowId={(row) => row.id}
-        searchText={(row) => `${row.full_name} ${row.email} ${row.requested_by_name}`}
+        searchText={(row) => `${row.full_name} ${row.email} ${row.requested_by_name ?? "site"}`}
         loading={isPending}
         error={isError ? apiErrorMessage(error, "Les demandes n'ont pas pu être chargées.") : undefined}
         onRetry={() => void refetch()}
         empty={{ title: "Aucune demande d'invitation" }}
       />
+      {chosen && (
+        <InviteModal
+          email={chosen.email}
+          siteRequest={chosen.id}
+          onClose={() => setChosen(null)}
+          onSent={(sent, email) => setResult({ sent, email })}
+        />
+      )}
       {refused && (
         <ChangeModal
           title={`Refuser la demande pour ${refused.full_name}`}
           submitLabel="Refuser la demande"
           danger
-          change={() => ({ method: "post", path: `/demandes-invitation/${refused.id}/refus` })}
+          change={() => ({ method: "post", path: `${refusalPath(refused)}/refus` })}
           onClose={() => setRefused(null)}
-          reasonField={{ hint: `Envoyée à ${refused.requested_by_name}, qui a fait la demande.` }}
+          reasonField={{
+            hint:
+              refused.origin === "site"
+                ? "Gardée dans l'historique. La personne n'est pas prévenue."
+                : `Envoyée à ${refused.requested_by_name}, qui a fait la demande.`,
+          }}
         />
       )}
     </section>

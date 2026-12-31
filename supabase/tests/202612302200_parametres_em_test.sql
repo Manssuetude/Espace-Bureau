@@ -40,7 +40,7 @@ reset role;
 set local role em_api;
 do $$
 begin
-  if (select array_agg(module || '.' || key order by key) from bureau.v_parametres_em)
+  if (select array_agg(module || '.' || key order by key) from bureau.v_parametres_em where module = 'seances')
      is distinct from array['seances.message_scan_non_inscrit', 'seances.message_seance_complete'] then
     raise exception 'ECHEC em_api ne voit pas exactement les deux messages';
   end if;

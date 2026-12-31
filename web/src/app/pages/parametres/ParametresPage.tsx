@@ -4,6 +4,7 @@ import { useSearchParams } from "react-router-dom";
 import { canRead, canWrite } from "@/app/navigation";
 import { LocationsSection } from "@/app/pages/parametres/LocationsSection";
 import { SettingRow } from "@/app/pages/parametres/SettingRow";
+import { WelcomeMailPreviews } from "@/app/pages/parametres/WelcomeMailPreviews";
 import { type Draft, parseDraft, sameValue, showValue, toDraft } from "@/app/pages/parametres/values";
 import { ChangeModal } from "@/app/pages/roles/ChangeModal";
 import { SaveBar } from "@/app/pages/roles/SaveBar";
@@ -25,6 +26,11 @@ function toRow(setting: Setting, typed: Draft | undefined) {
   };
 }
 type Row = ReturnType<typeof toRow>;
+
+/** Valeur en cours d'un paramètre modifiable, sauf si la saisie est refusée. */
+function validValue(rows: Row[], key: string) {
+  return rows.find((row) => row.setting.key === key && row.setting.can_edit && !row.error)?.value;
+}
 
 function SaveModal({
   module,
@@ -102,6 +108,7 @@ function SettingsForm({
           />
         ))}
       </ul>
+      {tab.module === "integration" && <WelcomeMailPreviews valueOf={(key) => validValue(rows, key)} />}
       {changed.length > 0 && (
         <SaveBar disabled={invalid} onCancel={() => setDrafts({})} onSave={() => setSaving(true)}>
           {invalid

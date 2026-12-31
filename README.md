@@ -156,6 +156,7 @@ projets EM) :
    | `EM_BASE_URL`           | `https://espace-membre-dev.vercel.app` (liens des mails aux membres)            | non       |
    | `TIMEZONE`              | `Europe/Paris`                                                                  | non       |
    | `CRON_SECRET`           | générée comme à l'étape 2, rangée dans Bitwarden                                | **oui**   |
+   | `WEBSITE_API_SECRET`    | générée comme à l'étape 2, la même que `WORKSPACE_API_SECRET` du site           | **oui**   |
    | `AUTH_SECRET`           | générée comme à l'étape 2, **propre à la dev**                                  | **oui**   |
    | `RESEND_API_KEY`        | clé du compte Resend de dev (Bitwarden)                                         | **oui**   |
    | `RESEND_FROM_EMAIL`     | adresse d'envoi vérifiée dans le compte Resend de dev                           | non       |
@@ -179,8 +180,8 @@ projets EM) :
    - `STRIPE_*` (pas encore utilisées), `GOOGLE_CLIENT_ID` et `GOOGLE_SERVICE_ACCOUNT_JSON` (pas de
      connexion Google en dev).
 
-5. Settings > Git > **Production Branch** : `main`. Chaque push sur `develop` crée un déploiement
-   Preview.
+5. Settings > Git > **Production Branch** : `main`. Un push sur `develop` ne déploie rien : la dev se
+   déploie avec le Deploy Hook ([Déployer la dev](#déployer-la-dev)).
 6. Settings > **Deployment Protection** > Vercel Authentication : **désactivé**. Sinon l'adresse
    de dev demande une connexion Vercel, et `/api/health` ne répond pas.
 7. Settings > **Domains** > Add : `dev.bureau.manssuetude.com`. Environnement : **Preview**,
@@ -197,13 +198,31 @@ Vercel affiche une cible propre au projet (par exemple `cname.vercel-dns.com` ou
 « Valid Configuration » dans Vercel : le certificat HTTPS est créé tout seul.
 
 **5. Déployer `develop`** : si les variables ont été saisies après le premier déploiement de
-`develop`, redéployer **le déploiement le plus récent de `develop`** (voir ci-dessous).
+`develop`, redéployer avec le Deploy Hook (voir ci-dessous).
 
-**Mettre à jour la dev : toujours le déploiement le plus récent de `develop`.** Deployments >
-filtre Branch `develop` > la ligne la plus haute (commit le plus récent) > Redeploy. Jamais une
-ligne « Redeploy of … » plus ancienne, jamais le bouton Redeploy d'une notification ou d'un mail :
-ils reconstruisent un **ancien commit**, qui prend quand même l'adresse de dev. Après coup,
-vérifier que le commit affiché par le déploiement en cours est bien le dernier de `develop`.
+#### Déployer la dev
+
+Un push ou une fusion sur `develop` ne déploie pas : le compte Vercel est limité à 100 déploiements
+par jour, tous projets compris. La dev se déploie **à la fin d'une série**
+([`CONTRIBUTING.md`](CONTRIBUTING.md) §3), ou quand Wilfried le demande, avec un Deploy Hook.
+
+**Déployer la dev** : mettre `[deploy]` dans le titre de la PR fusionnée dans `develop`, ou lancer
+`gh workflow run deploy-dev.yml --ref develop`. Seule la PR de fin de série porte `[deploy]`. Suivre avec
+`gh run watch`. Sans `[deploy]`, le workflow apparaît « Skipped » : c'est normal.
+
+Le workflow [`deploy-dev.yml`](.github/workflows/deploy-dev.yml) ne fait que demander le déploiement : vert,
+il ne prouve pas que le build a réussi. Vérifier dans Vercel > Deployments que le nouveau déploiement est
+« Ready » sur le dernier commit de `develop`, puis que `/api/health` répond.
+
+**Réglage, une seule fois** : Vercel > `espace-bureau` > Settings > Git > **Deploy Hooks**, nom `dev`, branche
+`develop`. Mettre l'adresse obtenue dans GitHub > Settings > Secrets and variables > Actions, secret
+`VERCEL_DEPLOY_HOOK_DEV`, et dans Bitwarden, entrée « EB dev ». **C'est un secret** : qui l'a peut déployer.
+Jamais dans le code, dans une PR ni dans une discussion. En cas de fuite, la supprimer dans Vercel et en
+créer une autre.
+
+Le hook construit toujours le dernier commit de `develop`. Le bouton **Redeploy** reconstruit le commit
+de la ligne choisie, même ancien, et lui donne l'adresse de dev : ne l'utiliser que sur la ligne la plus
+récente, et seulement s'il n'y a rien de nouveau sur `develop`.
 
 **6. Vérifier** :
 
@@ -232,8 +251,8 @@ filtre sur le service `api`) :
 - `ModuleNotFoundError` au démarrage (`No module named 'fastapi'`) : d'abord vérifier **quel
   commit** est déployé. Le 29/12, l'erreur venait de redéploiements d'un vieux déploiement de la
   PR #4, d'avant la correction des dépendances (PR #5), qui avaient pris l'adresse
-  `espace-bureau-dusky.vercel.app`. Redéployer le déploiement le plus récent de `develop` (voir
-  « Mettre à jour la dev »). Si le commit est bien le dernier : vérifier `[project] dependencies`
+  `espace-bureau-dusky.vercel.app`. Déployer le dernier commit de `develop` avec le Deploy Hook (voir
+  « [Déployer la dev](#déployer-la-dev) »). Si le commit est bien le dernier : vérifier `[project] dependencies`
   de `api/pyproject.toml`, que Vercel lit avant `requirements.txt`.
 - `Démarrage refusé : … production` : `DATABASE_URL` vise le projet de production. La corriger.
 - `Démarrage refusé : … postgres` : l'URL utilise `postgres` au lieu d'`eb_api`.
@@ -245,9 +264,9 @@ filtre sur le service `api`) :
 - Page HTML au lieu du JSON : la réécriture `/api/(.*)` n'est pas appliquée. Vérifier que le
   projet est bien en Framework Services (étape 7).
 
-**Déploiements limités à `develop` et `main`** : `git.deploymentEnabled` dans `vercel.json`. Les
-autres branches et les PR ne créent aucun déploiement, donc aucune adresse Preview (limite de 100
-déploiements par jour). L'ancien réglage du tableau de bord (Settings > Git > **Ignored Build Step**)
+**Seule `main` se déploie à chaque push** : `git.deploymentEnabled` dans `vercel.json`. `develop` se
+déploie avec le Deploy Hook ([Déployer la dev](#déployer-la-dev)). Les autres branches et les PR ne
+créent aucun déploiement, donc aucune adresse Preview. L'ancien réglage du tableau de bord (Settings > Git > **Ignored Build Step**)
 n'est plus nécessaire. Ne pas utiliser `ignoreCommand` : avec `services`, Vercel le refuse à la racine,
 et posé dans chaque service (PR #9) il ne bloquait pas les branches de travail.
 
@@ -265,7 +284,7 @@ Router affiche l'écran. En mode Services, deux étages de règles dans [`vercel
 Ne pas remettre le repli à la racine avec `"path": "/index.html"` : en ligne, les adresses profondes
 répondaient 404 (constaté le 30/12/2026). Un `web/vercel.json` n'est pas nécessaire. Le test
 `web/tests/vercelRouting.test.ts` vérifie les règles, mais seul un vrai déploiement prouve qu'elles
-marchent. Une branche n'a pas de Preview : vérifier sur la dev, après la fusion dans `develop` :
+marchent. Une branche n'a pas de Preview : vérifier sur la dev, après son déploiement :
 
 ```bash
 B=https://espace-bureau-dusky.vercel.app
@@ -297,7 +316,7 @@ EB-006 dans `develop`.
    `RESEND_API_KEY`, `RESEND_FROM_EMAIL` et `GOOGLE_ALLOWED_DOMAIN` comme dans le tableau de
    l'étape 3.4 (Preview, branche `develop`). Ranger `AUTH_SECRET` et la clé Resend dans Bitwarden,
    entrée « EB dev ».
-3. Deployments > dernier déploiement de `develop` > **Redeploy**, pour que les variables soient lues.
+3. [Déployer la dev](#déployer-la-dev), pour que les variables soient lues.
 4. Vérifier : ouvrir `https://dev.bureau.manssuetude.com`, qui renvoie vers `/connexion`. Saisir
    **dev@manssuetude.com** (compte admin de dev, ci-dessous), puis le code reçu dans cette boîte.
    La page d'accueil affiche « Connecté avec dev@manssuetude.com ». Une adresse hors domaine
@@ -558,7 +577,7 @@ from pg_class c join pg_namespace n on n.oid = c.relnamespace
 where n.nspname in ('bureau', 'tresorerie') group by n.nspname;
 ```
 
-Après EB-112 (demandes d'invitation), les comptes attendus sont `bureau : 25 tables, 12 vues` et
+Après EB-042 (nouveaux membres), les comptes attendus sont `bureau : 27 tables, 13 vues` et
 `tresorerie : 21 tables, 9 vues`. Une migration qui ajoute des tables ou des vues met ces chiffres à
 jour dans la même PR.
 
@@ -583,7 +602,7 @@ Pas de préprod : voir [`docs/decisions/0009-pas-de-preprod.md`](docs/decisions/
 ## Branches, commits et pull requests
 
 Conventions communes à l'EM et à l'EB : [`CONTRIBUTING.md`](CONTRIBUTING.md). En bref : `main`
-(production), `develop` (dev, cible de toutes les PR), `feature/<ID>-court` et `fix/<ID>-court`
+(production), `develop` (dev, cible des PR de série), `serie/<nom-court>`, `feature/<ID>-court` et `fix/<ID>-court`
 depuis `develop` ; commits `type(ID): message`, sans `Co-Authored-By`.
 
 ## Documentation

@@ -1,6 +1,5 @@
 """Routes du module socle : accès, rôles, commissions, paramètres, journal, tâche planifiée."""
 
-import hmac
 import logging
 from collections.abc import Callable
 from datetime import datetime
@@ -8,6 +7,7 @@ from datetime import datetime
 from fastapi import APIRouter, BackgroundTasks, Cookie, Depends, Header, Response
 
 from app.core import database
+from app.core.bearer import bearer_matches
 from app.core.config import get_settings
 from app.core.errors import ApiError
 from app.core.scheduler import DailyTask, RunReport, RunStore, TaskExecutor, registered_tasks, run_tasks
@@ -68,9 +68,7 @@ router = APIRouter(tags=["socle"])
 def require_cron_secret(authorization: str | None = Header(default=None)) -> None:
     """`Authorization: Bearer <CRON_SECRET>`, comparé à temps constant. Toujours exigé : sans
     CRON_SECRET configuré, la route est fermée, même en local (le lancement manuel est /cron/run)."""
-    secret = get_settings().cron_secret
-    expected = f"Bearer {secret}".encode()
-    if not secret or not authorization or not hmac.compare_digest(authorization.encode(), expected):
+    if not bearer_matches(authorization, get_settings().cron_secret):
         raise ApiError(401, "secret_invalide", "Secret de la tâche planifiée absent ou invalide.")
 
 

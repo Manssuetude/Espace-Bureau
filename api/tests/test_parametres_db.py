@@ -6,7 +6,8 @@ import pytest
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
-from app.modules.socle.parametres_registry import PLACES_PAR_DEFAUT, SETTINGS, SETTINGS_LIST, Flag, Setting
+from app.modules.socle.parametres_kinds import Flag
+from app.modules.socle.parametres_registry import PLACES_PAR_DEFAUT, SETTINGS, SETTINGS_LIST, Setting
 from app.modules.socle.parametres_services import get_setting
 from tests.db_world import REASON, World, needs_database
 from tests.seances_world import BODY as SESSION
@@ -151,7 +152,7 @@ def test_registre_et_vue_de_l_em_concordent(world: World):
         parts = {(row.module, row.part) for row in db.execute(text("select module, part from bureau.rights_catalog"))}
         first = db.execute(
             text(
-                "select after ->> 'key' as key, after ->> 'value' as value from bureau.audit_log "
+                "select after ->> 'key' as key, after -> 'value' as value from bureau.audit_log "
                 "where table_name = 'settings' and action = 'insert' and app = 'system'"
             )
         ).all()

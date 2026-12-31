@@ -1,0 +1,31 @@
+name: Déployer la dev
+
+# En fin de série : la PR vers develop porte [deploy] dans son titre, repris dans le commit de fusion.
+# Ou à la main : gh workflow run deploy-dev.yml --ref develop
+# Le Deploy Hook construit toujours le dernier commit de develop, quelle que soit la branche choisie ici.
+on:
+  push:
+    branches: [develop]
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency: deploy-dev
+
+jobs:
+  deploy:
+    # Le message n'est lu qu'ici, jamais dans le script : un titre de PR ne peut donc rien y exécuter.
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[deploy]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Appeler le Deploy Hook
+        env:
+          HOOK: ${{ secrets.VERCEL_DEPLOY_HOOK_DEV }}
+        run: |
+          if [ -z "$HOOK" ]; then
+            echo "::error::Secret VERCEL_DEPLOY_HOOK_DEV absent : voir README, « Déployer la dev »."
+            exit 1
+          fi
+          curl -fsS -o /dev/null --max-time 30 -X POST "$HOOK"
+          echo "Déploiement demandé. Son résultat s'affiche dans Vercel > Deployments."

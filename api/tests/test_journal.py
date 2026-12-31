@@ -11,7 +11,7 @@ from app.main import app
 from app.modules.socle import journal_routes
 from app.modules.socle.journal_labels import TABLES, field_of
 from app.modules.socle.journal_repositories import JournalRow
-from app.modules.socle.journal_services import JournalService, Names, describe, start_of_day, title_of
+from app.modules.socle.journal_services import JournalService, Names, describe, show, start_of_day, title_of
 from app.modules.socle.journal_types import MODULES
 
 ID = UUID("00000000-0000-4000-8000-0000000000f1")
@@ -120,3 +120,8 @@ def test_titres_d_archivage():
 def test_jour_de_paris_ete_et_hiver():
     assert start_of_day(date(2026, 12, 31)) == datetime(2026, 12, 30, 23, tzinfo=UTC)
     assert start_of_day(date(2026, 7, 14)) == datetime(2026, 7, 13, 22, tzinfo=UTC)
+
+
+def test_une_liste_de_choix_se_lit_en_francais():
+    steps = TABLES["bureau.new_member_progress"].fields["steps"]
+    assert show(steps, ["premiere_connexion", "profil_rempli"], {}, Names()) == "Première connexion, Profil rempli"

@@ -43,16 +43,18 @@ Une faille dans l'écran ne doit jamais suffire à lire ou modifier une donnée.
 
 ## 4. Secrets
 
-| Secret                         | Où il vit                                                                                         | Jamais                         |
-| ------------------------------ | ------------------------------------------------------------------------------------------------- | ------------------------------ |
-| Clé `service_role` Supabase    | Variables Vercel du projet `espace-bureau`, jamais en `VITE_*`                                    | Dans `web`, dans le dépôt      |
-| `DATABASE_URL` (rôle `eb_api`) | Variables Vercel du projet `espace-bureau`, jamais en `VITE_*`                                    | Dans `web`, dans le dépôt      |
-| Mot de passe d'`eb_api`        | Bitwarden, `DATABASE_URL`                                                                         | Dans le dépôt, dans une PR     |
-| Clés Stripe et secret webhook  | Variables Vercel du projet `espace-bureau`, jamais en `VITE_*`                                    | Dans `web`, dans le dépôt      |
-| `RESEND_API_KEY`               | Variables Vercel du projet `espace-bureau`, jamais en `VITE_*`                                    | Dans `web`, dans le dépôt      |
-| `GOOGLE_SERVICE_ACCOUNT_JSON`  | Variables Vercel du projet `espace-bureau`, jamais en `VITE_*`                                    | Dans `web`, dans le dépôt      |
-| `CRON_SECRET`                  | Vercel `espace-bureau`, GitHub Actions                                                            | Dans le dépôt                  |
-| `GOOGLE_CLIENT_ID`             | Vercel `espace-bureau` (lue par `web` quand la connexion Google sera câblée), publique par nature | Confondu avec un secret client |
+| Secret                         | Où il vit                                                                                         | Jamais                                       |
+| ------------------------------ | ------------------------------------------------------------------------------------------------- | -------------------------------------------- |
+| Clé `service_role` Supabase    | Variables Vercel du projet `espace-bureau`, jamais en `VITE_*`                                    | Dans `web`, dans le dépôt                    |
+| `DATABASE_URL` (rôle `eb_api`) | Variables Vercel du projet `espace-bureau`, jamais en `VITE_*`                                    | Dans `web`, dans le dépôt                    |
+| Mot de passe d'`eb_api`        | Bitwarden, `DATABASE_URL`                                                                         | Dans le dépôt, dans une PR                   |
+| Clés Stripe et secret webhook  | Variables Vercel du projet `espace-bureau`, jamais en `VITE_*`                                    | Dans `web`, dans le dépôt                    |
+| `RESEND_API_KEY`               | Variables Vercel du projet `espace-bureau`, jamais en `VITE_*`                                    | Dans `web`, dans le dépôt                    |
+| `GOOGLE_SERVICE_ACCOUNT_JSON`  | Variables Vercel du projet `espace-bureau`, jamais en `VITE_*`                                    | Dans `web`, dans le dépôt                    |
+| `CRON_SECRET`                  | Vercel `espace-bureau`, GitHub Actions                                                            | Dans le dépôt                                |
+| `WEBSITE_API_SECRET`           | Vercel `espace-bureau`, et `WORKSPACE_API_SECRET` dans le projet Vercel du site                   | Dans le dépôt, en `NEXT_PUBLIC_*`            |
+| `VERCEL_DEPLOY_HOOK_DEV`       | Secret GitHub Actions du dépôt, Bitwarden                                                         | Dans le dépôt, dans une PR ou une discussion |
+| `GOOGLE_CLIENT_ID`             | Vercel `espace-bureau` (lue par `web` quand la connexion Google sera câblée), publique par nature | Confondu avec un secret client               |
 
 - Le frontend ne détient aucune clé secrète : voir [décision 0008](decisions/0008-frontend-passe-par-api.md).
 - Les `.env` réels sont ignorés par Git. Les `.env.example` n'ont aucune valeur.
@@ -69,6 +71,10 @@ Une faille dans l'écran ne doit jamais suffire à lire ou modifier une donnée.
   navigateur.
 - Resend : offre gratuite, garde-fou de quota avant tout envoi en nombre (voir
   [décision 0010](decisions/0010-resend-garde-fou.md)).
+
+- Le site public envoie les demandes de son formulaire à une seule route, avec `WEBSITE_API_SECRET`. Les données
+  sont effacées 3 ans après le dernier contact et n'entrent jamais dans le journal
+  ([décision 0022](decisions/0022-formulaire-du-site.md)).
 
 ## 6. Base partagée avec l'Espace Membre
 

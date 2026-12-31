@@ -1,11 +1,15 @@
-import type { ListItem, Setting, SettingValue } from "@/modules/socle/parametres";
+import type { LinkItem, ListItem, Setting, SettingValue } from "@/modules/socle/parametres";
 import { formatCents, toCents } from "@/utils/money";
+
+/** Au plus, sous un mail. Même limite que l'API. */
+export const MAX_LINKS = 10;
+const DRIVE_LINK = /^https:\/\/(drive|docs)\.google\.com(\/\S*)?$/;
 
 /** Au plus, dans une liste modifiable. Même limite que l'API. */
 export const MAX_ITEMS = 20;
 
-/** Saisie en cours : le texte du champ, même vide ou invalide, l'état de la case ou la liste. */
-export type Draft = string | boolean | ListItem[];
+/** Saisie en cours : le texte du champ, même vide ou invalide, l'état de la case, la liste ou les documents. */
+export type Draft = string | boolean | ListItem[] | LinkItem[];
 
 export const sameValue = (a: SettingValue, b: SettingValue) => JSON.stringify(a) === JSON.stringify(b);
 
@@ -36,9 +40,21 @@ function parseList(setting: Setting, items: ListItem[]): { value: SettingValue }
   return value.some(({ active }) => active) ? { value } : { error: "Garde au moins un élément proposé." };
 }
 
+function parseLinks(setting: Setting, items: LinkItem[]): { value: SettingValue } | { error: string } {
+  const value = items.map((item) => ({ title: item.title.trim().replace(/\s+/g, " "), url: item.url.trim() }));
+  const max = setting.max_length ?? 100;
+  if (value.some(({ title }) => !title || Array.from(title).length > max)) {
+    return { error: `Chaque titre a de 1 à ${max} caractères.` };
+  }
+  return value.every(({ url }) => DRIVE_LINK.test(url))
+    ? { value }
+    : { error: "Chaque lien est un lien Google Drive, en https://." };
+}
+
 /** Valeur à envoyer, ou l'erreur à montrer. L'API refait toujours ce contrôle. */
 export function parseDraft(setting: Setting, draft: Draft): { value: SettingValue } | { error: string } {
-  if (Array.isArray(draft)) return parseList(setting, draft);
+  if (setting.type === "links") return parseLinks(setting, draft as LinkItem[]);
+  if (Array.isArray(draft)) return parseList(setting, draft as ListItem[]);
   if (typeof draft === "boolean" || setting.type === "choice") return { value: draft };
   const text = draft.replace(/\r\n/g, "\n").trim();
   if (setting.type === "integer") {
@@ -71,7 +87,10 @@ export function parseDraft(setting: Setting, draft: Draft): { value: SettingValu
 
 export function showValue(setting: Setting, value: SettingValue): string {
   if (Array.isArray(value)) {
-    return value.map(({ label, active }) => (active ? label : `${label} (désactivé)`)).join(", ");
+    if (setting.type === "links") {
+      return (value as LinkItem[]).map(({ title, url }) => `${title} (${url})`).join(", ") || "Aucun";
+    }
+    return (value as ListItem[]).map(({ label, active }) => (active ? label : `${label} (désactivé)`)).join(", ");
   }
   if (typeof value === "boolean") return value ? "Oui" : "Non";
   if (setting.type === "amount" && typeof value === "number") return formatCents(value);

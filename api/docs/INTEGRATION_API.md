@@ -1,7 +1,7 @@
 # API Intégration : guide
 
 > Les invités : compteur d'invitations, validation et refus (EB-035), invitations à une séance (EB-037), page
-> Intégration (EB-038), recherche rapide (EB-113) et demandes des membres (EB-112).
+> Intégration (EB-038), recherche rapide (EB-113), demandes des membres (EB-112) et du site (EB-044).
 
 Base : `/api/v1`
 
@@ -93,6 +93,7 @@ Le membre fait sa demande dans l'EM ; l'Intégration répond ici, onglet « Dema
 
 | Route                                        | Droit                               | Réponse                                          |
 | -------------------------------------------- | ----------------------------------- | ------------------------------------------------ |
+| `GET /demandes-invitation/seances`           | `integration.demandes` modification | Séances à venir, pour une demande du site        |
 | `GET /demandes-invitation`                   | `integration.demandes` lecture      | Toutes les demandes, celles sans réponse d'abord |
 | `POST /demandes-invitation/{id}/acceptation` | `integration.demandes` modification | `200` : `id`, `email_status`, `remaining`        |
 | `POST /demandes-invitation/{id}/refus`       | `integration.demandes` modification | `204`, attend `reason`                           |
@@ -119,3 +120,84 @@ Tâche quotidienne `rappel_invites` du cron commun (COM-015).
   les invitations. Elle part seulement quand un invité de plus dépasse le délai.
 - **Aucun mail** : [README, « Mails suspendus »](../../README.md#mails-suspendus).
 - Une adresse invitée qui n'a jamais ouvert son lien n'a pas de compte : elle n'est pas comptée ici.
+
+---
+
+## Demandes du formulaire du site (EB-044)
+
+[Décision 0022](../../docs/decisions/0022-formulaire-du-site.md). Elles sont dans la même liste
+(`GET /demandes-invitation`) avec `origin: "site"`, sans séance ni membre.
+
+| Route                                             | Accès                               | Réponse                                   |
+| ------------------------------------------------- | ----------------------------------- | ----------------------------------------- |
+| `POST /site/demandes`                             | `Bearer WEBSITE_API_SECRET`         | `204`, aucune donnée                      |
+| `POST /demandes-invitation/site/{id}/acceptation` | `integration.demandes` modification | attend `session_id`, renvoie l'invitation |
+| `POST /demandes-invitation/site/{id}/refus`       | `integration.demandes` modification | `204`, attend `reason`                    |
+
+```json
+{
+  "submission_id": "00000000-0000-4000-8000-000000000001",
+  "first_name": "Fictive",
+  "last_name": "Visiteuse",
+  "email": "fictive@example.test",
+  "phone": "0600000000",
+  "participation_reason": "Découvrir l'association",
+  "motivation": "Texte libre",
+  "consent_version": "2027-01",
+  "submitted_at": "2027-01-10T18:00:00Z"
+}
+```
+
+- **Rejouable** : une demande déjà reçue, ou plus ancienne que la dernière de la même adresse, répond `204` sans rien
+  changer. Une demande plus récente remplace celle qui attend encore.
+- **Champs** : tout champ en plus est refusé. `phone`, `participation_reason` et `motivation` sont facultatifs.
+- **Accepter** suit les règles des invitations ci-dessus. Si l'une refuse, la demande reste en attente.
+- **Refuser** ne prévient pas la personne.
+- **Effacement** : la tâche `effacement_demandes_site` vide les données 3 ans après le dernier contact.
+
+**Erreurs de `POST /site/demandes`** : `401 secret_invalide` (absent, faux ou non configuré), `422`
+(`donnees_invalides`, `adresse_invalide`), `429 plafond_atteint` (50 nouvelles demandes en 24 heures).
+
+---
+
+## Mails d'accueil (EB-040, EB-041)
+
+| Mail              | Envoyé par | Quand                                       | Paramètres (`integration`)                        |
+| ----------------- | ---------- | ------------------------------------------- | ------------------------------------------------- |
+| n°1, validation   | EB         | « Valider comme membre »                    | `mail_validation_objet`, `_texte`, `_documents`   |
+| n°2, premiers pas | EM         | La personne confirme son adhésion dans l'EM | `mail_premiers_pas_objet`, `_texte`, `_documents` |
+
+- **Réglage** : Paramètres > Intégration, droit `integration.invitations`, raison obligatoire. L'EM lit les trois
+  paramètres du mail n°2 dans `bureau.v_parametres_em` et remplit lui-même les champs à l'envoi.
+- **Champs** : `[prénom]` et `[lien Espace Membre]`, remplis à l'envoi. « [Prenom] » est corrigé à l'enregistrement, un
+  autre texte entre crochets est refusé.
+- **Documents** : dix liens Google Drive au plus, affichés sous le texte. Rien n'est joint au mail.
+- **Validation** : la personne garde sa fiche, avec `member_since` au jour de la validation.
+
+`POST /mails-accueil/apercu` (modification sur `integration.invitations`) reçoit `subject`, `body` et `documents`, et
+renvoie `subject` et `html` avec un prénom fictif. Rien n'est enregistré ni envoyé. L'écran affiche le HTML dans un
+cadre isolé.
+
+---
+
+## Suivi des nouveaux membres (EB-042)
+
+`GET /nouveaux-membres` (lecture sur `integration.nouveaux_membres`) renvoie `months`, `alert_days` et `items` : les
+membres actifs entrés depuis moins de `integration.suivi_nouveaux_membres_mois` (3 par défaut).
+
+| Étape               | Faite quand                                                                              |
+| ------------------- | ---------------------------------------------------------------------------------------- |
+| Première connexion  | `last_login` au moment de l'entrée comme membre, ou après                                |
+| Profil rempli       | Téléphone, date de naissance, contact d'urgence (nom et téléphone), photo et bio remplis |
+| Première séance     | Présence à une séance après l'entrée comme membre                                        |
+| Commission rejointe | Membre d'une commission en ce moment                                                     |
+
+- **Calculées** par `bureau.v_suivi_nouveaux_membres`, jamais cochées à la main. L'API dit quels champs du profil
+  manquent (`missing_fields`), jamais leur contenu.
+- **Dernier progrès** : rien dans `public` ne date une connexion ou un profil rempli. La tâche quotidienne
+  `suivi_nouveaux_membres` note dans `bureau.new_member_progress` le jour où elle voit une étape de plus. Sans étape,
+  c'est le jour d'entrée. Une étape perdue puis refaite n'est pas un progrès.
+- **Alerte** : après `integration.alerte_nouveaux_membres_jours` (30 par défaut) sans étape de plus, une notification
+  groupée, sans aucun nom, à chaque personne qui peut modifier `integration.nouveaux_membres`. Une seule fois par
+  membre, jusqu'à son prochain progrès. Aucun mail.
+- La cotisation s'ajoutera aux étapes avec le lot Trésorerie.

@@ -92,6 +92,21 @@ class Button:
         return f'<p style="margin:24px 0"><a href="{escape(self.url)}" style="{style}">{escape(self.label)}</a></p>'
 
 
+@dataclass(frozen=True)
+class LinkList:
+    label: str
+    links: list[tuple[str, str]]
+
+    def as_text(self) -> str:
+        return "\n".join([f"{self.label} :", *(f"- {title} : {url}" for title, url in self.links)])
+
+    def as_html(self) -> str:
+        items = "".join(
+            f'<br><a href="{escape(url)}" style="color:{ORANGE}">{escape(title)}</a>' for title, url in self.links
+        )
+        return f'<p style="margin:0 0 16px"><strong>{escape(self.label)} :</strong>{items}</p>'
+
+
 def greeting(name: str | None) -> Paragraph:
     return Paragraph(f"Bonjour {name}," if name else "Bonjour,")
 

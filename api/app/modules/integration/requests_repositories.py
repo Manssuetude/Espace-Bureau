@@ -30,11 +30,11 @@ class RequestsRepository:
         self.db = db
 
     def list_requests(self) -> list[dict[str, Any]]:
-        """Demandes sans réponse d'abord, de la plus ancienne à la plus récente, puis les dernières réponses."""
         rows = self.db.execute(
             text(
                 """
-                select r.id, r.email, btrim(r.full_name) as full_name, r.reason, r.status,
+                select r.id, 'member' as origin, r.email, btrim(r.full_name) as full_name,
+                       null as phone, null as participation_reason, r.reason, r.status,
                        btrim(s.title) as session_title, s.date as session_date,
                        v.status = 'upcoming' as is_session_open,
                        btrim(concat_ws(' ', m.first_name, m.last_name)) as requested_by_name,
@@ -48,7 +48,6 @@ class RequestsRepository:
                 join public.users m on m.id = r.requested_by
                 left join public.users b on b.id = r.reviewed_by
                 left join bureau.invitation_request_refusals f on f.request_id = r.id
-                order by r.status <> 'pending', r.reviewed_at desc nulls last, r.created_at, r.id
                 """
             )
         ).mappings()

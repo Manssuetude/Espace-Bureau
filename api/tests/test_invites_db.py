@@ -8,6 +8,7 @@ from sqlalchemy import text
 from app.main import app
 from app.modules.integration.mails import get_welcome_mailer
 from app.modules.integration.services import Welcome
+from app.modules.socle.parametres_registry import MAIL1_OBJET, MAIL1_TEXTE
 from tests.db_world import World, needs_database
 
 pytestmark = needs_database
@@ -65,11 +66,29 @@ def test_l_integration_valide_un_invite_qui_devient_membre_actif(world: World, m
         id=str(guest),
     )
     assert (trace.actor_user_id, trace.reason) == (by, "Invité validé comme membre")
-    assert [mail.name for mail in mails] == ["Fictif invité"]
+    assert [mail.first_name for mail in mails] == ["Fictif"]
+    assert mails[0].content.subject == MAIL1_OBJET.default
 
     # Plus dans les invités : la fiche et les boutons ne répondent plus.
     assert str(guest) not in {row["id"] for row in world.ok("GET", "/invites", by=by)}
     world.refused(404, "introuvable", "POST", f"/invites/{guest}/validation", by=by)
+
+
+def test_un_texte_modifie_part_dans_le_mail_suivant(world: World, mails):
+    by, document = world.person("intégration"), {"title": "Charte", "url": "https://docs.google.com/document/d/fictif"}
+    world.assign(by, world.role_id("responsable_integration"))
+    path = "/parametres/integration"
+    texts = {"mail_validation_texte": "Salut [Prenom] !", "mail_validation_documents": [document]}
+    world.refused(422, "motif_obligatoire", "PATCH", path, {"values": texts, "reason": " "}, by=by)
+    world.refused(422, "donnees_invalides", "PATCH", path, {"values": {"mail_validation_texte": "[nom]"}}, by=by)
+    world.ok("PATCH", path, {"values": texts}, by=by)
+    try:
+        world.ok("POST", f"/invites/{guest_with(world, 'used')}/validation", by=by)
+        assert (mails[-1].content.body, mails[-1].content.documents) == ("Salut [prénom] !", [document])
+    finally:
+        world.ok(
+            "PATCH", path, {"values": {"mail_validation_texte": MAIL1_TEXTE.default, "mail_validation_documents": []}}
+        )
 
 
 def test_refuser_demande_une_raison_puis_valider_reste_possible(world: World, mails):

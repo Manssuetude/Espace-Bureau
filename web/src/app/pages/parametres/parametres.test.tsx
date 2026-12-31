@@ -88,6 +88,10 @@ beforeEach(() => {
       sent.push({ url: `${config.method} ${config.url}`, body: JSON.parse(config.data as string) });
       return config.method === "post" ? reply(201, { id: "l2" }) : reply(204, "");
     }
+    if (config.url === "/api/v1/mails-accueil/apercu") {
+      sent.push({ url: config.url, body: JSON.parse(config.data as string) });
+      return reply(200, { subject: "Bienvenue, Camille", html: "<p>Aperçu fictif</p>" });
+    }
     if (config.method === "patch") {
       const body = JSON.parse(config.data as string) as { values: Record<string, Setting["value"]> };
       sent.push({ url: config.url, body });
@@ -392,4 +396,44 @@ test("types de séance : renommer, désactiver et ajouter ; un type utilisé ne 
     },
     reason: "Liste revue",
   });
+});
+
+test("mails d'accueil : documents en liens Drive et aperçu de la saisie en cours", async () => {
+  const user = userEvent.setup();
+  const mail = (key: string, change: Partial<Setting>): Setting => ({ ...MESSAGE, key, label: key, ...change });
+  tabs = [
+    {
+      module: "integration",
+      label: "Intégration",
+      settings: [
+        mail("mail_validation_objet", { value: "Bienvenue, [prénom]" }),
+        mail("mail_validation_texte", { value: "Bonjour [prénom]", max_length: 5000 }),
+        mail("mail_validation_documents", { type: "links", max_length: 100, value: [], default: [] }),
+      ],
+    },
+  ];
+  open();
+  await user.click(await screen.findByRole("button", { name: /^Ajouter un document/ }));
+  await user.type(screen.getByLabelText("Titre du document 1"), "Charte fictive");
+  await user.type(screen.getByLabelText("Lien du document 1"), "https://example.test/charte");
+  expect(screen.getByText("Chaque lien est un lien Google Drive, en https://.")).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "Aperçu du mail de validation" })).not.toBeInTheDocument();
+  await user.clear(screen.getByLabelText("Lien du document 1"));
+  await user.type(screen.getByLabelText("Lien du document 1"), "https://drive.google.com/file/d/fictif");
+  await user.click(screen.getByRole("button", { name: "Aperçu du mail de validation" }));
+  const dialog = within(await screen.findByRole("dialog"));
+  expect(dialog.getByText("Objet : Bienvenue, Camille")).toBeInTheDocument();
+  expect(dialog.getByTitle("Aperçu du mail")).toHaveAttribute("sandbox", "");
+  expect(sent).toEqual([
+    {
+      url: "/api/v1/mails-accueil/apercu",
+      body: {
+        subject: "Bienvenue, [prénom]",
+        body: "Bonjour [prénom]",
+        documents: [{ title: "Charte fictive", url: "https://drive.google.com/file/d/fictif" }],
+      },
+    },
+  ]);
+  // Le mail n°2 n'est pas dans cet onglet : pas de bouton.
+  expect(screen.queryByRole("button", { name: "Aperçu du mail des premiers pas" })).not.toBeInTheDocument();
 });
