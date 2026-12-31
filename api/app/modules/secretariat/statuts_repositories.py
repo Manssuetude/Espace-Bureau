@@ -15,6 +15,7 @@ from app.modules.seances.commissions_repositories import LEADER_ROLE_CODE
 @dataclass(frozen=True)
 class PersonRow:
     name: str
+    email: str
     status: str
     # Rôle admin non terminé, même si la personne est suspendue : il revient à la réactivation.
     is_admin: bool
@@ -39,7 +40,7 @@ class StatusRepository:
             self.db.execute(
                 text(
                     """
-                    select btrim(u.first_name || ' ' || u.last_name) as name, u.status, exists (
+                    select btrim(u.first_name || ' ' || u.last_name) as name, u.email, u.status, exists (
                       select 1 from bureau.role_assignments ra join bureau.roles r on r.id = ra.role_id and r.is_admin
                       where ra.user_id = u.id and ra.ended_at is null and (ra.ends_on is null or ra.ends_on >= :today)
                     ) as is_admin

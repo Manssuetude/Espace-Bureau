@@ -4,7 +4,7 @@ import unicodedata
 from datetime import datetime
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Query, Response
+from fastapi import APIRouter, BackgroundTasks, Depends, Query, Response
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
@@ -22,6 +22,7 @@ from app.modules.secretariat.membres_schemas import (
     SuspensionIn,
     SuspensionRead,
 )
+from app.modules.secretariat.statuts_mails import StatusMailer, get_status_mailer
 from app.modules.secretariat.statuts_repositories import StatusRepository
 from app.modules.secretariat.statuts_services import CHANGE_STATUS, StatusService
 from app.modules.socle.push_service import PushSender, get_push_sender
@@ -124,11 +125,23 @@ def get_status_service(
 
 
 @router.post("/{member_id}/suspension", status_code=204, dependencies=[can_change_status])
-def suspend_member(member_id: UUID, body: SuspensionIn, service: StatusService = Depends(get_status_service)) -> None:
-    """Date et raison obligatoires. Effet immédiat : accès coupé, commissions quittées."""
-    service.suspend(member_id, body.starts_on, body.reason)
+def suspend_member(
+    member_id: UUID,
+    body: SuspensionIn,
+    background: BackgroundTasks,
+    service: StatusService = Depends(get_status_service),
+    mail: StatusMailer = Depends(get_status_mailer),
+) -> None:
+    """Date et raison obligatoires. Effet immédiat : accès coupé, commissions quittées, mail à la personne."""
+    background.add_task(mail, service.suspend(member_id, body.starts_on, body.reason))
 
 
 @router.post("/{member_id}/reactivation", status_code=204, dependencies=[can_change_status])
-def reactivate_member(member_id: UUID, body: ReasonIn, service: StatusService = Depends(get_status_service)) -> None:
-    service.reactivate(member_id, body.reason)
+def reactivate_member(
+    member_id: UUID,
+    body: ReasonIn,
+    background: BackgroundTasks,
+    service: StatusService = Depends(get_status_service),
+    mail: StatusMailer = Depends(get_status_mailer),
+) -> None:
+    background.add_task(mail, service.reactivate(member_id, body.reason))
