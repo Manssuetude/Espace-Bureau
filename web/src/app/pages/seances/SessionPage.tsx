@@ -3,6 +3,7 @@ import { Link, useParams, useSearchParams } from "react-router-dom";
 
 import { NotFoundPage } from "@/app/pages/MessagePages";
 import { BACK_LINK, formatDay, formatMoment } from "@/app/pages/roles/labels";
+import { AttendanceTab } from "@/app/pages/seances/AttendanceTab";
 import { RegistrantsTab } from "@/app/pages/seances/RegistrantsTab";
 import { hoursOf, placeOf, TYPE_LABELS } from "@/app/pages/seances/labels";
 import { SessionStatusBadge } from "@/app/pages/seances/SessionStatusBadge";
@@ -86,6 +87,7 @@ export function SessionPage() {
   const tabs = [
     { value: "informations", label: "Informations" },
     { value: "inscrits", label: `Inscrits (${data.registered_count})` },
+    ...(data.status === "cancelled" ? [] : [{ value: "presences", label: "Présences" }]),
   ];
   const tab = tabs.find((item) => item.value === params.get("onglet"))?.value ?? "informations";
   return (
@@ -118,6 +120,7 @@ export function SessionPage() {
       <TabPanel id="seance" value={tab}>
         {tab === "informations" && <Details session={data} />}
         {tab === "inscrits" && <RegistrantsTab sessionId={data.id} />}
+        {tab === "presences" && <AttendanceTab sessionId={data.id} />}
       </TabPanel>
       {modal === "edit" && <SessionFormModal session={data} onClose={() => setModal(null)} />}
       {modal === "cancel" && <CancelSessionModal session={data} onClose={() => setModal(null)} />}
