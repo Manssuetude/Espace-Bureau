@@ -150,7 +150,8 @@ export interface Change {
   method: "post" | "put" | "patch";
   /** Sans le préfixe /api/v1. */
   path: string;
-  body: Record<string, unknown> & { reason: string };
+  /** Avec sa raison, sauf pour accepter une candidature (EB-023). */
+  body: Record<string, unknown> & { reason?: string };
 }
 
 /** Une écriture, puis relecture de l'écran ouvert et de ses propres droits : nommer un responsable change

@@ -12,7 +12,7 @@ from app.core.database import get_db
 from app.core.errors import ApiError
 from app.core.security import CurrentUser, Right, get_current_user
 from app.main import app
-from app.modules.seances import commissions_routes
+from app.modules.seances import candidatures_routes, commissions_routes
 from app.modules.seances.commissions_services import clean_group, clean_link
 
 ID = "00000000-0000-4000-8000-0000000000f1"
@@ -38,6 +38,9 @@ ROUTES = [
     ("POST", f"{ONE}/responsable", (READ_ALL, Right("seances", "ma_commission", "write", UUID(ID)))),
     ("POST", f"{ONE}/vice", (WRITE_ALL, OWN_OTHER, READ_OWN)),
     ("POST", f"{ONE}/membres/{ID}/retrait", (WRITE_ALL, OWN_OTHER, READ_OWN)),
+    ("POST", f"{ONE}/membres", (WRITE_ALL, OWN_OTHER, READ_OWN)),
+    ("POST", f"{ONE}/candidatures/{ID}/acceptation", (WRITE_ALL, OWN_OTHER, READ_OWN)),
+    ("POST", f"{ONE}/candidatures/{ID}/refus", (WRITE_ALL, OWN_OTHER, READ_OWN)),
 ]
 
 
@@ -50,9 +53,19 @@ def no_database():
 
 
 def test_toutes_les_routes_sont_dans_la_liste():
-    declared = {(method, route.path) for route in commissions_routes.router.routes for method in route.methods}
+    declared = {
+        (method, route.path)
+        for module in (commissions_routes, candidatures_routes)
+        for route in module.router.routes
+        for method in route.methods
+    }
     listed = {
-        (method, path.replace(f"/membres/{ID}", "/membres/{member_id}").replace(ID, "{commission_id}"))
+        (
+            method,
+            path.replace(f"/membres/{ID}", "/membres/{member_id}")
+            .replace(f"/candidatures/{ID}", "/candidatures/{application_id}")
+            .replace(ID, "{commission_id}"),
+        )
         for method, path, _ in ROUTES
     }
     assert listed == declared

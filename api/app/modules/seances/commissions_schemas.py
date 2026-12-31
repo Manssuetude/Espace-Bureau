@@ -67,6 +67,8 @@ class CommissionRead(CommissionSummaryRead):
     team: list[TeamMemberRead]
     former_members: list[TeamMemberRead]
     permissions: PermissionsRead
+    # Texte proposé pour un refus, à qui peut traiter les candidatures.
+    rejection_template: str | None
 
 
 class ApplicationRead(PersonRead):
@@ -119,6 +121,10 @@ class CommissionUpdateIn(CommissionIn):
     whatsapp_url: str = Field(max_length=500)
     drive_url: str = Field(max_length=500)
     google_group_email: str = Field(max_length=254)
+
+
+class NewMemberIn(ReasonIn):
+    user_id: UUID
 
 
 class LeaderIn(ReasonIn):

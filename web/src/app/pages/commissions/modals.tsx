@@ -303,6 +303,35 @@ export function ViceModal({ commission, onClose }: ModalProps) {
   );
 }
 
+export function AddMemberModal({ commission, onClose }: ModalProps) {
+  const [chosen, setChosen] = useState<Chosen | null>(null);
+  const [checked, setChecked] = useState(false);
+  return (
+    <ChangeModal
+      title="Ajouter un membre"
+      description="Cette personne rejoint l'équipe sans passer par une candidature."
+      submitLabel="Ajouter"
+      validate={() => {
+        setChecked(true);
+        return chosen !== null;
+      }}
+      change={() => ({
+        method: "post",
+        path: `/commissions/${commission.id}/membres`,
+        body: { user_id: chosen?.id },
+      })}
+      onClose={onClose}
+    >
+      <MemberField
+        label="Membre"
+        value={chosen}
+        onChange={setChosen}
+        error={checked && !chosen ? "Choisis un membre." : undefined}
+      />
+    </ChangeModal>
+  );
+}
+
 export function RemoveMemberModal({ commission, member, onClose }: ModalProps & { member: TeamMember }) {
   return (
     <ChangeModal

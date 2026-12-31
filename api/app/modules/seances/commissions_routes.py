@@ -29,6 +29,8 @@ from app.modules.seances.commissions_services import (
     read_commission,
 )
 from app.modules.socle.journal_labels import CAPABILITIES
+from app.modules.socle.parametres_registry import TEXTE_REFUS_CANDIDATURE
+from app.modules.socle.parametres_services import get_setting
 from app.modules.socle.roles_repositories import RolesRepository
 from app.modules.socle.roles_schemas import CreatedRead, ReasonIn
 from app.modules.socle.roles_services import not_found
@@ -100,7 +102,7 @@ def get_commission(
     repository: CommissionsRepository = Depends(get_commissions_repository),
 ) -> CommissionRead:
     """Fiche, équipe et historique."""
-    return read_commission(repository, user, commission_id)
+    return read_commission(repository, user, commission_id, get_setting(repository.db, TEXTE_REFUS_CANDIDATURE))
 
 
 @router.get("/{commission_id}/candidatures", response_model=list[ApplicationRead], dependencies=[Depends(can_follow)])

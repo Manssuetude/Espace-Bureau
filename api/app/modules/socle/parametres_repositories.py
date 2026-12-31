@@ -7,6 +7,7 @@ from typing import Any
 from uuid import UUID
 
 from sqlalchemy import text
+from sqlalchemy.engine import Connection
 from sqlalchemy.orm import Session
 
 
@@ -20,7 +21,7 @@ class StoredSetting:
 
 
 class SettingsRepository:
-    def __init__(self, db: Session) -> None:
+    def __init__(self, db: Session | Connection) -> None:
         self.db = db
 
     def list_stored(self) -> dict[tuple[str, str], StoredSetting]:

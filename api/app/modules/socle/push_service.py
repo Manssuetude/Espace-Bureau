@@ -121,12 +121,17 @@ def get_push_sender() -> PushSender:
 
 
 def send_push(
-    repository: DeviceRepository, send: PushSender, user_ids: Collection[UUID], message: PushMessage, now: datetime
+    repository: DeviceRepository,
+    send: PushSender,
+    user_ids: Collection[UUID],
+    message: PushMessage,
+    now: datetime,
+    commit: bool = True,
 ) -> PushReport:
     """Envoie à tous les appareils des personnes qui ont accès à l'EB, et retire ceux qui ont expiré.
 
     Un appareil en échec n'arrête pas les autres. Valide la transaction : à appeler après avoir
-    enregistré le reste.
+    enregistré le reste. `commit=False` dans une tâche planifiée, qui valide elle-même la sienne.
     """
     load_key()
     payload = json.dumps({name: value for name, value in asdict(message).items() if value}, ensure_ascii=False)
@@ -136,7 +141,8 @@ def send_push(
         repository.mark_sent(by_outcome[Delivery.SENT], now)
     if by_outcome[Delivery.EXPIRED]:
         repository.remove_expired(by_outcome[Delivery.EXPIRED])
-    repository.commit()
+    if commit:
+        repository.commit()
     return PushReport(
         sent=len(by_outcome[Delivery.SENT]),
         failed=len(by_outcome[Delivery.FAILED]),

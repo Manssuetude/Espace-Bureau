@@ -154,6 +154,7 @@ projets EM) :
    | `ENVIRONMENT`           | `development`                                                                   | non       |
    | `DATABASE_URL`          | l'URL rangée dans Bitwarden (étape 2)                                           | **oui**   |
    | `WEB_BASE_URL`          | `https://dev.bureau.manssuetude.com`                                            | non       |
+   | `EM_BASE_URL`           | `https://espace-membre-dev.vercel.app` (liens des mails aux membres)            | non       |
    | `TIMEZONE`              | `Europe/Paris`                                                                  | non       |
    | `CRON_SECRET`           | générée comme à l'étape 2, rangée dans Bitwarden                                | **oui**   |
    | `AUTH_SECRET`           | générée comme à l'étape 2, **propre à la dev**                                  | **oui**   |

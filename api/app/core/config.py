@@ -40,6 +40,8 @@ class Settings(BaseSettings):
     # Notifications des appareils (EB-016). Vides : l'activation et l'envoi répondent 503.
     vapid_private_key: str = ""
     vapid_subject: str = ""
+    # Adresse de l'Espace Membre, pour les liens des mails aux membres (EB-023). Vide : la production.
+    em_base_url: str = ""
     web_base_url: str = "http://localhost:5173"
     # Vide sur Vercel (même adresse pour le front et l'API). En local seulement : http://localhost:5173.
     cors_origins: str = ""

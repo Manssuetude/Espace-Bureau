@@ -1,26 +1,20 @@
 import type { ReactNode } from "react";
 
-import { formatDay, formatMoment, fullName } from "@/app/pages/roles/labels";
+import { formatDay, formatMoment } from "@/app/pages/roles/labels";
 import { Badge, EmptyState, ErrorState, LoadingState, type Tone } from "@/components/common";
 import {
   type CommissionAction,
   type CommissionObjective,
   useCommissionActions,
-  useCommissionApplications,
   useCommissionCapabilities,
   useCommissionObjectives,
 } from "@/modules/seances/commissions";
 import { apiErrorMessage } from "@/modules/socle/api";
 
-/** Onglets en lecture seule dans ce lot : candidatures, actions, objectifs, capacités. */
+/** Onglets en lecture seule dans ce lot : actions, objectifs, capacités. */
 
-type State = [label: string, tone: Tone];
+export type State = [label: string, tone: Tone];
 
-const APPLICATION_STATES: Record<string, State> = {
-  pending: ["En attente", "warning"],
-  approved: ["Acceptée", "success"],
-  rejected: ["Refusée", "danger"],
-};
 const ACTION_STATES: Record<CommissionAction["status"], State> = {
   todo: ["À faire", "neutral"],
   in_progress: ["En cours", "primary"],
@@ -34,7 +28,7 @@ const OBJECTIVE_STATES: Record<CommissionObjective["status"], State> = {
   dropped: ["Abandonné", "neutral"],
 };
 
-function StateBadge({ state: [label, tone] }: { state: State }) {
+export function StateBadge({ state: [label, tone] }: { state: State }) {
   return <Badge tone={tone}>{label}</Badge>;
 }
 
@@ -45,7 +39,7 @@ interface ListTabProps<T> {
   children: (item: T) => ReactNode;
 }
 
-function ListTab<T extends { id: string }>({ query, label, empty, children }: ListTabProps<T>) {
+export function ListTab<T extends { id: string }>({ query, label, empty, children }: ListTabProps<T>) {
   if (query.isPending) return <LoadingState />;
   if (query.isError || !query.data) {
     return (
@@ -64,28 +58,6 @@ function ListTab<T extends { id: string }>({ query, label, empty, children }: Li
         </li>
       ))}
     </ul>
-  );
-}
-
-export function ApplicationsTab({ id }: { id: string }) {
-  return (
-    <ListTab query={useCommissionApplications(id)} label="Candidatures" empty="Aucune candidature">
-      {(item) => (
-        <>
-          <p className="flex flex-wrap items-center gap-2">
-            <span className="font-semibold">{fullName(item)}</span>
-            <StateBadge state={APPLICATION_STATES[item.status] ?? [item.status, "neutral"]} />
-          </p>
-          <p className="text-ui-text-muted">
-            Reçue le {formatMoment(item.created_at)}
-            {item.reviewed_at &&
-              `, traitée le ${formatMoment(item.reviewed_at)}${item.reviewed_by_name ? ` par ${item.reviewed_by_name}` : ""}`}
-          </p>
-          <p className="mt-1 whitespace-pre-line break-words">{item.reason}</p>
-          {item.rejection_reason && <p className="mt-1 break-words">Raison du refus : {item.rejection_reason}</p>}
-        </>
-      )}
-    </ListTab>
   );
 }
 
