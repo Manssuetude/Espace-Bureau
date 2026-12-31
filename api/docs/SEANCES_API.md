@@ -2,7 +2,8 @@
 
 > Séances, événements, programme, ressources, commissions, Awards. En place : les commissions
 > (EB-010), leurs candidatures (EB-023), les séances (EB-025, EB-026), les salles (EB-030), les
-> sondages (EB-032), les thèmes (EB-031), les avis et les questionnaires (EB-033).
+> sondages (EB-032), les thèmes (EB-031), les avis et les questionnaires (EB-033),
+> les Awards (EB-036, dans [`AWARDS_API.md`](AWARDS_API.md)).
 
 Base : `/api/v1`
 

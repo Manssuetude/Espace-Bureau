@@ -82,9 +82,11 @@ présentation reste public.commissions.description.
   commissions, commission_permissions) et celles que le Bureau écrit
   pour les séances (sessions, locations, themes, theme_proposal_windows,
   polls, poll_questions, poll_options, questionnaires,
-  questionnaire_questions, questionnaire_options). Jamais sur
-  session_registrations, poll_votes, questionnaire_responses ni
-  questionnaire_answers : le journal casserait l'anonymat. L'EM n'écrit
+  questionnaire_questions, questionnaire_options), pour les Awards
+  (award_categories, award_candidates, award_settings, award_winners,
+  user_award_wins) et pour les invités (guest_limit_exceptions). Jamais
+  sur session_registrations, poll_votes, questionnaire_responses,
+  questionnaire_answers, award_votes ni award_nominations : le journal casserait l'anonymat. L'EM n'écrit
   donc aucun compteur de votes ou d'avis dans les tables journalisées.
 - Noms : anglais dans public et bureau ; français dans tresorerie
   (modèle et dictionnaire déjà écrits).
@@ -848,8 +850,9 @@ atelier du 23/12).
 - **bureau.v_objectifs_commissions** : Objectifs des commissions actives
   (année, objectif, état), lus par l'EM, sans le bilan (EB-024)
 - **bureau.v_effective_rights** : Droits effectifs d'une personne par
-  partie et commission (vide = toutes) : rôles en cours et droits
-  ponctuels actifs, le plus élevé l'emporte
+  partie et commission (vide = toutes) : rôles en cours, droits
+  ponctuels actifs et capacité manage_awards (partie Awards), le plus
+  élevé l'emporte
 - **bureau.v_active_role_assignments** : Attributions de rôle en cours
 - **bureau.v_bureau_access** : Accès à l'EB par adresse
   @manssuetude.com (fiche active, compte ouvert, au moins un rôle ou

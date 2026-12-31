@@ -14,7 +14,7 @@ const HELP: Record<string, string> = {
   manage_session_plan: "Fait le plan des séances et les groupes de travail.",
   publish_session_resources: "Publie les ressources des séances.",
   publish_minutes: "Publie les comptes rendus.",
-  manage_awards: "Gère les catégories, les nominations et la cérémonie.",
+  manage_awards: "Gère les Awards, ici aussi pour ceux qui ont accès à l'Espace Bureau.",
 };
 
 function CapabilityModal({

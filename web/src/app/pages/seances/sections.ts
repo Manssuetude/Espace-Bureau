@@ -5,6 +5,7 @@ export const SECTIONS = [
   { path: "/seances/sondages", label: "Sondages", part: "programme" },
   { path: "/seances/avis", label: "Avis", part: "apres_seance" },
   { path: "/seances/questionnaires", label: "Questionnaires", part: "apres_seance" },
+  { path: "/seances/awards", label: "Awards", part: "awards" },
 ] as const;
 
 export type Section = (typeof SECTIONS)[number];

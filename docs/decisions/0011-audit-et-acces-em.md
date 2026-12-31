@@ -24,7 +24,8 @@ Supabase.
 `public.guest_decisions`. Depuis EB-010 (30/12/2026), il l'est aussi sur `public.commissions` et
 `public.commission_permissions` : l'EB les modifie, et une capacité donne des droits dans l'EM.
 Depuis EB-025 (31/12/2026), il l'est sur 10 tables du domaine Séances, jamais sur les inscriptions,
-les votes ni les réponses ([décision 0020](0020-domaine-seances.md)).
+les votes ni les réponses ([décision 0020](0020-domaine-seances.md)). Depuis EB-036 (31/12/2026), il l'est sur
+5 tables des Awards et sur `public.guest_limit_exceptions` ([décision 0021](0021-awards.md)).
 Chaque API pose trois réglages pour la transaction, avec
 `set_config(nom, valeur, true)` :
 

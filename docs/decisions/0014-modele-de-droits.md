@@ -32,6 +32,8 @@ donne la raison d'un refus. L'API ne montre jamais cette raison, sauf pour une a
   modification.
 - Les droits viennent des rôles, attribués personne par personne, et des droits ponctuels, avec
   une date de fin facultative.
+- Seule exception : la capacité `manage_awards` d'une commission donne aussi `seances.awards` (EB-036,
+  [décision 0021](0021-awards.md)), sans ouvrir l'accès à l'EB.
 - Les droits se cumulent : le plus élevé l'emporte, partie par partie (`bureau.v_effective_rights`).
 - Le rôle `admin` (`roles.is_admin`) passe partout. `google_accounts.is_admin` n'est plus lue.
 
