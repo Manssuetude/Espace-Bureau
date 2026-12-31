@@ -1,7 +1,8 @@
 # API Séances : guide
 
 > Séances, événements, programme, ressources, commissions, Awards. En place : les commissions
-> (EB-010), leurs candidatures (EB-023) et les séances (EB-025).
+> (EB-010), leurs candidatures (EB-023) et les séances (EB-025,
+> EB-026).
 
 Base : `/api/v1`
 
@@ -99,19 +100,21 @@ générale, il ne renvoie que la commission du droit. La ligne « Bureau » n'y 
 
 ---
 
-## 2. Séances (EB-025)
+## 2. Séances (EB-025, EB-026)
 
 Écran « Séances » (`/seances`). Règles communes du domaine :
 [décision 0020](../../docs/decisions/0020-domaine-seances.md).
 
-| Route                           | Droit                          |
-| ------------------------------- | ------------------------------ |
-| `GET /seances`                  | `seances.seances` lecture      |
-| `GET /seances/{id}`             | `seances.seances` lecture      |
-| `GET /seances/formulaire`       | `seances.seances` modification |
-| `POST /seances`                 | `seances.seances` modification |
-| `PATCH /seances/{id}`           | `seances.seances` modification |
-| `POST /seances/{id}/annulation` | `seances.seances` modification |
+| Route                               | Droit                          |
+| ----------------------------------- | ------------------------------ |
+| `GET /seances`                      | `seances.seances` lecture      |
+| `GET /seances/{id}`                 | `seances.seances` lecture      |
+| `GET /seances/{id}/inscrits`        | `seances.seances` lecture      |
+| `GET /seances/{id}/inscrits/export` | `seances.seances` lecture      |
+| `GET /seances/formulaire`           | `seances.seances` modification |
+| `POST /seances`                     | `seances.seances` modification |
+| `PATCH /seances/{id}`               | `seances.seances` modification |
+| `POST /seances/{id}/annulation`     | `seances.seances` modification |
 
 ```json
 {
@@ -145,8 +148,10 @@ générale, il ne renvoie que la commission du droit. La ligne « Bureau » n'y 
 - **Annulation** : jamais de suppression, et définitive. Les inscriptions restent. Chaque personne inscrite
   reçoit une notification et un mail avec la raison.
 - **Mails d'annulation** : un seul envoi groupé, avant la réponse. Il s'arrête à 80 mails par jour, pour
-  garder 20 codes de connexion sur les 100 de Resend. `cancellation.not_mailed` nomme les personnes à
+  garder 20 codes de connexion sur les 100 de Resend (envoyés et reçus). `cancellation.not_mailed` nomme les personnes à
   prévenir autrement. Hors production, seules les adresses `@manssuetude.com` et `@resend.dev` reçoivent.
+- **Liste des inscrits** : `members` et `guests` séparés, triés par nom. Ni coordonnée, ni note, ni
+  commentaire. L'export Excel a une feuille pour chacun.
 - **Journal** : une création reçoit une raison automatique. La raison d'une annulation est gardée dans
   `bureau.session_cancellations`, avec l'auteur et la date ; elle est vide si l'ancien admin de l'EM a annulé.
 - **Espace Membre** : il lit la raison et la date par `bureau.v_annulations_seances`, jamais l'auteur.
@@ -160,3 +165,34 @@ générale, il ne renvoie que la commission du droit. La ligne « Bureau » n'y 
 - L'EM garde sa liste en cache : un changement peut y mettre 5 minutes à apparaître.
 - Le programme (`session_objectives`) s'écrit dans l'EM.
 - Un loyer impayé ne bloque pas la création d'une séance.
+
+---
+
+## 3. Salles (EB-030)
+
+Dans l'écran Paramètres, onglet Séances (`/parametres?onglet=seances`). Les événements s'en servent aussi.
+
+| Route               | Droit                          |
+| ------------------- | ------------------------------ |
+| `GET /lieux`        | `seances.seances` lecture      |
+| `POST /lieux`       | `seances.seances` modification |
+| `PATCH /lieux/{id}` | `seances.seances` modification |
+
+```json
+{
+  "name": "Salle fictive",
+  "address": "1 rue Fictive",
+  "instructions": "",
+  "reason": "Nom corrigé"
+}
+```
+
+- **Nom et adresse** obligatoires, nom unique. `reason` sert à `PATCH` seulement.
+- **Nouvelle adresse** : la position (`latitude`, `longitude`, `google_place_id`) est effacée, sinon l'EM
+  montrerait l'ancien point.
+- **Ni suppression ni archivage** : aucune colonne pour archiver, et d'anciennes séances y sont liées.
+
+**Erreurs** : `404 introuvable`, `409 nom_deja_pris`, `422` (`motif_obligatoire`, `donnees_invalides`).
+
+Les autres paramètres des séances (loyer habituel, durée du QR, places, messages) sont dans le registre :
+[`SOCLE_API.md`](SOCLE_API.md), section 10.

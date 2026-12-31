@@ -100,6 +100,21 @@ class SeancesRepository:
             ).scalars()
         )
 
+    def list_registered(self, session_id: UUID) -> list[Row]:
+        """Par nom. Jamais `rating` ni `comment` : un avis ne se relie pas à une personne."""
+        return self._rows(
+            """
+            select u.id as user_id, coalesce(btrim(u.first_name), '') as first_name,
+                   coalesce(btrim(u.last_name), '') as last_name, u.role = 'guest' as is_guest,
+                   r.registered_at at time zone 'utc' as registered_at, r.source
+            from public.session_registrations r
+            join public.users u on u.id = r.user_id
+            where r.session_id = :id
+            order by lower(u.last_name), lower(u.first_name), u.id
+            """,
+            id=session_id,
+        )
+
     def list_location_options(self) -> list[Row]:
         return self._rows(
             "select id, coalesce(nullif(btrim(name), ''), address) as name from public.locations order by 2, id"

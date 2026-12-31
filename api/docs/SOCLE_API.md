@@ -445,7 +445,8 @@ libellés du journal en découlent.
 - `pilotage.parametres` ne donne aucun droit ici et ne s'attribue plus : les paramètres d'un module
   suivent les droits de ce module.
 - **`GET`** renvoie par onglet `module`, `label` et `settings` : libellé, aide, type (`integer`,
-  `text`, `flag`, `choice`), bornes, valeur, valeur par défaut, `can_edit`, dernière modification.
+  `amount`, `text`, `flag`, `choice`), bornes, valeur, valeur par défaut, `can_edit`, dernière modification.
+- **`amount`** : montant en centimes entiers, saisi et affiché en euros.
 - **Valeur par défaut** : celle du registre tant que rien n'est enregistré, ou si la valeur
   enregistrée ne respecte plus les bornes du code.
 
@@ -468,14 +469,16 @@ libellés du journal en découlent.
 
 ### Paramètres en place
 
-| Paramètre                                          | Bornes             | Partie                | Lu par l'EM | Effet            |
-| -------------------------------------------------- | ------------------ | --------------------- | ----------- | ---------------- |
-| `seances.places_par_defaut` (30)                   | 1 à 200            | `seances.seances`     | Non         | Avec EB-025      |
-| `seances.rappel_candidature_responsable_jours` (7) | 1 à 90             | `seances.commissions` | Non         | Rappel d'EB-023  |
-| `seances.rappel_candidature_bureau_jours` (14)     | 1 à 90             | `seances.commissions` | Non         | Rappel d'EB-023  |
-| `seances.texte_refus_candidature`                  | 1 à 500 caractères | `seances.commissions` | Non         | Proposé au refus |
-| `seances.message_seance_complete`                  | 1 à 500 caractères | `seances.seances`     | Oui         | Avec EM-016      |
-| `seances.message_scan_non_inscrit`                 | 1 à 500 caractères | `seances.seances`     | Oui         | Avec EM-017      |
+| Paramètre                                          | Bornes              | Partie                | Lu par l'EM | Effet                 |
+| -------------------------------------------------- | ------------------- | --------------------- | ----------- | --------------------- |
+| `seances.places_par_defaut` (30)                   | 1 à 200             | `seances.seances`     | Non         | Création d'une séance |
+| `seances.loyer_habituel_centimes` (12000)          | 0 à 100000 centimes | `seances.seances`     | Non         | Avec EB-086           |
+| `seances.duree_qr_minutes` (60)                    | 5 à 240             | `seances.seances`     | Non         | Avec EB-028           |
+| `seances.rappel_candidature_responsable_jours` (7) | 1 à 90              | `seances.commissions` | Non         | Rappel d'EB-023       |
+| `seances.rappel_candidature_bureau_jours` (14)     | 1 à 90              | `seances.commissions` | Non         | Rappel d'EB-023       |
+| `seances.texte_refus_candidature`                  | 1 à 500 caractères  | `seances.commissions` | Non         | Proposé au refus      |
+| `seances.message_seance_complete`                  | 1 à 500 caractères  | `seances.seances`     | Oui         | Inscription dans l'EM |
+| `seances.message_scan_non_inscrit`                 | 1 à 500 caractères  | `seances.seances`     | Oui         | Avec EM-017           |
 
 ### Ajouter un paramètre
 

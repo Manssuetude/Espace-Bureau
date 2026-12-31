@@ -184,11 +184,11 @@ def emails_left_today() -> int:
         return 0
     try:
         with database.engine.connect() as connection:
-            sent = LoginRepository(connection).emails_sent_today()
+            used = LoginRepository(connection).emails_used_today()
     except Exception:  # noqa: BLE001 : l'écriture qui précède est déjà enregistrée
         logger.warning("Compteur de mails du jour illisible : envoi groupé suspendu.")
         return 0
-    return max(0, DAILY_QUOTA - LOGIN_RESERVE - sent)
+    return max(0, DAILY_QUOTA - LOGIN_RESERVE - used)
 
 
 def count_sent_email(count: int = 1) -> None:

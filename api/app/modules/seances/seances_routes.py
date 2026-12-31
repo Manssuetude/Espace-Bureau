@@ -1,24 +1,28 @@
-"""Routes des séances (EB-025). Chaque route revérifie le droit `seances.seances`."""
+"""Routes des séances (EB-025, EB-026). Chaque route revérifie le droit `seances.seances`."""
 
 from datetime import datetime
 from uuid import UUID
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Response
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
 from app.core.security import CurrentUser, get_current_user, get_now, require_right
+from app.modules.seances.seances_export import registrants_workbook
 from app.modules.seances.seances_mails import CancellationMailer, get_cancellation_mailer
 from app.modules.seances.seances_repositories import SeancesRepository
 from app.modules.seances.seances_schemas import (
+    RegistrantsRead,
     SessionFormRead,
     SessionIn,
     SessionRead,
     SessionSummaryRead,
     SessionUpdateIn,
 )
-from app.modules.seances.seances_services import PART, SeancesService, read_form, read_session
+from app.modules.seances.seances_services import PART, SeancesService, read_form, read_registrants, read_session
 from app.modules.socle.roles_schemas import CreatedRead, ReasonIn
+from app.modules.socle.scheduling import paris_day
+from app.utils.excel import excel_response
 
 router = APIRouter(prefix="/seances", tags=["seances"])
 
@@ -54,6 +58,24 @@ def get_session(
     repository: SeancesRepository = Depends(get_seances_repository),
 ) -> SessionRead:
     return read_session(repository, user, session_id)
+
+
+@router.get("/{session_id}/inscrits", response_model=RegistrantsRead, dependencies=[Depends(can_read)])
+def list_registrants(
+    session_id: UUID, repository: SeancesRepository = Depends(get_seances_repository)
+) -> RegistrantsRead:
+    return read_registrants(repository, session_id)
+
+
+@router.get("/{session_id}/inscrits/export", dependencies=[Depends(can_read)])
+def export_registrants(
+    session_id: UUID,
+    repository: SeancesRepository = Depends(get_seances_repository),
+    now: datetime = Depends(get_now),
+) -> Response:
+    """Excel, une feuille pour les membres et une pour les invités."""
+    registrants = read_registrants(repository, session_id)
+    return excel_response(registrants_workbook(registrants), f"inscrits-{paris_day(now).isoformat()}.xlsx")
 
 
 @router.post("", response_model=CreatedRead, status_code=201, dependencies=[Depends(can_write)])

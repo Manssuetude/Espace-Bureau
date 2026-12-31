@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 
 import { apiClient } from "@/lib/apiClient";
+import { downloadFile } from "@/lib/download";
 
 /** Séances (EB-025). Les écritures passent par ChangeModal. Dates et heures à l'heure de Paris. */
 
@@ -42,10 +43,26 @@ export interface SessionDetail extends SessionSummary {
   permissions: { edit: boolean };
 }
 
+export interface Registrant {
+  user_id: string;
+  first_name: string;
+  last_name: string;
+  registered_at: string | null;
+  source: "app" | "on_site";
+}
+
 export interface SessionForm {
   default_places: number;
   locations: { id: string; name: string }[];
   themes: string[];
+}
+
+/** Salle (EB-030). `name` vide : ancienne salle connue par sa seule adresse. */
+export interface Location {
+  id: string;
+  name: string | null;
+  address: string;
+  instructions: string | null;
 }
 
 export function useSeancesQuery<T>(path: string) {
@@ -58,3 +75,8 @@ export function useSeancesQuery<T>(path: string) {
 export const useSessions = () => useSeancesQuery<SessionSummary[]>("/seances");
 export const useSession = (id: string) => useSeancesQuery<SessionDetail>(`/seances/${id}`);
 export const useSessionForm = () => useSeancesQuery<SessionForm>("/seances/formulaire");
+export const useRegistrants = (id: string) =>
+  useSeancesQuery<{ members: Registrant[]; guests: Registrant[] }>(`/seances/${id}/inscrits`);
+export const downloadRegistrants = (id: string) =>
+  downloadFile(`/api/v1/seances/${id}/inscrits/export`, "inscrits.xlsx");
+export const useLocations = () => useSeancesQuery<Location[]>("/lieux");

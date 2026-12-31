@@ -31,6 +31,8 @@ ROUTES = [
     ("GET", "/seances", ELSEWHERE),
     ("GET", "/seances/formulaire", (READ, *ELSEWHERE)),
     ("GET", ONE, ELSEWHERE),
+    ("GET", f"{ONE}/inscrits", ELSEWHERE),
+    ("GET", f"{ONE}/inscrits/export", ELSEWHERE),
     ("POST", "/seances", (READ, *ELSEWHERE)),
     ("PATCH", ONE, (READ, *ELSEWHERE)),
     ("POST", f"{ONE}/annulation", (READ, *ELSEWHERE)),

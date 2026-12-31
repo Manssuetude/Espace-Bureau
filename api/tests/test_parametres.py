@@ -11,6 +11,7 @@ from app.main import app
 from app.modules.socle import parametres_registry
 from app.modules.socle.parametres_registry import (
     SETTINGS,
+    Amount,
     Choice,
     Flag,
     Integer,
@@ -57,6 +58,7 @@ def patch(client: TestClient, module: str, values: dict, reason: str = "Test"):
     [
         (Integer(1, 200), [1, 200], [0, 201, -1, 1.5, "30", True, None, [30], 10**30]),
         (Text(5), ["a", "a\nb", "12345"], ["", "  ", "123456", 3, None, "a\x00b", "a\ud800"]),
+        (Amount(0, 100_000), [0, 12_050, 100_000], [-1, 100_001, 120.5, "120", True, None]),
         (Flag(), [True, False], [0, 1, "true", None]),
         (Choice({"a": "Un", "b": "Deux"}), ["a", "b"], ["c", "", None, 1, ["a"]]),
     ],
@@ -66,6 +68,16 @@ def test_types_et_bornes(kind, good, bad):
     for value in bad:
         with pytest.raises(InvalidValueError):
             kind.check(value)
+
+
+def test_montant_affiche_en_euros():
+    amount = Amount(0, 10_000_000)
+    assert [amount.show(value) for value in (0, 5, 12_050, 1_234_567)] == [
+        "0,00 €",
+        "0,05 €",
+        "120,50 €",
+        "12 345,67 €",
+    ]
 
 
 def test_texte_nettoye():

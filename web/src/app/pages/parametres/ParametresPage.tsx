@@ -1,11 +1,13 @@
 import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
 
+import { canRead, canWrite } from "@/app/navigation";
+import { LocationsSection } from "@/app/pages/parametres/LocationsSection";
 import { SettingRow } from "@/app/pages/parametres/SettingRow";
 import { type Draft, parseDraft, showValue, toDraft } from "@/app/pages/parametres/values";
 import { ChangeModal } from "@/app/pages/roles/ChangeModal";
 import { Banner, Button, EmptyState, ErrorState, LoadingState, TabPanel, Tabs } from "@/components/common";
-import { apiErrorMessage } from "@/modules/socle/api";
+import { apiErrorMessage, type MyRights } from "@/modules/socle/api";
 import { type Setting, type SettingsTab, useSettings } from "@/modules/socle/parametres";
 
 type Drafts = Record<string, Draft>;
@@ -21,7 +23,7 @@ function SettingsForm({
 }) {
   const [saving, setSaving] = useState(false);
   const rows = tab.settings.map((setting) => {
-    const draft = drafts[setting.key] ?? toDraft(setting.value);
+    const draft = drafts[setting.key] ?? toDraft(setting, setting.value);
     const parsed = parseDraft(setting, draft);
     return {
       setting,
@@ -107,7 +109,7 @@ function SettingsForm({
  * Paramètres par module (EB-015). Tout vient du registre de l'API : un nouveau paramètre apparaît
  * sans rien ajouter ici. Un onglet est montré dès que la personne lit un de ses paramètres.
  */
-export function ParametresPage() {
+export function ParametresPage({ rights }: { rights: MyRights }) {
   const [params, setParams] = useSearchParams();
   // Par onglet : changer d'onglet ne perd pas une saisie en cours.
   const [drafts, setDrafts] = useState<Record<string, Drafts>>({});
@@ -149,6 +151,9 @@ export function ParametresPage() {
               drafts={drafts[tab.module] ?? {}}
               setDrafts={(next) => setDrafts((current) => ({ ...current, [tab.module]: next }))}
             />
+            {tab.module === "seances" && canRead(rights, "seances", ["seances"]) && (
+              <LocationsSection canEdit={canWrite(rights, "seances", "seances")} />
+            )}
           </TabPanel>
         </>
       ) : (
