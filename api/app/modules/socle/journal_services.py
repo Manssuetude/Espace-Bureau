@@ -36,7 +36,7 @@ PARIS = ZoneInfo("Europe/Paris")
 UNKNOWN = "Fiche introuvable"
 FILLED, CHANGED, EMPTIED = "Renseigné", "Modifié", "Effacé"
 SEARCH_MIN_LENGTH, SEARCH_MAX_LENGTH, SEARCH_LIMIT = 2, 100, 10
-REFERENCES = ("person", "role", "commission")
+REFERENCES = ("person", "role", "commission", "location")
 
 
 def start_of_day(day: date) -> datetime:
@@ -54,6 +54,7 @@ class Names:
     person: Mapping[str, str] = field(default_factory=dict)
     role: Mapping[str, str] = field(default_factory=dict)
     commission: Mapping[str, str] = field(default_factory=dict)
+    location: Mapping[str, str] = field(default_factory=dict)
     parts: Mapping[tuple[str, str], str] = field(default_factory=dict)
     session_types: list[dict[str, Any]] = field(default_factory=lambda: TYPES_SEANCE.default)
 
@@ -261,6 +262,7 @@ class JournalService:
             person=self.repository.person_names(ids["person"]),
             role=self.repository.role_names(ids["role"]),
             commission=self.repository.commission_names(ids["commission"]),
+            location=self.repository.location_names(ids["location"]),
             parts=self.repository.part_labels() if parts else {},
             session_types=get_setting(self.repository.db, TYPES_SEANCE) if types else [],
         )

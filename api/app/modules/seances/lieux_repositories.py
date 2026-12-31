@@ -1,5 +1,6 @@
-"""Accès aux données des salles (EB-030). Jamais de DELETE : d'anciennes séances y sont rattachées."""
+"""Accès aux données des salles (EB-030)."""
 
+from datetime import datetime
 from typing import Any
 from uuid import UUID
 
@@ -16,12 +17,37 @@ class LocationsRepository:
     def list_locations(self) -> list[Row]:
         rows = self.db.execute(
             text(
-                "select id, nullif(btrim(name), '') as name, address, "
-                "nullif(btrim(instructions), '') as instructions from public.locations "
-                "order by lower(coalesce(nullif(btrim(name), ''), address)), id"
+                """
+                select l.id, nullif(btrim(l.name), '') as name, l.address,
+                       nullif(btrim(l.instructions), '') as instructions,
+                       a.archived_at is not null as is_archived,
+                       (select count(*) from public.sessions s where s.location_id = l.id) as session_count,
+                       (select count(*) from public.events e where e.location_id = l.id) as event_count
+                from public.locations l left join bureau.location_archives a on a.location_id = l.id
+                order by lower(coalesce(nullif(btrim(l.name), ''), l.address)), l.id
+                """
             )
         ).mappings()
         return [dict(row) for row in rows]
+
+    def lock(self, location_id: UUID) -> Row | None:
+        """Verrouille la salle puis la relit : aucune séance ne la prend entre le compte et la suppression."""
+        self.db.execute(text("select 1 from public.locations where id = :id for update"), {"id": location_id})
+        return next((row for row in self.list_locations() if row["id"] == location_id), None)
+
+    def delete(self, location_id: UUID) -> None:
+        """Seulement après `lock` : la base viderait sans prévenir le lieu des séances de cette salle."""
+        self.db.execute(text("delete from public.locations where id = :id"), {"id": location_id})
+
+    def set_archived(self, location_id: UUID, archived: bool, actor_id: UUID, now: datetime) -> None:
+        self.db.execute(
+            text(
+                "insert into bureau.location_archives (location_id, archived_at, changed_by) "
+                "values (:id, :at, :actor) on conflict (location_id) do update "
+                "set archived_at = excluded.archived_at, changed_by = excluded.changed_by"
+            ),
+            {"id": location_id, "at": now if archived else None, "actor": actor_id},
+        )
 
     def create(self, name: str, address: str, instructions: str | None) -> UUID:
         return self.db.execute(

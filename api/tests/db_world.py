@@ -140,9 +140,10 @@ class World:
         assert response.status_code < 300, response.text
         return response.json() if response.content else None
 
-    def refused(self, status: int, code: str, method: str, path: str, body: dict | None = None, by=None) -> None:
+    def refused(self, status: int, code: str, method: str, path: str, body: dict | None = None, by=None) -> dict:
         response = self.call(method, path, body, by)
         assert (response.status_code, response.json()["code"]) == (status, code)
+        return response.json()
 
     def role(self, name: str | None = None) -> str:
         return self.ok("POST", "/roles", {"name": name or f"Rôle {uuid4().hex[:8]}"})["id"]

@@ -53,6 +53,16 @@ const MESSAGE: Setting = {
 };
 const FLAG: Setting = { ...PLACES, key: "essai", label: "Essai", type: "flag", value: true, default: true };
 
+const LOCATION: Location = {
+  id: "l1",
+  name: "Salle fictive",
+  address: "1 rue Fictive",
+  instructions: null,
+  is_archived: false,
+  session_count: 0,
+  event_count: 0,
+};
+
 const realAdapter = apiClient.defaults.adapter;
 let rights: MyRights;
 let tabs: SettingsTab[];
@@ -65,7 +75,7 @@ beforeEach(() => {
   tabs = [{ module: "seances", label: "Séances", settings: [PLACES, MESSAGE] }];
   sent = [];
   refusal = null;
-  locations = [{ id: "l1", name: "Salle fictive", address: "1 rue Fictive", instructions: null }];
+  locations = [LOCATION];
   apiClient.defaults.adapter = async (config: InternalAxiosRequestConfig) => {
     const reply = (status: number, data: unknown): AxiosResponse => ({
       data,
@@ -294,6 +304,35 @@ test("salles : ajouter sans raison, modifier avec une raison", async () => {
   );
 });
 
+test("salles : supprimer si inutilisée, archiver ou remettre en service sinon", async () => {
+  locations = [
+    LOCATION,
+    { ...LOCATION, id: "l2", name: "Utilisée", session_count: 3, event_count: 1 },
+    { ...LOCATION, id: "l3", name: "Ancienne", session_count: 1, is_archived: true },
+  ];
+  const user = userEvent.setup();
+  open();
+  const act = async (button: string, submit: string, text: RegExp) => {
+    await user.click(await screen.findByRole("button", { name: button }));
+    const dialog = within(await screen.findByRole("dialog"));
+    expect(dialog.getByText(text)).toBeInTheDocument();
+    await user.type(dialog.getByLabelText(/^Raison/), "Raison fictive");
+    await user.click(dialog.getByRole("button", { name: submit }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+  };
+  await act("Supprimer Salle fictive", "Supprimer", /définitive/);
+  expect(screen.queryByRole("button", { name: "Supprimer Utilisée" })).not.toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "Supprimer Ancienne" })).not.toBeInTheDocument();
+  expect(screen.getByText("Archivée")).toBeInTheDocument();
+  await act("Archiver Utilisée", "Archiver", /utilisée par : 3 séances et 1 événement\./);
+  await act("Remettre en service Ancienne", "Remettre en service", /de nouveau proposée/);
+  expect(sent).toEqual([
+    { url: "post /api/v1/lieux/l1/suppression", body: { reason: "Raison fictive" } },
+    { url: "post /api/v1/lieux/l2/archivage", body: { archived: true, reason: "Raison fictive" } },
+    { url: "post /api/v1/lieux/l3/archivage", body: { archived: false, reason: "Raison fictive" } },
+  ]);
+});
+
 test("salles : lecture sans bouton, et rien sans droit sur les séances", async () => {
   rights = { ...RIGHTS, rights: [{ ...RIGHTS.rights[0], level: "read" }] };
   open();
@@ -340,9 +379,9 @@ test("types de séance : renommer, désactiver et ajouter ; un type utilisé ne 
   expect(dialog.getByText("Avant : Groupe fictif, Conférence fictive")).toBeInTheDocument();
   expect(dialog.getByText("Après : Cercle fictif, Conférence fictive (désactivé), Débat fictif")).toBeInTheDocument();
   await user.type(dialog.getByLabelText(/Raison/), "Liste revue");
-  refusal = { status: 409, code: "type_utilise", message: "Déjà utilisé par une séance : « X »." };
+  refusal = { status: 409, code: "type_utilise", message: "Déjà utilisé : « X » (2 séances)." };
   await user.click(dialog.getByRole("button", { name: "Enregistrer" }));
-  expect(await dialog.findByText(/Déjà utilisé par une séance/)).toBeInTheDocument();
+  expect(await dialog.findByText(/Déjà utilisé : « X »/)).toBeInTheDocument();
   expect(sent[0]?.body).toEqual({
     values: {
       types_seance: [

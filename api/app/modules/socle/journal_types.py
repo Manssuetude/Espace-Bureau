@@ -14,6 +14,7 @@ Kind = Literal[
     "person",
     "role",
     "commission",
+    "location",
     "part",
     "setting",
     "setting_value",

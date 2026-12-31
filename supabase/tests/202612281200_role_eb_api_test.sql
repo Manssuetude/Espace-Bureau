@@ -41,7 +41,7 @@ begin
   select string_agg(n.nspname || '.' || c.relname, ', ') into v
   from pg_class c join pg_namespace n on n.oid = c.relnamespace
   where n.nspname in ('bureau', 'tresorerie', 'public') and c.relkind = 'r'
-    and ((has_table_privilege('eb_api', c.oid, 'delete') and c.oid not in ('public.push_subscriptions'::regclass, 'public.session_attendances'::regclass)) or has_table_privilege('eb_api', c.oid, 'truncate'));
+    and ((has_table_privilege('eb_api', c.oid, 'delete') and c.oid not in ('public.push_subscriptions'::regclass, 'public.session_attendances'::regclass, 'public.locations'::regclass)) or has_table_privilege('eb_api', c.oid, 'truncate'));
   if v is not null then raise exception 'ECHEC DELETE ou TRUNCATE accordé : %', v; end if;
 
   -- Rien sur les tables propres à l'EM.

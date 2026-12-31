@@ -9,7 +9,7 @@ import { todayInParis } from "@/app/pages/roles/labels";
 import { addMonths, monthLabel, weeksOf } from "@/app/pages/seances/month";
 import { Router } from "@/app/router";
 import { apiClient } from "@/lib/apiClient";
-import type { SessionDetail, SessionSummary } from "@/modules/seances/seances";
+import type { SessionDetail, SessionSummary, SessionForm } from "@/modules/seances/seances";
 import type { MyRights } from "@/modules/socle/api";
 
 /** Écran Séances (EB-025), avec une API simulée. Personnes et séances fictives. */
@@ -217,6 +217,15 @@ test("modification : un type retiré reste choisi, le thème reste affiché sans
   expect(await dialog().findByLabelText(/^Type/)).toHaveValue("individual");
   expect(dialog().getByLabelText("Thème")).toHaveValue("Thème fictif");
   expect(dialog().queryByLabelText(/^Description du thème/)).not.toBeInTheDocument();
+});
+
+test("modification : une salle archivée depuis reste choisie", async () => {
+  answers["/seances/formulaire"] = { ...(answers["/seances/formulaire"] as SessionForm), locations: [] };
+  open("/seances/s1");
+  await click("Modifier");
+  const room = await dialog().findByLabelText("Salle");
+  expect(room).toHaveValue("l1");
+  expect(room).toHaveDisplayValue("Salle fictive (archivée)");
 });
 
 test("modification : raison obligatoire, pas moins de places que d'inscrits, refus de l'API affiché", async () => {

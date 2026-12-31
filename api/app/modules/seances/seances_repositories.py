@@ -52,6 +52,7 @@ class SessionRow:
     registered_count: int
     type: str
     theme: str | None
+    location_id: UUID | None
 
 
 @dataclass(frozen=True)
@@ -118,8 +119,13 @@ class SeancesRepository:
         )
 
     def list_location_options(self) -> list[Row]:
+        """Salles proposées : jamais une salle archivée."""
         return self._rows(
-            "select id, coalesce(nullif(btrim(name), ''), address) as name from public.locations order by 2, id"
+            """
+            select l.id, coalesce(nullif(btrim(l.name), ''), l.address) as name from public.locations l
+            left join bureau.location_archives a on a.location_id = l.id
+            where a.archived_at is null order by 2, l.id
+            """
         )
 
     # -- Écriture -----------------------------------------------------------------------------
@@ -132,18 +138,13 @@ class SeancesRepository:
         row = self.db.execute(
             text(
                 "select s.id, btrim(s.title) as title, s.date, s.start_time, s.end_time, v.status, "
-                "v.registered_count, s.type, nullif(btrim(s.theme), '') as theme "
+                "v.registered_count, s.type, nullif(btrim(s.theme), '') as theme, s.location_id "
                 "from public.sessions s join bureau.v_sessions v on v.session_id = s.id "
                 "where s.id = :id"
             ),
             {"id": session_id},
         ).first()
         return SessionRow(**row._mapping) if row else None
-
-    def location_exists(self, location_id: UUID) -> bool:
-        return self.db.execute(
-            text("select exists (select 1 from public.locations where id = :id)"), {"id": location_id}
-        ).scalar_one()
 
     def create_session(self, fields: SessionFields) -> UUID:
         """`active_members_at_creation` : même compte que l'Espace Membre, qui s'en sert encore."""

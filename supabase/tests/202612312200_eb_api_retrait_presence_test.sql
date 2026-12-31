@@ -15,10 +15,10 @@ begin
   from pg_class c
   where c.relnamespace = 'public'::regnamespace and c.relkind in ('r', 'p')
     and has_table_privilege('eb_api', c.oid, 'delete');
-  if v is distinct from 'push_subscriptions, session_attendances' then
+  if v is distinct from 'locations, push_subscriptions, session_attendances' then
     raise exception 'ECHEC DELETE d''eb_api dans public : %', v;
   end if;
-  raise notice 'OK DELETE sur les présences et les appareils, sur aucune autre table de public';
+  raise notice 'OK DELETE sur les présences, les appareils et les salles (EB-030), sur aucune autre table de public';
 end
 $$;
 
