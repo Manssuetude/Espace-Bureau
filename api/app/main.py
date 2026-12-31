@@ -16,7 +16,7 @@ from app.core.config import get_settings
 from app.core.errors import register_error_handlers
 from app.core.logs import hide_query_strings
 from app.core.origin import OriginCheckMiddleware
-from app.modules.integration import invitations_routes, requests_routes
+from app.modules.integration import invitations_routes, requests_routes, website_requests_routes
 from app.modules.integration import routes as integration_routes
 from app.modules.seances import (
     avis_routes,
@@ -110,3 +110,4 @@ app.include_router(questionnaires_routes.router, prefix=f"{API_PREFIX}/v1")
 app.include_router(integration_routes.router, prefix=f"{API_PREFIX}/v1")
 app.include_router(invitations_routes.router, prefix=f"{API_PREFIX}/v1")
 app.include_router(requests_routes.router, prefix=f"{API_PREFIX}/v1")
+app.include_router(website_requests_routes.router, prefix=f"{API_PREFIX}/v1")

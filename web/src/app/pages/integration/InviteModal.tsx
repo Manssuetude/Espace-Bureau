@@ -43,11 +43,14 @@ function sessionLabel(session: OpenSession): string {
 /** Inviter une personne à une séance à venir (EB-037). */
 export function InviteModal({
   email: fixedEmail,
+  siteRequest,
   onClose,
   onSent,
 }: {
   /** Adresse d'un invité connu : elle ne se modifie pas. */
   email?: string;
+  /** Demande du site acceptée par cette invitation (EB-044). */
+  siteRequest?: string;
   onClose: () => void;
   onSent: (sent: SentInvitation, email: string) => void;
 }) {
@@ -55,7 +58,7 @@ export function InviteModal({
   const [email, setEmail] = useState(fixedEmail ?? "");
   const [session, setSession] = useState("");
   const [submitted, setSubmitted] = useState(false);
-  const sessions = useOpenSessions();
+  const sessions = useOpenSessions(siteRequest !== undefined);
   const mutation = useSendInvitation();
 
   const submit = (event: FormEvent) => {
@@ -63,15 +66,12 @@ export function InviteModal({
     setSubmitted(true);
     const address = email.trim();
     if (!address || !session) return;
-    mutation.mutate(
-      { email: address, session_id: session },
-      {
-        onSuccess: (sent) => {
-          onClose();
-          onSent(sent, address);
-        },
+    mutation.mutate(siteRequest ? { siteRequest, session_id: session } : { email: address, session_id: session }, {
+      onSuccess: (sent) => {
+        onClose();
+        onSent(sent, address);
       },
-    );
+    });
   };
 
   return (

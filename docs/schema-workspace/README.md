@@ -51,6 +51,11 @@ v_refus_invitations, lue par l'EM (demande, raison, date, jamais
 l'auteur), qui la filtre sur le membre connecté. Le journal couvre
 session_invites, sans le code du lien, et invitation_requests.
 
+Mise à jour du 31/12/2026 (EB-044, formulaire du site) : le schéma
+bureau gagne la table website_guest_requests, écrite par l'API de l'EB
+quand le serveur du site lui envoie une demande. L'EM ne la lit pas. Une
+demande acceptée crée une session_invites avec origin = 'website_form'.
+
 Mise à jour du 31/12/2026 (COM-013, notifications communes, 1re PR) :
 notifications gagne target_app, source_app, link_eb, email_priority et
 email_expires_at ; les domaines polls et awards s'ajoutent à la liste
@@ -668,6 +673,17 @@ public.invitation_requests.status.
 - **request_id** : Demande refusée (clé primaire)
 - **reason** : Raison, montrée au membre qui a demandé
 - **refused_by** : Qui a refusé, jamais montré à l'EM
+
+**website_guest_requests** : Demandes du formulaire du site public.
+Écrite par : EB. Lue par : EB. Données effacées 3 ans après le dernier
+contact, jamais recopiées dans le journal.
+
+- **submission_id** : Identifiant de la demande dans la base du site
+- **participation_reason** : Motif choisi sur le site
+- **consent_version** : Version du texte de consentement accepté
+- **submitted_at** : Envoi du formulaire, donc date du consentement
+- **invite_id** : Invitation créée si la demande est acceptée
+- **erased_at** : Date d'effacement des données de la personne
 
 **session_cancellations** : Raison, auteur et date de l'annulation d'une
 séance. Écrite par : EB. Lue par : EB (EM par la vue

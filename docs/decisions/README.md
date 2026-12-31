@@ -25,5 +25,6 @@
 | 0019 | [Suspension des membres](0019-suspension-des-membres.md)                              | Acceptée, choix à relire dans la PR  | 2026-12-30 |
 | 0020 | [Domaine Séances : journal, compteurs, votes](0020-domaine-seances.md)                | Acceptée, choix à relire dans les PR | 2026-12-31 |
 | 0021 | [Awards : droit, journal et limites](0021-awards.md)                                  | Acceptée, choix à relire dans la PR  | 2026-12-31 |
+| 0022 | [Le formulaire du site arrive dans l'EB](0022-formulaire-du-site.md)                  | Acceptée                             | 2026-12-31 |
 
 Nouvelle décision : copier [`_GABARIT.md`](_GABARIT.md), numéro suivant, une PR dédiée.

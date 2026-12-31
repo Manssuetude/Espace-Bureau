@@ -34,6 +34,8 @@ class Settings(BaseSettings):
     stripe_secret_key: str = ""
     stripe_webhook_secret: str = ""
     cron_secret: str = ""
+    # Appels du serveur du site public (EB-044). Vide : la route est fermée.
+    website_api_secret: str = ""
     # Connexion par code (EB-006). AUTH_SECRET : clé des empreintes des codes et des adresses,
     # différente pour chaque environnement. Vide : la connexion est indisponible (503).
     auth_secret: str = ""
